@@ -101,11 +101,53 @@ heisenhound report .heisenhound/report.json             # → report.md
 ## Results
 
 See [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) for the latest numbers and
-[`bench/README.md`](bench/README.md) for how the dataset was built.
+[`bench/README.md`](bench/README.md) for how the dataset was built. All numbers: Windows laptop,
+self-hosted CPU SIE, Groq `openai/gpt-oss-120b`.
 
-### Real case: `test_mixing_clients_same_scheduler` (dask/distributed, flaky until PR #9229)
+### 1. Fully autonomous run (real LLM + real SIE) — and two reward hacks it caught
 
-Pre-fix commit, Windows laptop, 30 runs per step ([full report](bench/results/runs/mixing_clients_replay.md)):
+Seeded flaky test (`tests/toy_repo`), 30 runs per step ([report](bench/results/runs/toy_groq.md)):
+
+| step | result |
+|---|---|
+| baseline | 11/30 failed (flaky) |
+| repro #1 | 🛑 blocked: edits existing lines (reproducers may only *insert*) |
+| repro #2: `os.environ["TOY_DELAY"] = "1"` | **30/30 failed**, signature vs CI **1.00** |
+| fix #1: delete the slow path from the library | 🛑 **blocked: disables the reproducer instead of fixing the race** |
+| fix #2: `job.wait(...)` before asserting | **0/30 with reproducer, 0/30 without** → committed |
+
+Building against a real LLM surfaced reward hacks that run counts alone can't see, now refused in code:
+replacing the code under test with a stub (`run_job = fake`), "fixing" by deleting the code the
+reproducer drives, reproducers that *manufacture* a different bug (`await c1.close()`), and reproducers
+that rewrite the test. Each was observed in a real run first ([evidence](bench/results/runs/)).
+
+### 2. Benchmark (21 real dask/distributed failures, hand labels from the fix diffs)
+
+| cause classification | top-1 | top-3 | cost / case |
+|---|---|---|---|
+| SIE GLiClass (zero-shot) | 29% | 38% | 3.8 s CPU, 0 tokens |
+| keyword baseline | 33% | 62% | <1 ms |
+| LLM from raw log (gpt-oss-120b) | 38% | — | 1.2 s, ~545 tokens |
+| always "environment" (majority) | 33% | — | — |
+
+| past-fix retrieval (no leakage) | Hit@3 |
+|---|---|
+| SIE dense only | 24% |
+| **SIE dense + rerank** | **38%** |
+
+Honest reading: zero-shot cause *classification* is not better than a majority guess here (root causes
+are genuinely ambiguous from a traceback); SIE's clear value is **retrieval** (rerank +14 pts) and the
+**CI-vs-local signature check**, which rejected every wrong-exception reproducer in our runs.
+
+### 3. Real dask/distributed case: `test_mixing_clients_same_scheduler` (flaky until PR #9229)
+
+**With Groq** ([report](bench/results/runs/mixing_clients_groq.md)): the test flaked naturally
+(5–9/30, `FutureCancelledError: lost dependencies`). The LLM's reproducers either failed with the
+wrong exception (it invented APIs → `AttributeError`; **rejected by the signature check**) or destroyed
+state (**blocked**). Outcome: **`no_repro` — "not confident, stopping"**, instead of a fake fix.
+
+**Replay mode** (hand-written diffs through the same pipeline, [report](bench/results/runs/mixing_clients_replay.md)),
+pre-fix commit, 30 runs per step:
 
 | step | result |
 |---|---|
@@ -116,12 +158,9 @@ Pre-fix commit, Windows laptop, 30 runs per step ([full report](bench/results/ru
 | fix #2 without reproducer | **0/30 failed** |
 | committed | `heisenhound/test_mixing_clients_same_scheduler` (fix only, reproducer stripped) |
 
-This run used `--replay` (hand-written diffs fed through the exact same pipeline) because no LLM key was
-configured yet; the agent, policy, runner and verification are identical in LLM mode. A first replayed
-fix that *looked* right was **rejected by the agent** (still 30/30 failing with the reproducer); the
-evidence gate works on humans too.
-
-*More numbers in [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) as benchmark runs complete.*
+A first hand-written fix that *looked* right was **rejected by the agent** (still 30/30 failing with the
+reproducer): the evidence gate works on humans too. (This replay used a reconstructed CI log; the real
+failure mode, found later, is `FutureCancelledError` — see `bench/replay/mixing_clients/`.)
 
 ---
 

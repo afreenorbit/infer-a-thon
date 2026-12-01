@@ -83,8 +83,8 @@ and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
 | 7 | `llm.py` | done |
 | 8 | `agent.py` | done — 8 e2e scenarios on the toy repo |
 | 9 | `cli.py` | done — + `--replay` (diff files instead of an LLM), `check-patch`, `check-cmd` |
-| 10 | benchmark | harness done; dataset of 59 labelled cases; numbers being produced |
-| 11 | demo + submission | in progress |
+| 10 | benchmark | done for 10b (triage) + 10c (retrieval) on 21 real logs; 10d e2e pending |
+| 11 | demo + submission | autonomous LLM run verified on toy repo; see DEMO.md |
 
 ### Lessons learned (read before touching the pipeline)
 
@@ -98,15 +98,35 @@ and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
   from 2025–2026 (or build a version-matched venv per era).
 - Upstream human fixes sometimes **delete asserts or rewrite tests** (e.g. #9229 removed
   `assert not s.tasks`, #9277 rewrote the test) — Heisenhound's policy refuses those, by design.
-- bge-m3 on the CPU SIE image is slow (minutes for the first 32 docs); the disk cache makes it a one-off.
+- **bge-m3 is unusable on the CPU SIE image** (no embeddings in an hour). Use the env overrides
+  `SIE_EMBED_MODEL=Snowflake/snowflake-arctic-embed-s` and `SIE_RERANK_MODEL=BAAI/bge-reranker-base`
+  (index of 93 fixes builds in ~1 min). Serverless can keep the default bge-m3.
+- **Retrieval must be restricted to the checkout's history** (`ancestors(repo, "HEAD")`), otherwise a
+  pre-fix checkout retrieves its own future fix. Done in the agent and `triage`.
+- **LLM**: `GROQ_API_KEY` in `.env` is enough (defaults to `openai/gpt-oss-120b` on Groq's OpenAI endpoint;
+  429s honour `retry-after`). Any OpenAI-compatible endpoint works via `LLM_BASE_URL/LLM_API_KEY/LLM_MODEL`.
+- **Reward hacks seen with a real LLM, all now blocked in `policy.py` + `agent._apply_llm_patch`:**
+  reproducers that edit existing lines (repro must be insert-only), reproducers that destroy state
+  (`close/cancel/kill/del/raise`), stubbing the code under test (`run_job = fake` →
+  `check_rebinding`), fixes that delete the code the reproducer drives (`check_neutralizes_repro`).
+- **LLM grounding**: never show line-number gutters (models copy them); include the source of project
+  names the test imports (`codectx.imported_project_source`); on a failed hunk, feed back the real source
+  of the referenced functions/classes (`codectx.referenced_source`) and the rejected diff.
+- Distributed flakes are load-dependent: `test_mixing_clients_same_scheduler` was 0/30 one hour and
+  5–9/30 the next on the same laptop.
 
 ### Not done yet / next steps
 
-1. Run `heisenhound run` with a **real LLM** (needs `LLM_API_KEY`) on the scouted 2026 cases.
-2. `heisenhound bench bench/cases.yaml --mode all --llm-baseline` and paste SUMMARY into README.
-3. `scripts/fetch_failures.py` again after the GitHub rate limit resets (more failure logs).
-4. Optional: torture-test workflow on a fork (`.github/workflows/torture-test.yaml`, runs=100).
-5. Record the 3–4 min demo (3 live cases, numbers, blocked cheat).
+1. **Real distributed case with the LLM**: gpt-oss-120b invents distributed internals → `no_repro`.
+   Try a stronger model (`LLM_MODEL`), or add more library context (e.g. the source of `Client.submit`
+   and `BatchedSend` for that case). Second candidate: `test_actor.py::test_failed_worker` (flakes 1/30
+   here; real local log in `bench/logs/failed_worker.local.log`).
+2. Cause classification is weak (SIE 29% top-1 vs 33% majority). Ideas: classify the *fix-relevant*
+   lines (test source + E-lines) not just the traceback, or use SIE embeddings + kNN over labelled cases.
+3. `bench --mode e2e` (with vs without SIE) on cases with `reproducible_here: true`.
+4. `scripts/fetch_failures.py` again (GitHub rate limit) → more labelled logs; set `GITHUB_TOKEN`.
+5. Optional: torture-test workflow on a fork (`.github/workflows/torture-test.yaml`, runs=100).
+6. Record the 3–4 min demo — see [DEMO.md](DEMO.md).
 
 ## Conventions
 

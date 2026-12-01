@@ -207,3 +207,27 @@
 {"ts": "2026-12-01T18:56:35", "kind": "approval", "nodeid": "test_toy.py::test_flaky", "approved": true}
 {"ts": "2026-12-01T18:56:36", "kind": "commit", "branch": "heisenhound/test_flaky", "sha": "d356b7970e7beb02b1f12dd117b0c6b5ddc54a83"}
 {"ts": "2026-12-01T18:56:36", "kind": "done", "status": "approved", "nodeid": "test_toy.py::test_flaky", "seconds": 24.4}
+{"ts": "2026-12-01T18:59:38", "kind": "triage", "nodeid": "test_toy.py::test_flaky", "cause": [{"cause": "test_order", "score": 0.595}], "similar": []}
+{"ts": "2026-12-01T18:59:38", "kind": "run_start", "stage": "confirm", "nodeid": "test_toy.py::test_flaky", "count": 30}
+{"ts": "2026-12-01T18:59:42", "kind": "run", "stage": "confirm", "nodeid": "test_toy.py::test_flaky", "count": 30, "failed": 11, "errors": 0, "passed": 19, "seconds": 3.7, "summary": "11/30 failed (4s)"}
+{"ts": "2026-12-01T18:59:42", "kind": "llm_request", "task": "TASK", "chars": 2786}
+{"ts": "2026-12-01T18:59:44", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 5 existing line(s)"]}
+{"ts": "2026-12-01T18:59:44", "kind": "blocked", "stage": "repro", "attempt": 1, "reasons": ["a reproducer may only insert lines; it changes/removes 5 existing line(s)"]}
+{"ts": "2026-12-01T18:59:44", "kind": "llm_request", "task": "TASK", "chars": 3673}
+{"ts": "2026-12-01T18:59:48", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:59:49", "kind": "run_start", "stage": "repro", "nodeid": "test_toy.py::test_flaky", "count": 30}
+{"ts": "2026-12-01T18:59:52", "kind": "run", "stage": "repro", "nodeid": "test_toy.py::test_flaky", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 3.7, "summary": "30/30 failed (4s)"}
+{"ts": "2026-12-01T18:59:52", "kind": "signature", "attempt": 2, "same": true, "score": 1.0, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_flaky :: AssertionError :: AssertionError: job not finished in time | assert False | +  where False = <toy.jobs.Job object at 0x?>.done :: test_toy.py:test_flaky"}
+{"ts": "2026-12-01T18:59:52", "kind": "llm_request", "task": "TASK", "chars": 3518}
+{"ts": "2026-12-01T18:59:56", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": false, "reasons": ["disables the reproducer instead of fixing the race (removes code using TOY_DELAY); make the test robust to the slow path instead"]}
+{"ts": "2026-12-01T18:59:56", "kind": "blocked", "stage": "fix", "attempt": 1, "reasons": ["disables the reproducer instead of fixing the race (removes code using TOY_DELAY); make the test robust to the slow path instead"]}
+{"ts": "2026-12-01T18:59:56", "kind": "llm_request", "task": "TASK", "chars": 4713}
+{"ts": "2026-12-01T18:59:59", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:59:59", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "test_toy.py::test_flaky", "count": 30}
+{"ts": "2026-12-01T19:00:07", "kind": "run", "stage": "fix_with_repro", "nodeid": "test_toy.py::test_flaky", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 7.7, "summary": "0/30 failed (8s)"}
+{"ts": "2026-12-01T19:00:07", "kind": "repro_removed"}
+{"ts": "2026-12-01T19:00:07", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "test_toy.py::test_flaky", "count": 30}
+{"ts": "2026-12-01T19:00:12", "kind": "run", "stage": "fix_without_repro", "nodeid": "test_toy.py::test_flaky", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 5.0, "summary": "0/30 failed (5s)"}
+{"ts": "2026-12-01T19:00:12", "kind": "approval", "nodeid": "test_toy.py::test_flaky", "approved": true}
+{"ts": "2026-12-01T19:00:13", "kind": "commit", "branch": "heisenhound/test_flaky", "sha": "ead4dbae7bc979fb17fb40f4669026c51838d49d"}
+{"ts": "2026-12-01T19:00:13", "kind": "done", "status": "approved", "nodeid": "test_toy.py::test_flaky", "seconds": 35.0}
