@@ -38,6 +38,9 @@ CAUSE_LABELS: dict[str, str] = {
 }
 DESCRIPTION_TO_CAUSE = {v: k for k, v in CAUSE_LABELS.items()}
 
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
+
 STATE_DIR = ".heisenhound"
 REPRO_TAG = "# heisenhound-repro"
 BRANCH_PREFIX = "heisenhound/"
@@ -82,12 +85,17 @@ class Settings:
         if dotenv:
             load_dotenv(dotenv)
         e = os.environ.get
+        llm_base, llm_key, llm_model = e("LLM_BASE_URL", ""), e("LLM_API_KEY", ""), e("LLM_MODEL", "")
+        if not llm_key and e("GROQ_API_KEY"):  # Groq shortcut: OpenAI-compatible endpoint
+            llm_key = e("GROQ_API_KEY", "")
+            llm_base = llm_base or GROQ_BASE_URL
+            llm_model = llm_model or GROQ_DEFAULT_MODEL
         return cls(
             sie_api_key=e("SIE_API_KEY", ""),
             sie_base_url=e("SIE_BASE_URL", ""),
-            llm_base_url=e("LLM_BASE_URL", "https://api.openai.com/v1"),
-            llm_api_key=e("LLM_API_KEY", ""),
-            llm_model=e("LLM_MODEL", "gpt-4.1"),
+            llm_base_url=llm_base or "https://api.openai.com/v1",
+            llm_api_key=llm_key,
+            llm_model=llm_model or "gpt-4.1",
             target_repo=e("TARGET_REPO", "../distributed"),
             target_python=e("TARGET_PYTHON", "python"),
             pytest_extra_args=shlex.split(e("PYTEST_EXTRA_ARGS", "--runslow")),

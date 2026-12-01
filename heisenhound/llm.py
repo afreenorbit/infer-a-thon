@@ -33,7 +33,7 @@ class OpenAICompatLLM:
     model: str
     temperature: float = 0.2
     timeout_s: float = 300
-    max_retries: int = 3
+    max_retries: int = 6
     prompt_tokens: int = 0
     completion_tokens: int = 0
     calls: int = 0
@@ -49,7 +49,11 @@ class OpenAICompatLLM:
                 r = httpx.post(url, json=payload, headers=headers, timeout=self.timeout_s)
                 if r.status_code in (429, 500, 502, 503, 504):
                     last = LLMError(f"HTTP {r.status_code}: {r.text[:200]}")
-                    time.sleep(2 ** attempt * 2)
+                    try:  # rate limits (e.g. Groq free tier) say how long to wait
+                        wait = float(r.headers.get("retry-after", ""))
+                    except ValueError:
+                        wait = 2 ** attempt * 5
+                    time.sleep(min(max(wait, 1.0), 90))
                     continue
                 if r.status_code >= 400:
                     raise LLMError(f"HTTP {r.status_code}: {r.text[:500]}")

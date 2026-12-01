@@ -16,7 +16,7 @@ from typing import Callable
 from . import patcher
 from .codectx import frame_context, test_context
 from .config import REPRO_TAG, STATE_DIR
-from .gitutil import current_branch, git, is_clean
+from .gitutil import ancestors, current_branch, git, is_clean
 from .history import FixIndex, Hit
 from .llm import (CLASSIFY_TASK, FIX_TASK, LLM, LLMError, REPRODUCER_TASK, SYSTEM, explanation,
                   extract_diff, section)
@@ -261,7 +261,9 @@ class FlakeAgent:
         hits: list[Hit] = []
         if self.index is not None and len(self.index):
             query = f"{failure.signature_text()}\n{key}"
-            hits = self.index.search(query, self.sie, k=3, allowed=self.allowed_fixes)
+            # Only fixes that already exist in this checkout's history (no peeking at the future).
+            allowed = self.allowed_fixes if self.allowed_fixes is not None else ancestors(self.repo, "HEAD")
+            hits = self.index.search(query, self.sie, k=3, allowed=allowed)
         report.similar_fixes = [{"sha": h.fix.sha[:10], "pr": h.fix.pr, "subject": h.fix.subject,
                                  "score": round(h.score, 3)} for h in hits]
         facts_txt = "\n".join(f"- {k}: {', '.join(v[:4])}" for k, v in facts.items())

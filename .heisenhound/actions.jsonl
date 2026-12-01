@@ -42,3 +42,5 @@
 {"ts": "2026-12-01T18:08:28", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
 {"ts": "2026-12-01T18:08:30", "kind": "commit", "branch": "heisenhound/test_mixing_clients_same_scheduler", "sha": "0ddea4edd0b34c39b6fffec0a552bb555517c3fe"}
 {"ts": "2026-12-01T18:08:30", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 121.8}
+{"ts": "2026-12-01T18:22:42", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.452}], "similar": ["Fix flaky test_include_communication_in_occupancy (#7212)", "Fix flaky test_asyncprocess.py::test_simple (#8085)", "Fix `distributed` pre-release's `distributed-impl` constraint (#5867)"]}
+{"ts": "2026-12-01T18:22:42", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}

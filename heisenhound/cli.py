@@ -112,7 +112,8 @@ def _print_triage(report_like: dict) -> None:
 
 @app.command()
 def triage(log: Path, test: Optional[str] = typer.Option(None, help="nodeid if the log has several failures"),
-           index_dir: str = INDEX_DIR, offline: bool = False, as_json: bool = typer.Option(False, "--json")):
+           index_dir: str = INDEX_DIR, offline: bool = False, as_json: bool = typer.Option(False, "--json"),
+           repo: Optional[str] = typer.Option(None, help="only retrieve fixes in this repo's HEAD history")):
     """Triage only: parse the CI log, extract facts, classify the cause, retrieve similar past fixes."""
     from .agent import FlakeAgent
     from .logparse import parse_log
@@ -127,7 +128,12 @@ def triage(log: Path, test: Optional[str] = typer.Option(None, help="nodeid if t
     facts = sie.extract_facts(failure.section or key)
     causes = sie.classify_cause(key)
     idx = _load_index(index_dir)
-    hits = idx.search(f"{failure.signature_text()}\n{key}", sie, k=3) if idx else []
+    allowed = None  # only fixes that exist in the target checkout's history: no peeking at the future
+    target = repo or _settings().target_repo
+    if idx and Path(target, ".git").exists():
+        from .gitutil import ancestors
+        allowed = ancestors(target, "HEAD")
+    hits = idx.search(f"{failure.signature_text()}\n{key}", sie, k=3, allowed=allowed) if idx else []
     result = {"nodeid": failure.nodeid, "exception": failure.exception, "signature": failure.signature_text(),
               "facts": facts, "cause": [{"cause": c.cause, "score": round(c.score, 3)} for c in causes[:3]],
               "similar_fixes": [{"sha": h.fix.sha[:10], "pr": h.fix.pr, "subject": h.fix.subject,

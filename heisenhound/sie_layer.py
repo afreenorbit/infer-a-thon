@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import time
@@ -24,7 +25,7 @@ from . import config
 
 MAX_EXTRACT_CHARS = 2000   # GLiNER/GLiClass context is small; keep the tail (error is at the end)
 MAX_EMBED_CHARS = 6000
-MAX_RERANK_CHARS = 3000
+MAX_RERANK_CHARS = 1500
 MIN_ENTITY_SCORE = 0.4
 EMBED_BATCH = 8         # small batches: bge-m3 on a CPU-only SIE is slow per batch
 
@@ -101,6 +102,12 @@ class RealSIE:
             from sie_sdk import SIEClient
             client = SIEClient(base_url=base_url or None, api_key=api_key or None, timeout_s=timeout_s)
         self.client = client
+        # Models are overridable from env, e.g. small ones for a CPU-only self-hosted SIE.
+        env = os.environ.get
+        self.extract_model = env("SIE_EXTRACT_MODEL", config.EXTRACT_MODEL)
+        self.classify_model = env("SIE_CLASSIFY_MODEL", config.CLASSIFY_MODEL)
+        self.embed_model = env("SIE_EMBED_MODEL", config.EMBED_MODEL)
+        self.rerank_model = env("SIE_RERANK_MODEL", config.RERANK_MODEL)
         self.cache = DiskCache(cache_path)
         self.calls = 0
         self.cache_hits = 0
@@ -127,10 +134,10 @@ class RealSIE:
         text = _tail(text, MAX_EXTRACT_CHARS)
 
         def call():
-            res = self.client.extract(config.EXTRACT_MODEL, self._item(text), labels=config.FACT_LABELS)
+            res = self.client.extract(self.extract_model, self._item(text), labels=config.FACT_LABELS)
             return [[e["label"], e["text"], float(e.get("score", 1.0))] for e in res.get("entities", [])]
 
-        ents = self._cached(DiskCache.key("extract", config.EXTRACT_MODEL, config.FACT_LABELS, text), call)
+        ents = self._cached(DiskCache.key("extract", self.extract_model, config.FACT_LABELS, text), call)
         facts: dict[str, list[str]] = {}
         for label, value, score in ents:
             if score >= MIN_ENTITY_SCORE and value.strip() not in facts.get(label, []):
@@ -142,17 +149,17 @@ class RealSIE:
         labels = list(config.CAUSE_LABELS.values())
 
         def call():
-            res = self.client.extract(config.CLASSIFY_MODEL, self._item(text), labels=labels)
+            res = self.client.extract(self.classify_model, self._item(text), labels=labels)
             return [[c["label"], float(c["score"])] for c in res.get("classifications", [])]
 
-        rows = self._cached(DiskCache.key("classify", config.CLASSIFY_MODEL, labels, text), call)
+        rows = self._cached(DiskCache.key("classify", self.classify_model, labels, text), call)
         out = [CauseScore(config.DESCRIPTION_TO_CAUSE.get(lbl, lbl), s) for lbl, s in rows]
         return sorted(out, key=lambda c: -c.score)
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
         texts = [_tail(t, MAX_EMBED_CHARS) for t in texts]
         out: list[list[float] | None] = [None] * len(texts)
-        keys = [DiskCache.key("embed", config.EMBED_MODEL, t) for t in texts]
+        keys = [DiskCache.key("embed", self.embed_model, t) for t in texts]
         missing = []
         for i, k in enumerate(keys):
             hit = self.cache.get(k)
@@ -164,7 +171,7 @@ class RealSIE:
         for start in range(0, len(missing), EMBED_BATCH):
             idx = missing[start:start + EMBED_BATCH]
             t = time.perf_counter()
-            res = self.client.encode(config.EMBED_MODEL, [self._item(texts[i]) for i in idx])
+            res = self.client.encode(self.embed_model, [self._item(texts[i]) for i in idx])
             self.seconds += time.perf_counter() - t
             self.calls += 1
             if isinstance(res, dict):
@@ -183,10 +190,10 @@ class RealSIE:
 
         def call():
             items = [self._item(d, id=str(i)) for i, d in enumerate(docs)]
-            res = self.client.score(config.RERANK_MODEL, self._item(query), items)
+            res = self.client.score(self.rerank_model, self._item(query), items)
             return [[int(s["item_id"]), float(s["score"])] for s in res["scores"]]
 
-        rows = self._cached(DiskCache.key("rerank", config.RERANK_MODEL, query, list(docs)), call)
+        rows = self._cached(DiskCache.key("rerank", self.rerank_model, query, list(docs)), call)
         return sorted(((i, s) for i, s in rows), key=lambda x: -x[1])
 
 
