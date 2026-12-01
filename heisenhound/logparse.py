@@ -245,7 +245,7 @@ def parse_log(raw: str, dedupe: bool = True) -> list[Failure]:
 
 def summarize_counts(raw: str) -> dict[str, int]:
     """Counts from the final pytest summary line, e.g. '3 failed, 27 passed in 12.3s'."""
-    counts = {"passed": 0, "failed": 0, "error": 0, "skipped": 0}
+    counts = {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "rerun": 0}
     for line in reversed(clean_lines(raw)):
         if re.search(r"\bin [\d.]+s\b", line) and COUNT_RE.search(line):
             for n, word in COUNT_RE.findall(line):

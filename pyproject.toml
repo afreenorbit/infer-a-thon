@@ -29,7 +29,7 @@ include = ["heisenhound*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-norecursedirs = ["tests/toy_repo", "tests/fixtures"]
+norecursedirs = ["tests/toy_repo", "tests/toy_repo_hang", "tests/fixtures", "toy_repo", "toy_repo_hang"]
 markers = [
     "live: talks to real SIE / LLM endpoints (run with -m live)",
     "slow: runs real pytest subprocesses repeatedly",

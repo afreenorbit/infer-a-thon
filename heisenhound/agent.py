@@ -204,7 +204,7 @@ class FlakeAgent:
             report.status = "error"
             report.message = "the test did not run locally (wrong nodeid? missing --runslow?)\n" + baseline.output_tail[-800:]
             return
-        if baseline.bad == baseline.count:
+        if baseline.failed + baseline.errors == baseline.count:
             report.status = "not_flaky"
             report.message = f"fails {baseline.short()} locally: a deterministic bug, not a flake"
             return

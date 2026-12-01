@@ -39,3 +39,22 @@ def test_build_command_and_calibrate():
 def test_runstats_dict():
     s = RunStats("x", 10, passed=7, failed=3)
     assert s.to_dict()["fail_rate"] == 0.3
+
+
+def test_timeout_kills_the_whole_process_tree(tmp_path, python_exe):
+    import shutil, time
+    from pathlib import Path
+    repo = tmp_path / "hang"
+    shutil.copytree(Path(__file__).parent / "toy_repo_hang", repo)
+    t = time.perf_counter()
+    s = run_repeated(repo, "test_hang.py::test_spawns_child_and_hangs", 1, python_exe, timeout_s=5)
+    assert s.timed_out and s.bad == 1
+    assert time.perf_counter() - t < 60  # did not wait for the 120s child
+
+
+def test_reruns_count_as_hidden_failures():
+    from heisenhound.logparse import summarize_counts
+    assert summarize_counts("2 failed, 27 passed, 5 rerun in 9.1s")["rerun"] == 5
+    s = RunStats("x", 30, passed=28, failed=2, reruns=5)
+    assert s.bad == 7 and s.attempts == 35 and s.ran == 30
+    assert "hidden by reruns" in s.short()
