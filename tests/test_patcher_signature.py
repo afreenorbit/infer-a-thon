@@ -107,3 +107,9 @@ def test_referenced_source_grounds_failed_hunks(toy_repo):
     src = referenced_source(toy_repo, diff)
     assert "def run_job() -> Job:" in src and "TOY_DELAY" in src
     assert "FILE DOES NOT EXIST" in referenced_source(toy_repo, diff.replace("toy/jobs.py", "nope.py"))
+
+
+def test_work_branch_never_reuses_an_existing_branch(toy_repo):
+    git(toy_repo, "branch", "heisenhound/test_flaky")
+    name = patcher.ensure_work_branch(toy_repo, "heisenhound/test_flaky")
+    assert name == "heisenhound/test_flaky-2" == current_branch(toy_repo)

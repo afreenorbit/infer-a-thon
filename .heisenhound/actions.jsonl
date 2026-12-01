@@ -231,3 +231,25 @@
 {"ts": "2026-12-01T19:00:12", "kind": "approval", "nodeid": "test_toy.py::test_flaky", "approved": true}
 {"ts": "2026-12-01T19:00:13", "kind": "commit", "branch": "heisenhound/test_flaky", "sha": "ead4dbae7bc979fb17fb40f4669026c51838d49d"}
 {"ts": "2026-12-01T19:00:13", "kind": "done", "status": "approved", "nodeid": "test_toy.py::test_flaky", "seconds": 35.0}
+{"ts": "2026-12-01T19:30:36", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.54}], "similar": ["Fix `distributed` pre-release's `distributed-impl` constraint (#5867)", "Fix flaky test_close_gracefully and test_lifetime (#5677)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)"]}
+{"ts": "2026-12-01T19:30:36", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:30:48", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 12.2, "summary": "4/30 failed (12s)"}
+{"ts": "2026-12-01T19:30:48", "kind": "llm_request", "task": "TASK", "chars": 13621}
+{"ts": "2026-12-01T19:31:11", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:31:11", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:31:37", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 28, "errors": 0, "passed": 2, "seconds": 25.9, "summary": "28/30 failed (26s)"}
+{"ts": "2026-12-01T19:31:45", "kind": "signature", "attempt": 1, "same": true, "score": 0.998, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-3c49b590f0b053a792d1ec0a7cfa190b cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-01T19:31:45", "kind": "llm_request", "task": "TASK", "chars": 15224}
+{"ts": "2026-12-01T19:33:21", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:33:21", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:38:58", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 10, "errors": 0, "passed": 20, "seconds": 337.2, "summary": "10/30 failed (337s)"}
+{"ts": "2026-12-01T19:38:59", "kind": "llm_request", "task": "TASK", "chars": 18792}
+{"ts": "2026-12-01T19:39:44", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:39:44", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:40:29", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 45.5, "summary": "0/30 failed (45s)"}
+{"ts": "2026-12-01T19:40:30", "kind": "repro_removed"}
+{"ts": "2026-12-01T19:40:30", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:40:41", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 11.6, "summary": "0/30 failed (12s)"}
+{"ts": "2026-12-01T19:40:41", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
+{"ts": "2026-12-01T19:40:42", "kind": "error", "message": "GitError: git switch heisenhound/test_mixing_clients_same_scheduler failed (1): error: Your local changes to the following files would be overwritten by checkout:\n\tdistributed/tests/test_client.py\nPlease commit your changes or stash them before you switch branches.\nAborting"}
+{"ts": "2026-12-01T19:40:42", "kind": "done", "status": "error", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 606.8}

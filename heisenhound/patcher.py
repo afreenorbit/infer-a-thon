@@ -37,13 +37,18 @@ def branch_name(test_name: str) -> str:
 
 
 def ensure_work_branch(repo: str | Path, name: str) -> str:
+    """Create a fresh work branch from the current HEAD. If `name` exists (an earlier run), use
+    `name-2`, `name-3`, ... — never switch into an old branch, which may not even share our base."""
     if name in PROTECTED_BRANCHES:
         raise PolicyError(f"refusing to work on {name}")
     if current_branch(repo) == name:
         return name
-    exists = git(repo, "branch", "--list", name).strip()
-    _guarded_git(repo, "switch", *([] if exists else ["-c"]), name)
-    return name
+    candidate, n = name, 1
+    while git(repo, "branch", "--list", candidate).strip():
+        n += 1
+        candidate = f"{name}-{n}"
+    _guarded_git(repo, "switch", "-c", candidate)
+    return candidate
 
 
 def files_in_diff(diff: str) -> list[str]:
