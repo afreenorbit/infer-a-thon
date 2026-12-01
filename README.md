@@ -103,7 +103,25 @@ heisenhound report .heisenhound/report.json             # → report.md
 See [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) for the latest numbers and
 [`bench/README.md`](bench/README.md) for how the dataset was built.
 
-*(Filled in as the benchmark runs complete — see "Status" in [AGENTS.md](AGENTS.md).)*
+### Real case: `test_mixing_clients_same_scheduler` (dask/distributed, flaky until PR #9229)
+
+Pre-fix commit, Windows laptop, 30 runs per step ([full report](bench/results/runs/mixing_clients_replay.md)):
+
+| step | result |
+|---|---|
+| baseline (as-is) | 0/30 failed — brute-force `--count` alone would never find it here |
+| with reproducer (`c1.scheduler_comm.interval = 0.5`) | **30/30 failed**, signature vs CI **0.98 ✅** |
+| fix #1 — delete `assert not s.tasks` (what the upstream PR did) | **🛑 blocked by policy: removes 1 assert** |
+| fix #2 **with** reproducer still applied | **0/30 failed** |
+| fix #2 without reproducer | **0/30 failed** |
+| committed | `heisenhound/test_mixing_clients_same_scheduler` (fix only, reproducer stripped) |
+
+This run used `--replay` (hand-written diffs fed through the exact same pipeline) because no LLM key was
+configured yet; the agent, policy, runner and verification are identical in LLM mode. A first replayed
+fix that *looked* right was **rejected by the agent** (still 30/30 failing with the reproducer); the
+evidence gate works on humans too.
+
+*More numbers in [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) as benchmark runs complete.*
 
 ---
 
