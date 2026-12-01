@@ -94,7 +94,7 @@ def referenced_source(repo: str | Path, diff: str, max_chars: int = 6000) -> str
             continue
         lines = text.splitlines()
         for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name in names:
                 start = min([d.lineno for d in node.decorator_list] + [node.lineno])
                 src = "\n".join(lines[start - 1:min(node.end_lineno or start, start + 80)])
                 if used + len(src) > max_chars:
@@ -104,3 +104,60 @@ def referenced_source(repo: str | Path, diff: str, max_chars: int = 6000) -> str
         if names and not any(path in o for o in out):
             out.append(f"### {path}: none of {sorted(names)} exist as functions in this file")
     return "\n\n".join(out)
+
+
+NL = chr(10)
+
+
+def imported_project_source(repo: str | Path, test_file: str, test_name: str, max_chars: int = 5000) -> str:
+    """Source of project-local names the failing test uses (e.g. `from toy.jobs import run_job` ->
+    run_job and the classes in its module it references), so the LLM edits code it has actually seen."""
+    repo = Path(repo)
+    p = repo / test_file
+    if not p.is_file():
+        return ""
+    text = p.read_text(encoding="utf-8")
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return ""
+    found = find_test_source(repo, test_file, test_name)
+    body = found[2] if found else text
+    out, used = [], 0
+    for node in tree.body:
+        if not isinstance(node, ast.ImportFrom) or not node.module or node.level:
+            continue
+        mod_path = repo / (node.module.replace(".", "/") + ".py")
+        if not mod_path.is_file():
+            mod_path = repo / node.module.replace(".", "/") / "__init__.py"
+        if not mod_path.is_file():
+            continue
+        wanted = {a.name for a in node.names if (a.asname or a.name) in body}
+        if not wanted:
+            continue
+        mtext = mod_path.read_text(encoding="utf-8")
+        try:
+            mtree = ast.parse(mtext)
+        except SyntaxError:
+            continue
+        mlines = mtext.splitlines()
+        defs = {n.name: n for n in mtree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        # include the wanted names plus module-level classes/functions they mention (one hop)
+        todo = list(wanted)
+        for name in list(wanted):
+            n = defs.get(name)
+            if n is not None:
+                seg = NL.join(mlines[n.lineno - 1:n.end_lineno])
+                todo += [d for d in defs if d not in todo and d in seg]
+        rel = mod_path.relative_to(repo).as_posix()
+        for name in todo:
+            n = defs.get(name)
+            if n is None or (n.end_lineno or n.lineno) - n.lineno > 120:
+                continue
+            start = min([d.lineno for d in n.decorator_list] + [n.lineno])
+            seg = NL.join(mlines[start - 1:n.end_lineno])
+            if used + len(seg) > max_chars:
+                break
+            used += len(seg)
+            out.append(f"### {rel} :: {name} (lines {start}-{n.end_lineno})" + NL + seg)
+    return (NL + NL).join(out)

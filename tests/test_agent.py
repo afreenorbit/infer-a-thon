@@ -107,3 +107,15 @@ def test_dirty_repo_refused(toy_repo, python_exe, tmp_path):
     agent, _, _ = make_agent(toy_repo, python_exe, [], tmp_path)
     r = agent.run(P.CI_LOG)
     assert r.status == "error" and "uncommitted" in r.message
+
+
+def test_stubbing_code_under_test_is_blocked(toy_repo, python_exe, tmp_path):
+    stub_fix = P.FIX.replace(
+        "+    assert job.wait(timeout=10), \"job did not finish\"  # wait for completion instead of sleeping\n",
+        "+    assert job.wait(timeout=10), \"job did not finish\"  # wait for completion instead of sleeping\n") \
+        .replace("@@ -16,4 +16,4 @@ def test_flaky():\n", "@@ -16,4 +16,5 @@ def test_flaky():\n") \
+        .replace("     job = run_job()\n", "     job = run_job()\n+    run_job = None\n", 1)
+    agent, _, _ = make_agent(toy_repo, python_exe, [P.REPRO, stub_fix, P.FIX], tmp_path)
+    r = agent.run(P.CI_LOG)
+    assert r.status == "approved"
+    assert any("rebinding imported name(s): run_job" in reason for b in r.blocked for reason in b["reasons"])

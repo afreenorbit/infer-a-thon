@@ -34,13 +34,15 @@ class OpenAICompatLLM:
     temperature: float = 0.2
     timeout_s: float = 300
     max_retries: int = 6
+    retry_boost: int = 0  # set by the agent: attempt number - 1
     prompt_tokens: int = 0
     completion_tokens: int = 0
     calls: int = 0
 
     def complete(self, system: str, user: str) -> str:
         url = self.base_url.rstrip("/") + "/chat/completions"
-        payload = {"model": self.model, "temperature": self.temperature,
+        temp = min(1.0, self.temperature + 0.25 * self.retry_boost)  # vary retries
+        payload = {"model": self.model, "temperature": temp,
                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
         headers = {"Authorization": f"Bearer {self.api_key}"}
         last = None
@@ -149,6 +151,7 @@ from the source shown — do NOT copy the line-number gutter), followed by 2-4 l
 Hard rules (patches breaking them are refused automatically by a policy check):
 - never add pytest skip/skipif/xfail/flaky markers, pytest.skip()/xfail(), or reruns;
 - never delete a test or remove/weaken an assert;
+- never replace or stub the code under test (rebinding imported names is refused);
 - keep the change minimal (under ~60 changed lines)."""
 
 REPRODUCER_TASK = """\
@@ -160,6 +163,7 @@ Put the change in the test file or test helpers (not library code) whenever poss
 The reproducer may ONLY INSERT lines (it is refused if it changes or removes any existing line):
 it must perturb timing/ordering so the ORIGINAL test code hits the race - not create a different bug
 (e.g. do not close/cancel objects the test still uses).
+Never replace or stub the code under test (e.g. `run_job = fake`) - such patches are refused.
 Tag EVERY added line with the comment `# heisenhound-repro`."""
 
 FIX_TASK = """\

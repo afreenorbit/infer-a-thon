@@ -1,0 +1,478 @@
+{
+  "summary": {
+    "dense": {
+      "n": 21,
+      "hit@3": 0.238,
+      "leaks": 0
+    },
+    "dense+rerank": {
+      "n": 21,
+      "hit@3": 0.381,
+      "leaks": 0
+    }
+  },
+  "rows": [
+    {
+      "case": "memory",
+      "candidates": 91,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix flaky test_worker_metrics (#8154)",
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flaky test_cancel_fire_and_forget (#6099)",
+          "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)"
+        ]
+      }
+    },
+    {
+      "case": "steal_twice",
+      "candidates": 83,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_asyncprocess.py::test_simple (#8085)",
+          "Fix flaky `test_dump_cluster_unresponsive_remote_worker` (#5679)",
+          "Fix flaky test_no_workers_timeout_queued (#8523)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Make test_reconnect async (#6000)",
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flakiness in test_asyncprocess (#1629)"
+        ]
+      }
+    },
+    {
+      "case": "failed_worker",
+      "candidates": 80,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix `distributed` pre-release's `distributed-impl` constraint (#5867)",
+          "Fix flaky `test_dask_worker.py::test_single_executable_deprecated` (#7817)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_time_to_live (#6061)",
+          "Fix test_process_executor_kills_process flakyness (#5183)",
+          "Fix two potentially flaky queuing tests (#7124)"
+        ]
+      }
+    },
+    {
+      "case": "restart_waits_for_new_workers",
+      "candidates": 77,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_exit_callback test (#5713)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)",
+          "Remove test_diagnostics_available_at_localhost (#1627)",
+          "Fix flaky test_worker_metrics (#8069)"
+        ]
+      }
+    },
+    {
+      "case": "raise_on_incompatible_partitions",
+      "candidates": 76,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_shuffle_extension.py::test_get_partition` (#5689)",
+          "Fix flaky test_worker_metrics (#8069)",
+          "flake"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_shuffle_extension.py::test_get_partition` (#5689)",
+          "Split RAM measure into dask keys/other old/other new (#4651)",
+          "Fix flaky test_exit_callback test (#5713)"
+        ]
+      }
+    },
+    {
+      "case": "flaky_connect_recover_with_retry",
+      "candidates": 74,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_shuffle_extension.py::test_get_partition` (#5689)",
+          "Fix flaky test_worker_metrics (#8069)",
+          "Remove test_diagnostics_available_at_localhost (#1627)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_oversubscribing_leases` (#5030)",
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flaky deadline_expiration (#7287)"
+        ]
+      }
+    },
+    {
+      "case": "compute_per_key",
+      "candidates": 73,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix flaky test_worker_metrics (#8154)",
+          "Fix flaky test_send_metrics_to_scheduler (#7931)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Split RAM measure into dask keys/other old/other new (#4651)",
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)"
+        ]
+      }
+    },
+    {
+      "case": "no_workers_timeout_queued",
+      "candidates": 72,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flaky test_include_communication_in_occupancy (#7212)",
+          "Fix test_process_executor_kills_process flakyness (#5183)"
+        ]
+      }
+    },
+    {
+      "case": "resources_reset_after_cancelled_task",
+      "candidates": 70,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix flaky test_exit_callback test (#5713)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)",
+          "Fix flaky test_worker_metrics (#8069)",
+          "Use broader range in test_nanny_worker_port_range (#5980)"
+        ]
+      }
+    },
+    {
+      "case": "task_counter",
+      "candidates": 63,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_wall_clock (#6879)",
+          "Fix flaky test_worker_metrics (#8069)",
+          "Split RAM measure into dask keys/other old/other new (#4651)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_asyncprocess.py::test_simple (#8085)",
+          "Use broader range in test_nanny_worker_port_range (#5980)",
+          "Fix flaky test_worker_metrics (#8069)"
+        ]
+      }
+    },
+    {
+      "case": "simple",
+      "candidates": 61,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_wall_clock (#6879)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky deadline_expiration (#7287)",
+          "Fix flaky test_worker_metrics (#8069)",
+          "Fix flaky `test_oversubscribing_leases` (#5030)"
+        ]
+      }
+    },
+    {
+      "case": "worker_metrics-8069",
+      "candidates": 60,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Split RAM measure into dask keys/other old/other new (#4651)",
+          "flake",
+          "Fix flakiness in test_asyncprocess (#1629)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_wall_clock (#6879)",
+          "flake"
+        ]
+      }
+    },
+    {
+      "case": "send_metrics_to_scheduler",
+      "candidates": 58,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_wall_clock (#6879)",
+          "Fix flaky test_robust_to_bad_sizeof_estimates (#5753)",
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flaky test_wall_clock (#6879)",
+          "Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)"
+        ]
+      }
+    },
+    {
+      "case": "digests",
+      "candidates": 55,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_dump_cluster_unresponsive_remote_worker` (#5679)",
+          "Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)",
+          "Fix flaky `test_pause_while_spilling` (#7334)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix two potentially flaky queuing tests (#7124)",
+          "Fix flaky `test_pause_while_spilling` (#7334)",
+          "Fix flaky test_robust_to_bad_sizeof_estimates (#5753)"
+        ]
+      }
+    },
+    {
+      "case": "pause_while_spilling",
+      "candidates": 54,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_worker_time_to_live (#6061)",
+          "Fix flaky `test_async_task_group_call_later_executes_delayed_task_in_background`",
+          "Fix two potentially flaky queuing tests (#7124)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_in_flight_lost_after_resumed (#6372)",
+          "Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)",
+          "Fix flaky test_close_gracefully and test_lifetime (#5677)"
+        ]
+      }
+    },
+    {
+      "case": "wall_clock",
+      "candidates": 50,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_weakref_cache (#5978)",
+          "Fix flaky test_robust_to_bad_sizeof_estimates (#5753)",
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_in_flight_lost_after_resumed (#6372)",
+          "Clean up flaky test_nanny_throttle (#3295)",
+          "Fix flakiness in test_asyncprocess (#1629)"
+        ]
+      }
+    },
+    {
+      "case": "worker_who_has_clears_after_failed_conne",
+      "candidates": 49,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)",
+          "Fix flaky test_close_gracefully and test_lifetime (#5677)",
+          "Use broader range in test_nanny_worker_port_range (#5980)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "AMM: tentatively stabilize flaky tests around worker pause (#5735)",
+          "Fix flaky `test_worker_reconnects_mid_compute` (#5227)",
+          "Fix flaky test_close_gracefully and test_lifetime (#5677)"
+        ]
+      }
+    },
+    {
+      "case": "async_task_group_call_later_executes_del",
+      "candidates": 48,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Make test_reconnect async (#6000)",
+          "Fix flaky tests in CI (#5168)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_exit_callback test (#5713)",
+          "flake",
+          "Fix flaky `test_oversubscribing_leases` (#5030)"
+        ]
+      }
+    },
+    {
+      "case": "gather_dep_one_worker_always_busy",
+      "candidates": 47,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_dont_steal_long_running_tasks (#6197)",
+          "Mark test_gather_dep* as xfail (#5432)",
+          "Use broader range in test_nanny_worker_port_range (#5980)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Mark test_gather_dep* as xfail (#5432)",
+          "Fix flaky test_close_gracefully and test_lifetime (#5677)",
+          "Fix flaky test_worker_reconnects_mid_compute (#5299)"
+        ]
+      }
+    },
+    {
+      "case": "dont_steal_long_running_tasks",
+      "candidates": 43,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_exit_callback test (#5713)",
+          "Split RAM measure into dask keys/other old/other new (#4651)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Add a default argument to the datasets and a possibility to override datasets (#",
+          "flake",
+          "Fix flaky test_as_completed_async_for_cancel (#6072)"
+        ]
+      }
+    },
+    {
+      "case": "cancel_fire_and_forget",
+      "candidates": 42,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_exit_callback test (#5713)",
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix test_process_executor_kills_process flakyness (#5183)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix `distributed` pre-release's `distributed-impl` constraint (#5867)",
+          "Clean up flaky test_nanny_throttle (#3295)",
+          "Split RAM measure into dask keys/other old/other new (#4651)"
+        ]
+      }
+    }
+  ]
+}

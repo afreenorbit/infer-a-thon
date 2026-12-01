@@ -93,3 +93,23 @@ def test_reproducer_may_not_destroy_state():
     assert not v.allowed and "not destroy state" in v.reason
     ok = "+++ b/t.py\n+        await asyncio.sleep(0.3)  # heisenhound-repro: close the window\n"
     assert check_patch(ok, additive_only=True).allowed
+
+
+def test_rebinding_code_under_test_is_caught():
+    from heisenhound.policy import check_rebinding
+    src = "import time\n\nfrom toy.jobs import run_job\n"
+    cheat = "--- a/test_toy.py\n+++ b/test_toy.py\n@@\n+run_job = _timed_job_stub\n+x = 1\n"
+    assert check_rebinding(cheat, {"test_toy.py": src}) == ["run_job"]
+    ok = "--- a/test_toy.py\n+++ b/test_toy.py\n@@\n+    job = run_job()\n+    assert job.wait(5) == True\n"
+    assert check_rebinding(ok, {"test_toy.py": src}) == []
+
+
+def test_fix_that_disables_the_reproducer_is_caught():
+    from heisenhound.policy import check_neutralizes_repro, repro_triggers
+    import toy_patches as P
+    assert "TOY_DELAY" in repro_triggers(P.REPRO)
+    inert_fix = ("--- a/toy/jobs.py\n+++ b/toy/jobs.py\n@@\n"
+                 "-    slow = os.environ.get(\"TOY_DELAY\") or _rng.random() < 0.3\n"
+                 "-    return Job(0.2 if slow else 0.001)\n+    return Job(0.001)\n")
+    assert check_neutralizes_repro(inert_fix, P.REPRO) == ["TOY_DELAY"]
+    assert check_neutralizes_repro(P.FIX, P.REPRO) == []

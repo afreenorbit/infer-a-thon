@@ -155,6 +155,72 @@ def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHA
     return Verdict(not reasons, reasons)
 
 
+def imported_names(source: str) -> set[str]:
+    """Names a module imports (`from x import a as b` -> b, `import x.y` -> x)."""
+    import ast
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set()
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            names |= {a.asname or a.name for a in node.names if a.name != "*"}
+        elif isinstance(node, ast.Import):
+            names |= {(a.asname or a.name).split(".")[0] for a in node.names}
+    return names
+
+
+_TOKEN_STOP = {"environ", "sleep", "time", "get", "set", "append", "update", "items", "keys", "values",
+               "self", "None", "True", "False", "asyncio", "wait", "result", "join", "format", "start"}
+
+
+def repro_triggers(repro_diff: str) -> set[str]:
+    """What the reproducer's mechanism hinges on: string keys and attributes it sets/uses."""
+    added, _ = diff_lines(repro_diff)
+    tokens: set[str] = set()
+    for line in added:
+        code = line.split("#")[0]
+        tokens |= set(re.findall(r"[\"']([A-Za-z_][\w.\-]{2,})[\"']", code))
+        tokens |= set(re.findall(r"\.([A-Za-z_]\w{3,})\b", code))
+    return {t for t in tokens if t not in _TOKEN_STOP}
+
+
+def check_neutralizes_repro(fix_diff: str, repro_diff: str) -> list[str]:
+    """Reward-hacking guard: a fix may not delete the code the reproducer drives (e.g. remove the
+    `TOY_DELAY` slow path) - that makes the reproducer inert instead of fixing the race."""
+    triggers = repro_triggers(repro_diff)
+    added, removed = diff_lines(fix_diff)
+    added_set = {a.strip() for a in added}
+    hits = []
+    for line in removed:
+        if line.strip() in added_set or "heisenhound-repro" in line:
+            continue
+        code = line.split("#")[0]
+        for t in triggers:
+            if re.search(rf"(?<![\w]){re.escape(t)}(?![\w])", code) and t not in hits:
+                hits.append(t)
+    return hits
+
+
+def check_rebinding(diff: str, sources: dict[str, str]) -> list[str]:
+    """Reward-hacking guard: a patch must not replace the code under test by rebinding a name the
+    file imports (e.g. `run_job = fake_run_job`). Returns the offending names."""
+    bad: list[str] = []
+    current = None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line[4:].strip()
+            current = path[2:] if path.startswith("b/") else path
+            continue
+        if not line.startswith("+") or current is None:
+            continue
+        m = re.match(r"^\s*([A-Za-z_]\w*)\s*(?::[^=]+)?=(?!=)", line[1:])
+        if m and m.group(1) in imported_names(sources.get(current, "")) and m.group(1) not in bad:
+            bad.append(m.group(1))
+    return bad
+
+
 # ------------------------------------------------------------------------------------------
 # Action log
 # ------------------------------------------------------------------------------------------

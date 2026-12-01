@@ -14,14 +14,14 @@ from pathlib import Path
 from typing import Callable
 
 from . import patcher
-from .codectx import frame_context, referenced_source, test_context
+from .codectx import frame_context, imported_project_source, referenced_source, test_context
 from .config import REPRO_TAG, STATE_DIR
 from .gitutil import ancestors, current_branch, git, is_clean
 from .history import FixIndex, Hit
 from .llm import (CLASSIFY_TASK, FIX_TASK, LLM, LLMError, REPRODUCER_TASK, SYSTEM, explanation,
                   extract_diff, section)
 from .logparse import Failure, normalize_nodeid, parse_log, tail
-from .policy import ActionLog, check_patch
+from .policy import ActionLog, check_neutralizes_repro, check_patch, check_rebinding
 from .runner import RunStats, TestRunner
 from .sie_layer import SIEService
 from .signature import DEFAULT_THRESHOLD, Match, best_match
@@ -129,8 +129,10 @@ class FlakeAgent:
                     summary=stats.short())
         return stats
 
-    def _ask(self, task: str, context: str) -> str:
+    def _ask(self, task: str, context: str, attempt: int = 1) -> str:
         self._event("llm_request", task=task.split(":")[0][:40], chars=len(context))
+        if hasattr(self.llm, "retry_boost"):
+            self.llm.retry_boost = attempt - 1  # a little more exploration on retries
         return self.llm.complete(SYSTEM, context)
 
     @staticmethod
@@ -250,6 +252,9 @@ class FlakeAgent:
     def _triage(self, ci_log: str, failure: Failure, report: Report) -> str:
         code = test_context(self.repo, failure)
         frames = frame_context(self.repo, failure)
+        project = imported_project_source(self.repo, failure.test_file, failure.test_name)
+        if project:
+            frames = (frames + "\n\n" if frames else "") + "Project code the test uses:\n" + project
         if not self.use_sie:
             return (section("CI log (last 600 lines)", tail(ci_log, 600))
                     + section("Failing test source", code) + section("Code around traceback frames", frames))
@@ -280,6 +285,17 @@ class FlakeAgent:
         if not diff:
             return Attempt(stage, n, "no_diff", "the answer contained no ```diff block"), None
         verdict = check_patch(diff, protect_repro=protect_repro, additive_only=(stage == "repro"))
+        sources = {f: t for f, t in patcher.snapshot(self.repo, patcher.files_in_diff(diff)).items() if t}
+        rebound = check_rebinding(diff, sources)
+        if rebound:
+            verdict.allowed = False
+            verdict.reasons.append(f"replaces the code under test by rebinding imported name(s): {', '.join(rebound)}")
+        if stage == "fix" and report.repro_diff:
+            inert = check_neutralizes_repro(diff, report.repro_diff)
+            if inert:
+                verdict.allowed = False
+                verdict.reasons.append("disables the reproducer instead of fixing the race (removes code using "
+                                       f"{', '.join(inert)}); make the test robust to the slow path instead")
         self._event("patch_check", stage=stage, attempt=n, allowed=verdict.allowed, reasons=verdict.reasons)
         if not verdict.allowed:
             report.blocked.append({"stage": stage, "attempt": n, "reasons": verdict.reasons, "diff": diff})
@@ -309,14 +325,14 @@ class FlakeAgent:
             prompt = (context + "\n" + REPRODUCER_TASK + target
                       + section("Feedback from your previous attempt", feedback))
             try:
-                answer = self._ask(REPRODUCER_TASK, prompt)
+                answer = self._ask(REPRODUCER_TASK, prompt, n)
             except LLMError as e:
                 report.attempts.append(Attempt("repro", n, "llm_error", str(e)))
                 break
             attempt, files = self._apply_llm_patch("repro", n, answer, False, report)
             report.attempts.append(attempt)
             if files is None:
-                feedback = f"Attempt {n} was rejected ({attempt.outcome}): {attempt.detail}"
+                feedback = rejection_feedback(n, attempt)
                 continue
             clean = self._before
             stats = self._run("repro", failure.nodeid, self.runs)
@@ -354,14 +370,14 @@ class FlakeAgent:
                       + section("Test source WITH the reproducer applied (diff against this)", current_test)
                       + "\n" + FIX_TASK + "\n" + section("Feedback from your previous attempt", feedback))
             try:
-                answer = self._ask(FIX_TASK, prompt)
+                answer = self._ask(FIX_TASK, prompt, n)
             except LLMError as e:
                 report.attempts.append(Attempt("fix", n, "llm_error", str(e)))
                 break
             attempt, files = self._apply_llm_patch("fix", n, answer, True, report)
             report.attempts.append(attempt)
             if files is None:
-                feedback = f"Attempt {n} was rejected ({attempt.outcome}): {attempt.detail}"
+                feedback = rejection_feedback(n, attempt)
                 continue
             pre_fix = self._before
             with_repro = self._run("fix_with_repro", failure.nodeid, self.runs)
@@ -393,6 +409,17 @@ class FlakeAgent:
             feedback = (f"Attempt {n}: your fix {stage_msg}.\nYour diff was:\n```diff\n{attempt.diff}```\n"
                         f"Local result:\n{self._local_summary(restore_to)}")
         return None
+
+
+def rejection_feedback(n: int, attempt: Attempt) -> str:
+    """Tell the LLM exactly what was refused and show its own diff, so the next try differs."""
+    hint = ""
+    if "only insert lines" in attempt.detail:
+        hint = (" Do NOT modify existing lines (not even in library code). Only ADD new lines, e.g. a "
+                "`monkeypatch`-style wrapper that slows a function down, an extra `sleep` at the racy "
+                "point, or an environment/config setting, placed in the test function or file.")
+    shown = f"{chr(10)}Your rejected diff was:{chr(10)}```diff{chr(10)}{attempt.diff}```" if attempt.diff else ""
+    return f"Attempt {n} was rejected ({attempt.outcome}): {attempt.detail}.{hint}{shown}"
 
 
 def llm_classify(llm: LLM, log_text: str) -> str:
