@@ -72,6 +72,22 @@ class Failure:
     def test_file(self) -> str:
         return self.nodeid.split("::")[0] if "::" in self.nodeid else ""
 
+    @property
+    def failing_line(self) -> str:
+        """The source line that raised: the last `>` line (long tb) or the code line under the last
+        frame (short tb). Whitespace-normalised; '' if unknown."""
+        lines = self.section.splitlines()
+        marked = [l[1:].strip() for l in lines if l.startswith(">")]
+        if marked:
+            return " ".join(marked[-1].split())
+        for i in range(len(lines) - 1, -1, -1):
+            if FRAME_RE.match(lines[i]) and i + 1 < len(lines):
+                nxt = lines[i + 1].strip()
+                if nxt and not nxt.startswith(("E ", "^")) and not E_LINE_RE.match(lines[i + 1]):
+                    return " ".join(nxt.split())
+                return ""
+        return ""
+
     def signature_text(self) -> str:
         """Compact, line-number-free fingerprint used for CI-vs-local matching."""
         errs = " | ".join(HEX_RE.sub("0x?", e) for e in self.error_lines[:3]) or self.summary

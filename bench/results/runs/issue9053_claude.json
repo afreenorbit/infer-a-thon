@@ -1,0 +1,277 @@
+{
+  "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+  "status": "approved",
+  "use_sie": true,
+  "message": "verified fix approved and committed on heisenhound/test_computation_object_code_dask_compute",
+  "cause": [
+    {
+      "cause": "test_order",
+      "score": 0.801
+    },
+    {
+      "cause": "environment",
+      "score": 0.196
+    },
+    {
+      "cause": "concurrency",
+      "score": 0.002
+    }
+  ],
+  "facts": {
+    "function name": [
+      "runtestprotocol",
+      "test_computation_object_code_dask_compute",
+      "fetch_comp_code"
+    ],
+    "file path": [
+      "distributed/tests/test_client.py"
+    ],
+    "error message": [
+      "AssertionError"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "9b8f3b8840",
+      "pr": 8085,
+      "subject": "Fix flaky test_asyncprocess.py::test_simple (#8085)",
+      "score": 0.867
+    },
+    {
+      "sha": "091dd3e8c2",
+      "pr": 5690,
+      "subject": "Fix flaky test_workspace_concurrency (#5690)",
+      "score": 0.494
+    },
+    {
+      "sha": "4633e6e263",
+      "pr": 8069,
+      "subject": "Fix flaky test_worker_metrics (#8069)",
+      "score": 0.476
+    }
+  ],
+  "ci_signature": "test_computation_object_code_dask_compute :: AssertionError :: assert 2 == 1 | +  where 2 = len((SourceCode(code='def pytest_runtest_protocol(item, nextitem):\\n    \"\"\"\\n    Run the test protocol.\\n\\n    Note: when teardown fails, two reports are generated for the case, one for\\n    the test case and the other for the teardown error.\\n    \"\"\"\\n    reruns = get_reruns_count(item)\\n    if reruns is None:\\n        # global setting is not specified, and this test is not marked with\\n        # flaky\\n        return\\n\\n    # while this doesn\\'t need to be run with every item, it will fail on the\\n    # first item if necessary\\n    check_options(item.session.config)\\n    delay = get_reruns_delay(item)\\n    parallel = not is_master(item.config)\\n    db = item.session.config.failures_db\\n    item.execution_count = db.get_test_failures(item.nodeid)\\n    db.set_test_reruns(item.nodeid, reruns)\\n\\n    if item.execution_count > reruns:\\n        return True\\n\\n    need_to_run = True\\n    while need_to_run:\\n        item.execution_count += 1\\n        item.ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)\\n        reports = runtestprotocol(item, nextitem=nextitem, log=False)\\n\\n        for report in reports:  # 3 reports: setup, call, teardown\\n            report.rer...trigger rerun\\n        else:\\n            need_to_run = False\\n\\n        item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)\\n\\n    return True\\n', lineno_frame=566, lineno_relative=29, filename='/home/sandro/devel/distributed/.py313/lib64/python3.13/site-packages/pytest_rerunfailures.py'), SourceCode(code='def test_computation_object_code_dask_compute(client):\\n    pytest.importorskip(\"numpy\")\\n    da = pytest.importorskip(\"dask.array\")\\n\\n    with dask.config.set({\"distributed.diagnostics.computations.nframes\": 2}):\\n        x = da.ones((10, 10), chunks=(3, 3))\\n        x.sum().compute()\\n\\n    test_function_code = inspect.getsource(test_computation_object_code_dask_compute)\\n\\n    def fetch_comp_code(dask_scheduler):\\n        computations = list(dask_scheduler.computations)\\n        assert len(computations) == 1\\n        comp = computations[0]\\n        assert len(comp.code) == 1\\n        return comp.code[0]\\n\\n    code = client.run_on_scheduler(fetch_comp_code)\\n    assert len(code) == 1\\n    assert code[0].code == test_function_code\\n', lineno_frame=7097, lineno_relative=6, filename='/home/sandro/devel/distributed/distributed/tests/test_client.py'))) :: test_client.py",
+  "baseline": {
+    "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 6022.35,
+    "fail_rate": 0.0,
+    "timed_out": true,
+    "failures": []
+  },
+  "repro": {
+    "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+    "count": 20,
+    "passed": 0,
+    "failed": 20,
+    "errors": 0,
+    "seconds": 159.8,
+    "fail_rate": 1.0,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+        "kind": "failed",
+        "summary": "",
+        "exception": "AssertionError",
+        "error_lines": [
+          "assert 2 == 1",
+          "+  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>])"
+        ],
+        "frames": [
+          [
+            "distributed\\tests\\test_client.py",
+            7260,
+            "test_computation_object_code_dask_compute"
+          ],
+          [
+            "distributed\\client.py",
+            3108,
+            "run_on_scheduler"
+          ],
+          [
+            "distributed\\utils.py",
+            379,
+            "sync"
+          ],
+          [
+            "distributed\\utils.py",
+            455,
+            "sync"
+          ],
+          [
+            "distributed\\utils.py",
+            429,
+            "f"
+          ],
+          [
+            "..\\..\\distributed\\.venv\\Lib\\site-packages\\tornado\\gen.py",
+            812,
+            "run"
+          ],
+          [
+            "distributed\\client.py",
+            3067,
+            "_run_on_scheduler"
+          ],
+          [
+            "distributed\\tests\\test_client.py",
+            7255,
+            "fetch_comp_code"
+          ]
+        ],
+        "section": "distributed\\tests\\test_client.py:7260: in test_computation_object_code_dask_compute\n    code = client.run_on_scheduler(fetch_comp_code)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ndistributed\\client.py:3108: in run_on_scheduler\n    return self.sync(self._run_on_scheduler, function, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ndistributed\\utils.py:379: in sync\n    return sync(\ndistributed\\utils.py:455: in sync\n    raise error\ndistributed\\utils.py:429: in f\n    result = yield future\n             ^^^^^^^^^^^^\n..\\..\\distributed\\.venv\\Lib\\site-packages\\tornado\\gen.py:812: in run\n    value = future.result()\n            ^^^^^^^^^^^^^^^\ndistributed\\client.py:3067: in _run_on_scheduler\n    raise exc.with_traceback(tb)\ndistributed\\tests\\test_client.py:7255: in fetch_comp_code\n    assert len(computations) == 1\n    ^^^^^^^^^^^^^^^^^\nE   assert 2 == 1\nE    +  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>])\n---------------------------- Captured stderr setup ----------------------------\n2026-12-01 22:42:29,643 - distributed.http.proxy - INFO - To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\n\n2026-12-01 22:42:29,650 - distributed.scheduler - INFO - State start\n\n2026-12-01 22:42:29,658 - distributed.diskutils - INFO - Found stale lock file and directory 'C:\\\\Users\\\\ADMIN\\\\AppData\\\\Local\\\\Temp\\\\dask-scratch-space\\\\scheduler-5rgrm72z', purging\n\n2026-12-01 22:42:29,661 - distributed.diskutils - INFO - Found stale lock file and directory 'C:\\\\Users\\\\ADMIN\\\\AppData\\\\Local\\\\Temp\\\\dask-scratch-space\\\\worker-73ac6cet', purging\n\n2026-12-01 22:42:29,666 - distributed.diskutils - INFO - Found stale lock file and directory 'C:\\\\Users\\\\ADMIN\\\\AppData\\\\Local\\\\Temp\\\\dask-scratch-space\\\\worker-jy1wu5bc', purging\n\n2026-12-01 22:42:29,719 - distributed.scheduler - INFO -   Scheduler at:     tcp://127.0.0.1:51783\n\n2026-12-01 22:42:29,720 - distributed.scheduler - INFO -   dashboard at:  http://127.0.0.1:8787/status\n\n2026-12-01 22:42:29,722 - distributed.scheduler - INFO - Registering Worker plugin shuffle\n\n2026-12-01 22:42:29,804 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:51788\n\n2026-12-01 22:42:29,805 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:51788\n\n2026-12-01 22:42:29,805 - distributed.worker - INFO -          dashboard at:            127.0.0.1:51790\n\n2026-12-01 22:42:29,806 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:29,806 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:29,806 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-01 22:42:29,807 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-01 22:42:29,807 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-dqigmihm\n\n2026-12-01 22:42:29,807 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:29,808 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:51789\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:51789\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO -          dashboard at:            127.0.0.1:51791\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-01 22:42:29,810 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-01 22:42:29,810 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-y2gmhgkk\n\n2026-12-01 22:42:29,810 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:30,033 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:51789 name: tcp://127.0.0.1:51789\n\n2026-12-01 22:42:30,230 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:51789\n\n2026-12-01 22:42:30,231 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51793\n\n2026-12-01 22:42:30,231 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-01 22:42:30,232 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:51788 name: tcp://127.0.0.1:51788\n\n2026-12-01 22:42:30,233 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,233 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:30,233 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:51788\n\n2026-12-01 22:42:30,233 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51792\n\n2026-12-01 22:42:30,234 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-01 22:42:30,235 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,236 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,236 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:30,238 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,434 - distributed.scheduler - INFO - Receive client connection: Client-63f6c0e2-edaa-11f1-bb44-841b778f144d\n\n2026-12-01 22:42:30,434 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51797\n\n---------------------------- Captured stderr call -----------------------------\n2026-12-01 22:42:31,534 - distributed.worker - INFO - Run out-of-band function 'fetch_comp_code'\n\n2026-12-01 22:42:31,535 - distributed.worker - WARNING - Run Failed\n\nFunction: fetch_comp_code\n\nargs:     ()\n\nkwargs:   {'dask_scheduler': <Scheduler 'tcp://127.0.0.1:51783', workers: 2, cores: 2, tasks: 0>}\n\nTraceback (most recent call last):\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\issue9053\\distributed\\worker.py\", line 3003, in run\n\n    result = function(*args, **kwargs)\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\issue9053\\distributed\\tests\\test_client.py\", line 7255, in fetch_comp_code\n\n    assert len(computations) == 1\n\nAssertionError: assert 2 == 1\n\n +  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>])\n\n-------------------------- Captured stderr teardown ---------------------------\n2026-12-01 22:42:32,964 - distributed.scheduler - INFO - Remove client Client-63f6c0e2-edaa-11f1-bb44-841b778f144d\n\n2026-12-01 22:42:32,964 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:51797; closing.\n\n2026-12-01 22:42:32,965 - distributed.scheduler - INFO - Remove client Client-63f6c0e2-edaa-11f1-bb44-841b778f144d\n\n2026-12-01 22:42:32,966 - distributed.scheduler - INFO - Close client connection: Client-63f6c0e2-edaa-11f1-bb44-841b778f144d"
+      }
+    ]
+  },
+  "signature": {
+    "same": true,
+    "score": 0.826,
+    "reason": "signature similarity 0.83 matches (0.75)",
+    "local_signature": "test_computation_object_code_dask_compute :: AssertionError :: assert 2 == 1 | +  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>]) :: gen.py:run <- client.py:_run_on_scheduler <- test_client.py:fetch_comp_code"
+  },
+  "fix_with_repro": {
+    "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 106.04,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "fix_without_repro": {
+    "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 104.88,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro_diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 5cbf552f..0f823bc2 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@ -7242,6 +7242,7 @@ async def test_computation_store_annotations(c, s, a):\n def test_computation_object_code_dask_compute(client):\n     pytest.importorskip(\"numpy\")\n     da = pytest.importorskip(\"dask.array\")\n+    assert client.submit(lambda: 1, pure=False).result() == 1  # heisenhound-repro\n \n     with dask.config.set({\"distributed.diagnostics.computations.nframes\": 2}):\n         x = da.ones((10, 10), chunks=(3, 3))\n",
+  "fix_diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 5cbf552f..468012d6 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@ -7245,6 +7245,10 @@ def test_computation_object_code_dask_compute(client):\n \n     with dask.config.set({\"distributed.diagnostics.computations.nframes\": 2}):\n         x = da.ones((10, 10), chunks=(3, 3))\n+        # Drop computations left by earlier activity on this client, so the next\n+        # graph always starts a fresh Computation. Otherwise it could be merged into\n+        # a still-open one, depending on whether the earlier future was released yet.\n+        client.run_on_scheduler(lambda dask_scheduler: dask_scheduler.computations.clear())\n         x.sum().compute()\n \n     test_function_code = inspect.getsource(test_computation_object_code_dask_compute)\n",
+  "fix_explanation": "The reproducer's `client.submit(...)` reaches the scheduler before `x.sum().compute()` and leaves its own `Computation` behind. That makes the test depend on which computation the sum's graph lands in. If the submit's computation is still open, the sum is merged into it, so `comp.code` has two entries (assert 2 == 1). If it has closed, there are two computations and `len(computations) == 1` fails.\n\n\n\nThe fix clears the scheduler's `computations` right before the compute, so the sum always starts its own fresh `Computation`. The outcome no longer depends on when the earlier future's release message arrives. `run_on_scheduler` does not submit a graph, so it creates no computation itself, and every assertion stays as it was.",
+  "blocked": [],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@ -7242,6 +7242,7 @@\n def test_computation_object_code_dask_compute(client):\n     pytest.importorskip(\"numpy\")\n     da = pytest.importorskip(\"dask.array\")\n+    assert client.submit(lambda: 1, pure=False).result() == 1  # heisenhound-repro\n \n     with dask.config.set({\"distributed.diagnostics.computations.nframes\": 2}):\n         x = da.ones((10, 10), chunks=(3, 3))\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+          "count": 20,
+          "passed": 0,
+          "failed": 20,
+          "errors": 0,
+          "seconds": 159.8,
+          "fail_rate": 1.0,
+          "timed_out": false,
+          "failures": [
+            {
+              "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+              "kind": "failed",
+              "summary": "",
+              "exception": "AssertionError",
+              "error_lines": [
+                "assert 2 == 1",
+                "+  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>])"
+              ],
+              "frames": [
+                [
+                  "distributed\\tests\\test_client.py",
+                  7260,
+                  "test_computation_object_code_dask_compute"
+                ],
+                [
+                  "distributed\\client.py",
+                  3108,
+                  "run_on_scheduler"
+                ],
+                [
+                  "distributed\\utils.py",
+                  379,
+                  "sync"
+                ],
+                [
+                  "distributed\\utils.py",
+                  455,
+                  "sync"
+                ],
+                [
+                  "distributed\\utils.py",
+                  429,
+                  "f"
+                ],
+                [
+                  "..\\..\\distributed\\.venv\\Lib\\site-packages\\tornado\\gen.py",
+                  812,
+                  "run"
+                ],
+                [
+                  "distributed\\client.py",
+                  3067,
+                  "_run_on_scheduler"
+                ],
+                [
+                  "distributed\\tests\\test_client.py",
+                  7255,
+                  "fetch_comp_code"
+                ]
+              ],
+              "section": "distributed\\tests\\test_client.py:7260: in test_computation_object_code_dask_compute\n    code = client.run_on_scheduler(fetch_comp_code)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ndistributed\\client.py:3108: in run_on_scheduler\n    return self.sync(self._run_on_scheduler, function, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ndistributed\\utils.py:379: in sync\n    return sync(\ndistributed\\utils.py:455: in sync\n    raise error\ndistributed\\utils.py:429: in f\n    result = yield future\n             ^^^^^^^^^^^^\n..\\..\\distributed\\.venv\\Lib\\site-packages\\tornado\\gen.py:812: in run\n    value = future.result()\n            ^^^^^^^^^^^^^^^\ndistributed\\client.py:3067: in _run_on_scheduler\n    raise exc.with_traceback(tb)\ndistributed\\tests\\test_client.py:7255: in fetch_comp_code\n    assert len(computations) == 1\n    ^^^^^^^^^^^^^^^^^\nE   assert 2 == 1\nE    +  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>])\n---------------------------- Captured stderr setup ----------------------------\n2026-12-01 22:42:29,643 - distributed.http.proxy - INFO - To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\n\n2026-12-01 22:42:29,650 - distributed.scheduler - INFO - State start\n\n2026-12-01 22:42:29,658 - distributed.diskutils - INFO - Found stale lock file and directory 'C:\\\\Users\\\\ADMIN\\\\AppData\\\\Local\\\\Temp\\\\dask-scratch-space\\\\scheduler-5rgrm72z', purging\n\n2026-12-01 22:42:29,661 - distributed.diskutils - INFO - Found stale lock file and directory 'C:\\\\Users\\\\ADMIN\\\\AppData\\\\Local\\\\Temp\\\\dask-scratch-space\\\\worker-73ac6cet', purging\n\n2026-12-01 22:42:29,666 - distributed.diskutils - INFO - Found stale lock file and directory 'C:\\\\Users\\\\ADMIN\\\\AppData\\\\Local\\\\Temp\\\\dask-scratch-space\\\\worker-jy1wu5bc', purging\n\n2026-12-01 22:42:29,719 - distributed.scheduler - INFO -   Scheduler at:     tcp://127.0.0.1:51783\n\n2026-12-01 22:42:29,720 - distributed.scheduler - INFO -   dashboard at:  http://127.0.0.1:8787/status\n\n2026-12-01 22:42:29,722 - distributed.scheduler - INFO - Registering Worker plugin shuffle\n\n2026-12-01 22:42:29,804 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:51788\n\n2026-12-01 22:42:29,805 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:51788\n\n2026-12-01 22:42:29,805 - distributed.worker - INFO -          dashboard at:            127.0.0.1:51790\n\n2026-12-01 22:42:29,806 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:29,806 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:29,806 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-01 22:42:29,807 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-01 22:42:29,807 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-dqigmihm\n\n2026-12-01 22:42:29,807 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:29,808 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:51789\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:51789\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO -          dashboard at:            127.0.0.1:51791\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:29,809 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-01 22:42:29,810 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-01 22:42:29,810 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-y2gmhgkk\n\n2026-12-01 22:42:29,810 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:30,033 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:51789 name: tcp://127.0.0.1:51789\n\n2026-12-01 22:42:30,230 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:51789\n\n2026-12-01 22:42:30,231 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51793\n\n2026-12-01 22:42:30,231 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-01 22:42:30,232 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:51788 name: tcp://127.0.0.1:51788\n\n2026-12-01 22:42:30,233 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,233 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:30,233 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:51788\n\n2026-12-01 22:42:30,233 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51792\n\n2026-12-01 22:42:30,234 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-01 22:42:30,235 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,236 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,236 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-01 22:42:30,238 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51783\n\n2026-12-01 22:42:30,434 - distributed.scheduler - INFO - Receive client connection: Client-63f6c0e2-edaa-11f1-bb44-841b778f144d\n\n2026-12-01 22:42:30,434 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:51797\n\n---------------------------- Captured stderr call -----------------------------\n2026-12-01 22:42:31,534 - distributed.worker - INFO - Run out-of-band function 'fetch_comp_code'\n\n2026-12-01 22:42:31,535 - distributed.worker - WARNING - Run Failed\n\nFunction: fetch_comp_code\n\nargs:     ()\n\nkwargs:   {'dask_scheduler': <Scheduler 'tcp://127.0.0.1:51783', workers: 2, cores: 2, tasks: 0>}\n\nTraceback (most recent call last):\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\issue9053\\distributed\\worker.py\", line 3003, in run\n\n    result = function(*args, **kwargs)\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\issue9053\\distributed\\tests\\test_client.py\", line 7255, in fetch_comp_code\n\n    assert len(computations) == 1\n\nAssertionError: assert 2 == 1\n\n +  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>])\n\n-------------------------- Captured stderr teardown ---------------------------\n2026-12-01 22:42:32,964 - distributed.scheduler - INFO - Remove client Client-63f6c0e2-edaa-11f1-bb44-841b778f144d\n\n2026-12-01 22:42:32,964 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:51797; closing.\n\n2026-12-01 22:42:32,965 - distributed.scheduler - INFO - Remove client Client-63f6c0e2-edaa-11f1-bb44-841b778f144d\n\n2026-12-01 22:42:32,966 - distributed.scheduler - INFO - Close client connection: Client-63f6c0e2-edaa-11f1-bb44-841b778f144d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "fix",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@ -7246,6 +7246,10 @@\n \n     with dask.config.set({\"distributed.diagnostics.computations.nframes\": 2}):\n         x = da.ones((10, 10), chunks=(3, 3))\n+        # Drop computations left by earlier activity on this client, so the next\n+        # graph always starts a fresh Computation. Otherwise it could be merged into\n+        # a still-open one, depending on whether the earlier future was released yet.\n+        client.run_on_scheduler(lambda dask_scheduler: dask_scheduler.computations.clear())\n         x.sum().compute()\n \n     test_function_code = inspect.getsource(test_computation_object_code_dask_compute)\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "seconds": 106.04,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        },
+        {
+          "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "seconds": 104.88,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 2,
+  "llm_tokens": 13285,
+  "llm_cost_usd": 0.1083,
+  "sie_calls": 2,
+  "seconds": 6435.6,
+  "branch": "heisenhound/test_computation_object_code_dask_compute",
+  "commit": "ba1c9a8210c07c883fd36b8621dee21af2de4f44",
+  "pr_command": "git push -u origin heisenhound/test_computation_object_code_dask_compute && gh pr create --draft --title \"Fix flaky test_computation_object_code_dask_compute\" --body-file .heisenhound/report.md"
+}

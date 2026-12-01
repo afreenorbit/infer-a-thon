@@ -376,3 +376,15 @@
 {"ts": "2026-12-01T22:41:57", "kind": "llm_request", "task": "TASK", "chars": 10227}
 {"ts": "2026-12-01T22:42:14", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
 {"ts": "2026-12-01T22:42:15", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T22:44:54", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 159.8, "summary": "20/20 failed (160s)"}
+{"ts": "2026-12-01T22:44:56", "kind": "signature", "attempt": 1, "same": true, "score": 0.826, "reason": "signature similarity 0.83 matches (0.75)", "local_signature": "test_computation_object_code_dask_compute :: AssertionError :: assert 2 == 1 | +  where 2 = len([<Computation ab7f0fa8-457e-46e4-9da1-23bd2ab3b304: Tasks: forgotten: 1>, <Computation ecc88dd1-bd1f-4821-a9c9-008f0e792827: Tasks: forgotten: 22>]) :: gen.py:run <- client.py:_run_on_scheduler <- test_client.py:fetch_comp_code"}
+{"ts": "2026-12-01T22:44:56", "kind": "llm_request", "task": "TASK", "chars": 12083}
+{"ts": "2026-12-01T22:45:16", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T22:45:17", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T22:47:03", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 106.0, "summary": "0/20 failed (106s)"}
+{"ts": "2026-12-01T22:47:03", "kind": "repro_removed"}
+{"ts": "2026-12-01T22:47:03", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T22:48:48", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 104.9, "summary": "0/20 failed (105s)"}
+{"ts": "2026-12-01T22:48:48", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "approved": true}
+{"ts": "2026-12-01T22:48:49", "kind": "commit", "branch": "heisenhound/test_computation_object_code_dask_compute", "sha": "ba1c9a8210c07c883fd36b8621dee21af2de4f44"}
+{"ts": "2026-12-01T22:48:49", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "seconds": 6435.6}

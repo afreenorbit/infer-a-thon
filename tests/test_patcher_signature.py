@@ -113,3 +113,16 @@ def test_work_branch_never_reuses_an_existing_branch(toy_repo):
     git(toy_repo, "branch", "heisenhound/test_flaky")
     name = patcher.ensure_work_branch(toy_repo, "heisenhound/test_flaky")
     assert name == "heisenhound/test_flaky-2" == current_branch(toy_repo)
+
+
+def test_same_message_from_a_different_assert_is_not_the_same_failure():
+    """Found on dask/distributed#9053: CI failed on `assert len(code) == 1`, the local reproducer on
+    `assert len(computations) == 1` - both print `assert 2 == 1`."""
+    ci = parse_log("____ test_x ____\n\n>       assert len(code) == 1\nE       assert 2 == 1\n\nt.py:9: AssertionError\n")[0]
+    local = parse_log("____ test_x ____\nt.py:5: in fetch\n    assert len(computations) == 1\nE   assert 2 == 1\n")[0]
+    assert ci.failing_line == "assert len(code) == 1"
+    assert local.failing_line == "assert len(computations) == 1"
+    m = compare(ci, local, FakeSIE())
+    assert not m.same and "different failing line" in m.reason
+    same = parse_log("____ test_x ____\nt.py:7: in test_x\n    assert len(code) == 1\nE   assert 2 == 1\n")[0]
+    assert compare(ci, same, FakeSIE()).same

@@ -33,6 +33,11 @@ def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEF
         return Match(False, 0.0, f"different exception: CI {ci.exception} vs local {local.exception}", local)
     if ci.test_name and local.test_name and ci.test_name != local.test_name:
         return Match(False, 0.0, f"different test: CI {ci.test_name} vs local {local.test_name}", local)
+    # Same message text can come from a different assert (e.g. `assert 2 == 1` on two different
+    # lines): if both sides know the failing source line, they must agree.
+    if ci.failing_line and local.failing_line and ci.failing_line != local.failing_line:
+        return Match(False, 0.0, f"different failing line: CI `{ci.failing_line[:80]}` vs local "
+                                 f"`{local.failing_line[:80]}`", local)
     vecs = sie.embed([ci.signature_text(), local.signature_text()])
     score = float(vecs[0] @ vecs[1])
     same = score >= threshold
