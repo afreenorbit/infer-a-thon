@@ -291,3 +291,39 @@
 {"ts": "2026-12-01T19:48:47", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
 {"ts": "2026-12-01T19:48:48", "kind": "commit", "branch": "heisenhound/test_failed_worker", "sha": "5b1e964a39c6e8405a03bb46d51b414f41b8b365"}
 {"ts": "2026-12-01T19:48:48", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 283.6}
+{"ts": "2026-12-01T19:49:25", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [], "similar": []}
+{"ts": "2026-12-01T19:49:25", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:49:37", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 7, "errors": 0, "passed": 23, "seconds": 11.6, "summary": "7/30 failed (12s)"}
+{"ts": "2026-12-01T19:49:37", "kind": "llm_request", "task": "TASK", "chars": 8023}
+{"ts": "2026-12-01T19:49:56", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:49:56", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:50:17", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 20.5, "summary": "30/30 failed (21s)"}
+{"ts": "2026-12-01T19:50:17", "kind": "llm_request", "task": "TASK", "chars": 10052}
+{"ts": "2026-12-01T19:50:33", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:50:33", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:51:03", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 29.7, "summary": "0/30 failed (30s)"}
+{"ts": "2026-12-01T19:51:03", "kind": "repro_removed"}
+{"ts": "2026-12-01T19:51:03", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T19:51:14", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 11.0, "summary": "0/30 failed (11s)"}
+{"ts": "2026-12-01T19:51:14", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
+{"ts": "2026-12-01T19:51:14", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 110.0}
+{"ts": "2026-12-01T19:51:20", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [], "similar": []}
+{"ts": "2026-12-01T19:51:20", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-01T19:51:33", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 3, "errors": 0, "passed": 27, "seconds": 12.5, "summary": "3/30 failed (12s)"}
+{"ts": "2026-12-01T19:51:33", "kind": "llm_request", "task": "TASK", "chars": 12717}
+{"ts": "2026-12-01T19:51:56", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:51:56", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-01T19:52:40", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 43.7, "summary": "30/30 failed (44s)"}
+{"ts": "2026-12-01T19:52:40", "kind": "llm_request", "task": "TASK", "chars": 14699}
+{"ts": "2026-12-01T19:53:01", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:53:01", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-01T19:54:35", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 19, "errors": 0, "passed": 11, "seconds": 93.4, "summary": "19/30 failed (93s)"}
+{"ts": "2026-12-01T19:54:35", "kind": "llm_request", "task": "TASK", "chars": 15567}
+{"ts": "2026-12-01T19:55:41", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T19:55:42", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-01T19:56:54", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 72.2, "summary": "0/30 failed (72s)"}
+{"ts": "2026-12-01T19:56:54", "kind": "repro_removed"}
+{"ts": "2026-12-01T19:56:54", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-01T19:57:04", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 10.1, "summary": "0/30 failed (10s)"}
+{"ts": "2026-12-01T19:57:04", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
+{"ts": "2026-12-01T19:57:04", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 343.8}

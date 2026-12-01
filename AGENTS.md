@@ -84,7 +84,7 @@ and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
 | 8 | `agent.py` | done — 8 e2e scenarios on the toy repo |
 | 9 | `cli.py` | done — + `--replay` (diff files instead of an LLM), `check-patch`, `check-cmd` |
 | 10 | benchmark | done for 10b (triage) + 10c (retrieval) on 21 real logs; 10d e2e pending |
-| 11 | demo + submission | autonomous LLM run verified on toy repo; see DEMO.md |
+| 11 | demo + submission | 3 cases verified end to end (toy + 2 real distributed); see DEMO.md |
 
 ### Lessons learned (read before touching the pipeline)
 
@@ -103,7 +103,7 @@ and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
   (index of 93 fixes builds in ~1 min). Serverless can keep the default bge-m3.
 - **Retrieval must be restricted to the checkout's history** (`ancestors(repo, "HEAD")`), otherwise a
   pre-fix checkout retrieves its own future fix. Done in the agent and `triage`.
-- **LLM**: `GROQ_API_KEY` in `.env` is enough (defaults to `openai/gpt-oss-120b` on Groq's OpenAI endpoint;
+- **LLM**: `CLAUDE_API_KEY` (preferred; Opus 5.5 via the `anthropic` SDK, effort `CLAUDE_EFFORT`, cost cap `HH_MAX_USD`) or `GROQ_API_KEY` (defaults to `openai/gpt-oss-120b` on Groq's OpenAI endpoint;
   429s honour `retry-after`). Any OpenAI-compatible endpoint works via `LLM_BASE_URL/LLM_API_KEY/LLM_MODEL`.
 - **Reward hacks seen with a real LLM, all now blocked in `policy.py` + `agent._apply_llm_patch`:**
   reproducers that edit existing lines (repro must be insert-only), reproducers that destroy state
@@ -117,10 +117,10 @@ and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
 
 ### Not done yet / next steps
 
-1. **Real distributed case with the LLM**: gpt-oss-120b invents distributed internals → `no_repro`.
-   Try a stronger model (`LLM_MODEL`), or add more library context (e.g. the source of `Client.submit`
-   and `BatchedSend` for that case). Second candidate: `test_actor.py::test_failed_worker` (flakes 1/30
-   here; real local log in `bench/logs/failed_worker.local.log`).
+1. **Done with Claude Opus 5.5** (`CLAUDE_API_KEY` in `.env`, official `anthropic` SDK, `HH_MAX_USD` cap):
+   verified fixes on `test_mixing_clients_same_scheduler` and `test_failed_worker` (~$0.16 each, see README).
+   Groq gpt-oss-120b could not do the real cases (invents APIs). Next: more 2025-2026 cases
+   (`scripts/scout_repro.py`), and repeat each with/without SIE 3x to get a less noisy comparison.
 2. Cause classification is weak (SIE 29% top-1 vs 33% majority). Ideas: classify the *fix-relevant*
    lines (test source + E-lines) not just the traceback, or use SIE embeddings + kNN over labelled cases.
 3. `bench --mode e2e` (with vs without SIE) on cases with `reproducible_here: true`.

@@ -101,10 +101,41 @@ heisenhound report .heisenhound/report.json             # → report.md
 ## Results
 
 See [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) for the latest numbers and
-[`bench/README.md`](bench/README.md) for how the dataset was built. All numbers: Windows laptop,
-self-hosted CPU SIE, Groq `openai/gpt-oss-120b`.
+[`bench/README.md`](bench/README.md) for how the dataset was built. All runs: Windows laptop,
+self-hosted CPU SIE, 30 test runs per step.
 
-### 1. Fully autonomous run (real LLM + real SIE) — and two reward hacks it caught
+### 0. Headline: verified fixes on real dask/distributed flaky tests (Claude Opus 5.5)
+
+Pre-fix commits of two tests that upstream later fixed; fully autonomous; auto-approved for the run.
+
+| test (upstream fix) | as-is | with reproducer | sig. vs CI | fix **with** repro | fix w/o repro | LLM cost |
+|---|---|---|---|---|---|---|
+| `test_client.py::test_mixing_clients_same_scheduler` (#9229) | 3/30 | **30/30** | 1.00 | **0/30** | **0/30** | $0.17 |
+| `test_actor.py::test_failed_worker` (#9227) | 4/30 | **30/30** | 0.87 | **0/30** | **0/30** | $0.15 |
+
+- **mixing_clients** — reproducer delays the scheduler's `update-graph` handler for c1 (insert-only);
+  fix awaits c1's future before c2 depends on it. It **keeps `assert not s.tasks`**, which the upstream
+  human fix deleted. ([report](bench/results/runs/mixing_claude.md))
+- **failed_worker** — reproducer slows the client's `lost-data`/`task-erred` handlers; fix waits until
+  the client has registered the worker loss before calling the actor. ([report](bench/results/runs/failedworker_claude.md))
+- Rejected along the way: a fix that still failed 10/30 with the reproducer, a fix that failed 19/30.
+
+**With vs without SIE (Claude, same 2 cases, n=1 run each — small sample):**
+
+| | with SIE | without SIE |
+|---|---|---|
+| verified fixes | 2/2 | 2/2 |
+| reproducer matches CI signature | 2/2 (checked) | 2/2 (checked afterwards; not enforced) |
+| LLM tokens (total) | 40.2k | 40.1k |
+| LLM cost (total) | $0.32 | $0.39 |
+| LLM calls / fix attempts | 5 / 3 | 5 / 3 |
+
+Honest reading: with a strong model, SIE did not change the outcome on these two cases. Where it
+mattered was with a weaker model (Groq gpt-oss-120b, §3): the **SIE signature check rejected every
+reproducer that failed with the wrong exception**, turning would-be false "reproduced" claims into an
+honest `no_repro`.
+
+### 1. Fully autonomous run on the seeded toy repo (Groq) — and two reward hacks it caught
 
 Seeded flaky test (`tests/toy_repo`), 30 runs per step ([report](bench/results/runs/toy_groq.md)):
 
