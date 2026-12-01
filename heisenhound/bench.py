@@ -1,0 +1,305 @@
+"""Benchmark harness — the measured numbers.
+
+* triage    (10b): top-1 / top-3 cause accuracy vs hand labels — SIE GLiClass vs keyword baseline
+                   (FakeSIE) [vs LLM-from-raw-log with --llm-baseline]; with cost (ms, calls, tokens).
+* retrieval (10c): for each case, search the past-fix index restricted to ancestors of the case's
+                   parent commit (no leakage). Hit@3 = a retrieved fix touches the same test file
+                   or a source file the real fix touched. Dense-only vs dense+rerank.
+* e2e       (10d): full agent on reproducible cases, with vs without SIE (auto-approve, no commit).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Callable
+
+import yaml
+
+from .config import CAUSE_LABELS, Settings
+from .logparse import parse_log, tail
+
+
+@dataclass
+class Case:
+    id: str
+    nodeid: str
+    cause: str
+    pr: int | None = None
+    fix_sha: str = ""
+    parent_sha: str = ""
+    failure_log: str = ""        # path relative to the cases file
+    failure_source: str = ""     # where the failure text came from (issue url, CI run, local run)
+    reproducible_here: bool = False
+    notes: str = ""
+    base_dir: str = field(default=".", repr=False)
+
+    def failure_text(self) -> str:
+        if not self.failure_log:
+            return ""
+        p = Path(self.base_dir) / self.failure_log
+        return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+
+    def query_text(self) -> str:
+        """The same text the agent would classify: key lines of the parsed failure."""
+        raw = self.failure_text()
+        fails = parse_log(raw)
+        name = self.nodeid.split("::")[-1].split("[")[0]
+        for f in fails:
+            if f.test_name == name:
+                return f.key_lines()
+        return fails[0].key_lines() if fails else tail(raw, 60)
+
+
+def load_cases(path: str | Path) -> list[Case]:
+    path = Path(path)
+    rows = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    known = set(Case.__dataclass_fields__)
+    return [Case(**{k: v for k, v in r.items() if k in known}, base_dir=str(path.parent)) for r in rows]
+
+
+# ------------------------------------------------------------------------------------------
+# 10b triage accuracy
+# ------------------------------------------------------------------------------------------
+
+Classifier = Callable[[str], list[str]]  # text -> ranked cause keys
+
+
+def sie_classifier(sie) -> Classifier:
+    return lambda text: [c.cause for c in sie.classify_cause(text)]
+
+
+def llm_classifier(llm) -> Classifier:
+    from .agent import llm_classify
+    return lambda text: [llm_classify(llm, text)]
+
+
+def eval_triage(cases: list[Case], classifiers: dict[str, tuple[Classifier, object]]) -> dict:
+    """classifiers: name -> (fn, cost_object_with_calls/tokens or None)."""
+    labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
+    rows, summary = [], {}
+    for name, (fn, cost_obj) in classifiers.items():
+        top1 = top3 = 0
+        t0 = time.perf_counter()
+        tok0 = _tokens(cost_obj)
+        for c in labelled:
+            ranked = fn(c.query_text())
+            hit1, hit3 = ranked[:1] == [c.cause], c.cause in ranked[:3]
+            top1 += hit1
+            top3 += hit3
+            rows.append({"classifier": name, "case": c.id, "label": c.cause, "predicted": ranked[:3],
+                         "top1": hit1, "top3": hit3})
+        n = len(labelled) or 1
+        summary[name] = {"n": len(labelled), "top1": round(top1 / n, 3), "top3": round(top3 / n, 3),
+                         "ms_per_case": round(1000 * (time.perf_counter() - t0) / n, 1),
+                         "llm_tokens": _tokens(cost_obj) - tok0}
+    majority = _majority(labelled)
+    summary["majority_class"] = {"n": len(labelled), "label": majority[0], "top1": majority[1]}
+    return {"summary": summary, "rows": rows}
+
+
+def _tokens(obj) -> int:
+    return (getattr(obj, "prompt_tokens", 0) + getattr(obj, "completion_tokens", 0)) if obj else 0
+
+
+def _majority(cases: list[Case]) -> tuple[str, float]:
+    if not cases:
+        return "-", 0.0
+    counts: dict[str, int] = {}
+    for c in cases:
+        counts[c.cause] = counts.get(c.cause, 0) + 1
+    label = max(counts, key=counts.get)
+    return label, round(counts[label] / len(cases), 3)
+
+
+# ------------------------------------------------------------------------------------------
+# 10c retrieval
+# ------------------------------------------------------------------------------------------
+
+def eval_retrieval(cases: list[Case], index, sie, repo: str | Path, k: int = 3) -> dict:
+    from .gitutil import ancestors, git
+    rows = []
+    for c in cases:
+        text = c.failure_text()
+        if not (text and c.parent_sha and c.fix_sha):
+            continue
+        allowed = ancestors(repo, c.parent_sha)
+        fix_files = set(git(repo, "show", "--name-only", "--format=", c.fix_sha).split())
+        test_file = c.nodeid.split("::")[0]
+        targets = fix_files | {test_file}
+        query = c.query_text()
+        row = {"case": c.id, "candidates": sum(f.sha in allowed for f in index.fixes)}
+        for mode, rerank in (("dense", False), ("dense+rerank", True)):
+            hits = index.search(query, sie, k=k, rerank=rerank, allowed=allowed)
+            leaked = any(h.fix.sha == c.fix_sha for h in hits)
+            hit = any(set(h.fix.files) & targets for h in hits)
+            row[mode] = {"hit": hit, "leak": leaked, "retrieved": [h.fix.subject[:80] for h in hits]}
+        rows.append(row)
+    n = len(rows) or 1
+    summary = {m: {"n": len(rows), "hit@3": round(sum(r[m]["hit"] for r in rows) / n, 3),
+                   "leaks": sum(r[m]["leak"] for r in rows)} for m in ("dense", "dense+rerank")}
+    return {"summary": summary, "rows": rows}
+
+
+# ------------------------------------------------------------------------------------------
+# 10d end-to-end
+# ------------------------------------------------------------------------------------------
+
+AgentFactory = Callable[[Case, bool], object]  # (case, use_sie) -> FlakeAgent
+
+
+def checkout_case(repo: str | Path, case: Case) -> str:
+    """Put the repo on case/<id> at the parent (pre-fix) commit. Returns the previous branch."""
+    from .gitutil import current_branch, git, is_clean
+    if not is_clean(repo):
+        raise RuntimeError(f"{repo} has uncommitted changes")
+    prev = current_branch(repo)
+    if case.parent_sha:
+        branch = f"case/{case.id}"
+        if git(repo, "branch", "--list", branch).strip():
+            git(repo, "switch", "-q", branch)
+        else:
+            git(repo, "switch", "-q", "-c", branch, case.parent_sha)
+    return prev
+
+
+def eval_e2e(cases: list[Case], repo: str | Path, factory: AgentFactory,
+             modes: tuple[bool, ...] = (False, True)) -> dict:
+    from .gitutil import git
+    rows = []
+    for c in cases:
+        if not c.reproducible_here:
+            continue
+        for use_sie in modes:
+            prev = checkout_case(repo, c)
+            try:
+                agent = factory(c, use_sie)
+                r = agent.run(c.failure_text(), c.nodeid)
+            finally:
+                git(repo, "switch", "-q", prev)
+            repro_attempts = sum(a.stage == "repro" for a in r.attempts)
+            fix_attempts = sum(a.stage == "fix" for a in r.attempts)
+            caught = sum(a.outcome == "wrong_signature" for a in r.attempts)
+            rows.append({"case": c.id, "use_sie": use_sie, "status": r.status, "llm_tokens": r.llm_tokens,
+                         "llm_calls": r.llm_calls, "sie_calls": r.sie_calls, "repro_attempts": repro_attempts,
+                         "fix_attempts": fix_attempts, "seconds": r.seconds, "false_repro_caught": caught,
+                         "blocked": len(r.blocked), "repro": r.repro, "fix_with_repro": r.fix_with_repro,
+                         "fix_without_repro": r.fix_without_repro})
+    summary = {}
+    for use_sie in modes:
+        rs = [r for r in rows if r["use_sie"] == use_sie]
+        n = len(rs) or 1
+        summary["with_sie" if use_sie else "without_sie"] = {
+            "cases": len(rs),
+            "verified_fixes": sum(r["status"] == "approved" for r in rs),
+            "llm_tokens_per_case": round(sum(r["llm_tokens"] for r in rs) / n),
+            "repro_attempts_per_case": round(sum(r["repro_attempts"] for r in rs) / n, 2),
+            "fix_attempts_per_case": round(sum(r["fix_attempts"] for r in rs) / n, 2),
+            "seconds_per_case": round(sum(r["seconds"] for r in rs) / n, 1),
+            "false_repro_caught": sum(r["false_repro_caught"] for r in rs),
+        }
+    return {"summary": summary, "rows": rows}
+
+
+# ------------------------------------------------------------------------------------------
+# summary
+# ------------------------------------------------------------------------------------------
+
+def write_summary(results: dict, out_dir: str | Path) -> Path:
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for name, res in results.items():
+        (out / f"{name}.json").write_text(json.dumps(res, indent=2, default=str), encoding="utf-8")
+    lines = ["# Heisenhound benchmark summary", ""]
+    if "triage" in results:
+        s = results["triage"]["summary"]
+        lines += ["## 10b. Cause classification (top-k accuracy vs hand labels)", "",
+                  "| classifier | n | top-1 | top-3 | ms / case | LLM tokens |", "|---|---|---|---|---|---|"]
+        for name, v in s.items():
+            if name == "majority_class":
+                continue
+            lines.append(f"| {name} | {v['n']} | {v['top1']:.0%} | {v['top3']:.0%} | {v['ms_per_case']} | {v['llm_tokens']} |")
+        m = s.get("majority_class")
+        if m:
+            lines.append(f"| always `{m['label']}` (majority) | {m['n']} | {m['top1']:.0%} | — | 0 | 0 |")
+        lines.append("")
+    if "retrieval" in results:
+        s = results["retrieval"]["summary"]
+        lines += ["## 10c. Past-fix retrieval (no leakage: only ancestors of the pre-fix commit)", "",
+                  "| retrieval | n | Hit@3 (same test file / touched file) | leaks |", "|---|---|---|---|"]
+        lines += [f"| {m} | {v['n']} | {v['hit@3']:.0%} | {v['leaks']} |" for m, v in s.items()]
+        lines.append("")
+    if "e2e" in results:
+        s = results["e2e"]["summary"]
+        cols = list(s)
+        lines += ["## 10d. End-to-end, with vs without SIE", "", "| metric | " + " | ".join(cols) + " |",
+                  "|---|" + "---|" * len(cols)]
+        for metric in ("cases", "verified_fixes", "llm_tokens_per_case", "repro_attempts_per_case",
+                       "fix_attempts_per_case", "seconds_per_case", "false_repro_caught"):
+            lines.append(f"| {metric} | " + " | ".join(str(s[c][metric]) for c in cols) + " |")
+        lines.append("")
+        lines += ["| case | SIE | status | repro | fix w/ repro | fix w/o repro | tokens |", "|---|---|---|---|---|---|---|"]
+        for r in results["e2e"]["rows"]:
+            fmt = lambda d: f"{d['failed'] + d['errors']}/{d['count']}" if d else "—"
+            lines.append(f"| {r['case']} | {'yes' if r['use_sie'] else 'no'} | {r['status']} | {fmt(r['repro'])} | "
+                         f"{fmt(r['fix_with_repro'])} | {fmt(r['fix_without_repro'])} | {r['llm_tokens']} |")
+        lines.append("")
+    p = out / "SUMMARY.md"
+    p.write_text("\n".join(lines), encoding="utf-8")
+    return p
+
+
+def main(cases_path, mode="triage", out="bench/results", offline=False, index_dir=".heisenhound/index",
+         repo=None, only=None, runs=30, llm_baseline=False, console=None):
+    from .sie_layer import FakeSIE, make_sie
+    say = console.print if console else print
+    settings = Settings.from_env()
+    cases = load_cases(cases_path)
+    if only:
+        cases = [c for c in cases if c.id in only.split(",")]
+    repo = repo or settings.target_repo
+    sie = make_sie(settings, offline=offline)
+    results = {}
+    existing = Path(out)
+    if mode in ("triage", "all"):
+        classifiers = {f"SIE ({type(sie).__name__})": (sie_classifier(sie), None),
+                       "keyword baseline": (sie_classifier(FakeSIE()), None)}
+        if llm_baseline and settings.has_llm:
+            from .llm import make_llm
+            llm = make_llm(settings)
+            classifiers[f"LLM raw-log ({settings.llm_model})"] = (llm_classifier(llm), llm)
+        results["triage"] = eval_triage(cases, classifiers)
+        say(results["triage"]["summary"])
+    if mode in ("retrieval", "all"):
+        from .history import FixIndex
+        index = FixIndex.load(index_dir)
+        results["retrieval"] = eval_retrieval(cases, index, sie, repo)
+        say(results["retrieval"]["summary"])
+    if mode in ("e2e", "all"):
+        from .agent import FlakeAgent, auto_approve
+        from .history import FixIndex
+        from .llm import make_llm
+        from .policy import ActionLog
+        from .runner import PytestRunner
+        index = FixIndex.load(index_dir) if Path(index_dir, "fixes.jsonl").exists() else None
+
+        def factory(case: Case, use_sie: bool):
+            from .gitutil import ancestors
+            return FlakeAgent(repo, sie, make_llm(settings),
+                              PytestRunner(repo, settings.target_python, settings.pytest_extra_args),
+                              index=index if use_sie else None, approver=auto_approve, runs=runs,
+                              use_sie=use_sie, commit=False,
+                              allowed_fixes=ancestors(repo, case.parent_sha) if case.parent_sha else None,
+                              action_log=ActionLog(".heisenhound/actions.jsonl"))
+        results["e2e"] = eval_e2e(cases, repo, factory)
+        say(results["e2e"]["summary"])
+    # keep previously computed sections in SUMMARY.md
+    for name in ("triage", "retrieval", "e2e"):
+        f = existing / f"{name}.json"
+        if name not in results and f.exists():
+            results[name] = json.loads(f.read_text(encoding="utf-8"))
+    path = write_summary(results, out)
+    say(f"wrote {path}")
+    return results

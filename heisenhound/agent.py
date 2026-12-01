@@ -242,6 +242,8 @@ class FlakeAgent:
             report.pr_command = (f"git push -u origin {branch} && gh pr create --draft "
                                  f"--title \"Fix flaky {failure.test_name}\" --body-file .heisenhound/report.md")
             self._event("commit", branch=branch, sha=report.commit)
+        else:  # benchmark mode: keep the evidence, leave the repo as we found it
+            self._restore_clean()
         report.message = "verified fix approved" + (f" and committed on {report.branch}" if report.commit else "")
 
     # ------------------------------------------------------------------ stages
