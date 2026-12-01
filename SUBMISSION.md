@@ -44,9 +44,10 @@ the project's own test suite (`pytest --runslow --count N`) on a git worktree of
 - **With vs without SIE** (cases 1–2, Claude): 2/2 verified both ways; tokens 40.2k vs 40.1k,
   cost $0.32 vs $0.39. With the weaker Groq gpt-oss-120b, the SIE signature check rejected **every**
   wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
-- **Triage benchmark** (21 real distributed failures, hand labels from the fix diffs,
-  [SUMMARY](bench/results/SUMMARY.md)): past-fix retrieval Hit@3 **24% → 38%** with the SIE reranker
-  (0 leaks); cause classification SIE 29% / keywords 33% / LLM 38% top-1 vs 33% majority — reported as is.
+- **Triage benchmark** (real distributed failures, hand labels from the fix diffs,
+  [SUMMARY](bench/results/SUMMARY.md), 26 cases): past-fix retrieval Hit@3 **31% → 42%** with the SIE
+  reranker (0 leaks); cause classification top-1 SIE zero-shot 27% / SIE kNN 27% / keywords 31% /
+  Claude 35% vs 31% majority, top-3 SIE kNN **65%** (best) — reported as is.
 
 ## 4. One blocked unsafe action — and cases where the agent was not sure
 

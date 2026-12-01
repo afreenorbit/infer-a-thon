@@ -1,13 +1,13 @@
 {
   "summary": {
     "dense": {
-      "n": 21,
-      "hit@3": 0.238,
+      "n": 26,
+      "hit@3": 0.308,
       "leaks": 0
     },
     "dense+rerank": {
-      "n": 21,
-      "hit@3": 0.381,
+      "n": 26,
+      "hit@3": 0.423,
       "leaks": 0
     }
   },
@@ -471,6 +471,116 @@
           "Fix `distributed` pre-release's `distributed-impl` constraint (#5867)",
           "Clean up flaky test_nanny_throttle (#3295)",
           "Split RAM measure into dask keys/other old/other new (#4651)"
+        ]
+      }
+    },
+    {
+      "case": "as_completed_async_for_cancel",
+      "candidates": 39,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky test_weakref_cache (#5978)",
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_close_gracefully and test_lifetime (#5677)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Mark distributed/tests/test_client.py::test_profile_server as flaky (#5375)",
+          "Fix flaky `test_oversubscribing_leases` (#5030)",
+          "Fix flaky test_weakref_cache (#5978)"
+        ]
+      }
+    },
+    {
+      "case": "remove_replicas_while_computing",
+      "candidates": 34,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky test_exit_callback test (#5713)",
+          "Split RAM measure into dask keys/other old/other new (#4651)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Add a default argument to the datasets and a possibility to override datasets (#",
+          "flake",
+          "flake"
+        ]
+      }
+    },
+    {
+      "case": "no_reconnect",
+      "candidates": 29,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_dump_cluster_unresponsive_remote_worker` (#5679)",
+          "Fix flaky `test_worker_reconnects_mid_compute` (#5227)",
+          "Fix flaky test_worker_reconnects_mid_compute (#5299)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flaky `test_dump_cluster_unresponsive_remote_worker` (#5679)",
+          "flake",
+          "Clean up flaky test_nanny_throttle (#3295)"
+        ]
+      }
+    },
+    {
+      "case": "close_gracefully",
+      "candidates": 28,
+      "dense": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Add a default argument to the datasets and a possibility to override datasets (#",
+          "Remove test_diagnostics_available_at_localhost (#1627)",
+          "Fix flaky `test_oversubscribing_leases` (#5030)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": false,
+        "leak": false,
+        "retrieved": [
+          "Fix test_tcp_deserialize and test_port_overlap (#1552)",
+          "Clean up flaky test_nanny_throttle (#3295)",
+          "Fix flaky `test_shuffle_extension.py::test_get_partition` (#5689)"
+        ]
+      }
+    },
+    {
+      "case": "workspace_concurrency",
+      "candidates": 27,
+      "dense": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Fix flakiness in test_asyncprocess (#1629)",
+          "Fix flaky tests in CI (#5168)",
+          "Improve CI stability (#5022)"
+        ]
+      },
+      "dense+rerank": {
+        "hit": true,
+        "leak": false,
+        "retrieved": [
+          "Improve CI stability (#5022)",
+          "Split RAM measure into dask keys/other old/other new (#4651)",
+          "Fix flaky test_worker_reconnects_mid_compute (#5299)"
         ]
       }
     }

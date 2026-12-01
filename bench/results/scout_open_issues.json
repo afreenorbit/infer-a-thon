@@ -73,5 +73,35 @@
     "fail_rate": 0.0,
     "timed_out": false,
     "failures": []
+  },
+  "6973": {
+    "issue": "https://github.com/dask/distributed/issues/6973",
+    "title": "Flaky `test_upload_directory`: `assert self._state.pid is not None, \"can only join a started process\"`",
+    "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+    "ci_exception": "KeyError",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 196.51,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "6953": {
+    "issue": "https://github.com/dask/distributed/issues/6953",
+    "title": "Flaky `test_host_uses_scheduler_protocol`",
+    "nodeid": "distributed/tests/test_worker.py::test_host_uses_scheduler_protocol",
+    "ci_exception": "TimeoutError",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 6.93,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
   }
 }

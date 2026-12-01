@@ -96,23 +96,45 @@ def benchmark_chart() -> None:
     _bars(a1, ["SIE dense", "SIE dense\n+ rerank"], r_vals, [f"{v:.0f}%" for v in r_vals],
           [SERIES_1, SERIES_2], ylabel="Hit@3 (%)")
     a1.set_title(f"Past-fix retrieval, no leakage (n={ret['dense']['n']})", loc="left", fontsize=10)
-    names, vals = [], []
+    names, top1, top3 = [], [], []
     for k, v in tri.items():
         if k == "majority_class":
             continue
-        names.append("SIE kNN
-(embeddings)" if "kNN" in k else "SIE GLiClass
-(zero-shot)" if k.startswith("SIE")
-                     else "keywords" if "keyword" in k else "LLM
-raw log")
-        vals.append(100 * v["top1"])
+        if "kNN" in k:
+            names.append("SIE kNN\n(embeddings)")
+        elif k.startswith("SIE"):
+            names.append("SIE GLiClass\n(zero-shot)")
+        elif "keyword" in k:
+            names.append("keywords")
+        else:
+            names.append("LLM\n(one label)")
+        top1.append(100 * v["top1"])
+        top3.append(None if names[-1].startswith("LLM") else 100 * v["top3"])
     maj = 100 * tri["majority_class"]["top1"]
-    _bars(a2, names, vals, [f"{v:.0f}%" for v in vals], [SERIES_1] * len(vals), ylabel="top-1 accuracy (%)")
+    xs = list(range(len(names)))
+    w = 0.36
+    a2.bar([x - w / 2 for x in xs], top1, width=w, color=SERIES_1, edgecolor=SURFACE, linewidth=2, zorder=3,
+           label="top-1")
+    a2.bar([x + w / 2 for x, t in zip(xs, top3) if t is not None], [t for t in top3 if t is not None], width=w,
+           color=SERIES_2, edgecolor=SURFACE, linewidth=2, zorder=3, label="top-3")
+    for x, t1, t3 in zip(xs, top1, top3):
+        a2.text(x - w / 2, t1 + 2.5, f"{t1:.0f}%", ha="center", fontsize=9, fontweight="bold", color=INK, zorder=5,
+                bbox=dict(facecolor=SURFACE, edgecolor="none", pad=1.5))
+        a2.text(x + w / 2, (t3 or 0) + 2.5, f"{t3:.0f}%" if t3 is not None else "n/a", ha="center",
+                fontsize=9, fontweight="bold" if t3 is not None else "normal", color=INK if t3 is not None else MUTED)
+    a2.set_xticks(xs, names, fontsize=8.6)
+    a2.set_ylim(0, 115)
+    a2.set_ylabel("accuracy (%)")
+    a2.yaxis.grid(True, color=GRID, linewidth=0.8, zorder=0)
+    for sp in ("top", "right", "left"):
+        a2.spines[sp].set_visible(False)
+    a2.tick_params(axis="y", length=0)
+    a2.legend(frameon=False, loc="upper left", fontsize=8.5, ncol=2)
     a2.axhline(maj, color=INK_2, linewidth=1.2, linestyle=(0, (4, 3)), zorder=2)
     a2.set_title(f"Cause classification vs hand labels (n={tri['majority_class']['n']})\n"
-                 f"dashed line: always guessing '{tri['majority_class']['label']}' = {maj:.0f}%",
+                 f"dashed line: top-1 of always guessing '{tri['majority_class']['label']}' = {maj:.0f}%",
                  loc="left", fontsize=10)
-    fig.text(0.01, 0.01, "21 real dask/distributed failures · source: bench/results/{retrieval,triage}.json",
+    fig.text(0.01, 0.01, "real dask/distributed failures · source: bench/results/{retrieval,triage}.json",
              fontsize=8, color=MUTED)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(OUT / "benchmark.png", dpi=160)

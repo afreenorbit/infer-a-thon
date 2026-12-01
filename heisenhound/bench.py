@@ -291,7 +291,7 @@ def main(cases_path, mode="triage", out="bench/results", offline=False, index_di
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
             llm = make_llm(settings)
-            classifiers[f"LLM raw-log ({settings.llm_model})"] = (llm_classifier(llm), llm)
+            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (llm_classifier(llm), llm)
         results["triage"] = eval_triage(cases, classifiers)
         say(results["triage"]["summary"])
     if mode in ("retrieval", "all"):

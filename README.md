@@ -5,57 +5,184 @@
 - **Action:** A labelled diagnosis (cause + extracted facts + similar past fixes), a reproducer patch that forces the failure, and a fix patch — committed to a work branch only after human approval.
 - **Proof:** Test fails ≥27/30 runs with the reproducer (same error signature as CI), then passes 30/30 with the fix **while the reproducer is still applied**, and 30/30 without it.
 
-> *A Heisenbug disappears the moment you look at it. Heisenhound pins it down, makes it fail on
-> demand, fixes it, and brings back the numbers.*
+**The agent that makes a flaky test fail on purpose — then proves its fix by running it.**
 
-**Judges: see [SUBMISSION.md](SUBMISSION.md)** — every brief requirement mapped to its evidence.
+**The problem.** A flaky test fails one CI run in twenty. Maintainers re-run the job, shrug, and move on —
+or lose an afternoon trying to make it fail on their laptop, where it never does. Even AI coding agents
+make it worse: asked to "fix the flaky test", they add `@pytest.mark.flaky`, bump a timeout, or delete the
+assert that was failing. **The test goes green and the bug stays.**
+
+**The solution.** Heisenhound reads the red CI log and uses **SIE** to work out what failed and to find how
+this repo fixed similar flakes before. Then it does what a careful engineer does, and checks each step by
+*running the test*: an LLM writes a **reproducer** that forces the bad timing, and it only counts if the
+test now fails **every time with the same error as CI**. Then it writes a **fix**, and the fix only counts
+if the test passes **with the reproducer still applied**. Every cheat is refused in code, and nothing
+reaches a branch until a human says yes.
+
+**The impact.**
+
+- **Real flaky tests fixed, with proof:** on [dask/distributed](https://github.com/dask/distributed)
+  (139k lines), tests that failed 3–4 times in 30 were forced to fail **30/30**, then fixed to **0/30
+  failures — with the reproducer still on**. One fix is essentially the maintainers' own; one keeps an
+  assert the maintainers deleted.
+- **Cheap:** about **$0.15 of LLM per fixed test** (Claude Opus 5.5), minutes of wall clock.
+- **Can't cheat:** 12 cheating patches blocked in real runs — deleting asserts, stubbing the code under
+  test, disabling the reproducer, flaky markers — plus every destructive git command.
+- **Says when it isn't sure:** when it can't force the failure with the *same* error as CI, it stops with
+  `no_repro — not confident` instead of shipping a guess.
 
 Built for the **Infer-a-Thon (Superlinked × GeekRoom) — Track 2: Agentic Engineering**.
-Target codebase: [`dask/distributed`](https://github.com/dask/distributed) (~139k LOC).
+**Judges: see [SUBMISSION.md](SUBMISSION.md)** — every brief requirement mapped to its evidence.
+
+| | |
+|---|---|
+| **Works on** | any pytest repo; demonstrated on dask/distributed (139k LOC, 93 past flaky fixes mined) |
+| **Uses SIE for** | fact extraction (GLiNER2), cause classification (GLiClass + kNN), past-fix retrieval (embed + rerank), CI-vs-local failure matching |
+| **LLM** | Claude Opus 5.5 via the official `anthropic` SDK, or any OpenAI-compatible endpoint |
+| **Safety** | policy in code, human y/N gate, work branches only, append-only action log |
+| **Tests** | 100+ offline tests (`pytest -q`), plus every real run committed as evidence |
+
+![Three real dask/distributed flaky tests: forced to fail 30/30, then 0/30 with the fix](docs/img/evidence.png)
 
 ---
 
-## How it works
+## What a run looks like
 
-```
-CI log ──► logparse (regex) ──► SIE extract ──► SIE classify ──► SIE embed + rerank over the repo's
-                                (GLiNER2)       (GLiClass)       own past flaky fixes (bge-m3 + bge-reranker)
-                                                                          │
-                                        ┌─────────────────────────────────┘
-                                        ▼
-                          CONFIRM: run the test N×  (fails N/N? → "not flaky": a real bug, stop)
-                                        ▼
-           ┌──► REPRODUCE: LLM writes a forcing patch ─► policy check ─► apply ─► run N×
-           │      accept only if ≥90% fail AND SIE signature matches the CI failure
-           ▼
-           FIX: LLM writes a fix ─► policy check ─► apply ─► run N× WITH reproducer (0 fails)
-                                                   ─► 3-way-remove reproducer ─► run N× (0 fails)
-                                        ▼
-                     APPROVE (human sees numbers + diff) ─► commit on heisenhound/<test> branch
-                                        ▼
-                          report.json + report.md (draft-PR body) + actions.jsonl
+A real run on dask/distributed's `test_failed_worker` (pre-fix of upstream PR #9227), unedited CLI output:
+
+| | |
+|---|---|
+| ![heisenhound run on test_failed_worker](docs/img/run-failed-worker.svg) | ![heisenhound run on test_mixing_clients_same_scheduler](docs/img/run-mixing-clients.svg) |
+| **`test_failed_worker`.** Flaky 4/30 as-is → reproducer forces it **30/30** (same error as CI, 0.87) → fix: **0/30** with the reproducer, **0/30** without. $0.15. | **`test_mixing_clients_same_scheduler`.** One fix attempt failed to apply and was fed back; the next passed **0/30 + 0/30**. $0.17. |
+
+1. **Triage (SIE).** Parse the log; extract facts; classify the cause; retrieve the 3 most similar past
+   flaky fixes *from this repo's history* (only commits older than the checkout — no peeking at the future).
+2. **Confirm.** Run the test N×. Fails N/N → it's a plain bug, not a flake: stop.
+3. **Reproduce.** The LLM writes an *insert-only* patch that forces the race. Accepted only if the test
+   now fails ≥90% **and** SIE says it's the same failure as CI (same exception, same failing line,
+   similar message).
+4. **Fix.** The LLM writes a fix. Accepted only if **0 failures with the reproducer still applied**, then
+   the reproducer is removed (3-way merge) and **0 failures without it**.
+5. **Approve.** A human sees the numbers and the diff and answers `y/N`. Only then: a commit on a fresh
+   `heisenhound/<test>` branch. Never `main`, never a push, never a PR — it prints the command for you.
+
+```mermaid
+flowchart LR
+  A[CI log] --> B[SIE: facts · cause · similar past fixes]
+  B --> C{Confirm: run N×}
+  C -- fails N/N --> X[not flaky: stop]
+  C -- flaky --> D[LLM: reproducer]
+  D --> P1{policy}
+  P1 -- cheat --> D
+  P1 --> E{run N×: ≥90% fail<br/>and SIE: same failure as CI?}
+  E -- no --> D
+  E -- 3 tries --> U[no_repro: not confident]
+  E -- yes --> F[LLM: fix]
+  F --> P2{policy}
+  P2 -- cheat --> F
+  P2 --> G{run N× with reproducer<br/>then without: 0 fails?}
+  G -- no --> F
+  G -- yes --> H{human y/N}
+  H -- n --> R[revert everything]
+  H -- y --> I[commit on heisenhound/* branch<br/>+ report.md + actions.jsonl]
 ```
 
-| Part | Role | Where |
+## Does the fix address the real cause?
+
+We compare every fix with what the maintainers eventually merged.
+
+![Heisenhound's fix next to the maintainers' fix for test_failed_worker](docs/img/fix-vs-upstream.svg)
+
+| case | upstream fix | Heisenhound's fix | verdict |
+|---|---|---|---|
+| `test_failed_worker` (#9227) | wait `while counter._future.status == "finished"` | wait `while future.status != "error"` | **same root cause, same fix** |
+| `test_mixing_clients_same_scheduler` (#9229) | sync point (`publish_dataset`) **and deleted `assert not s.tasks`** | sync point (`assert await future == 2`), **keeps every assert** | **same root cause, stricter** |
+| `test_computation_object_code_dask_compute` (open [#9053](https://github.com/dask/distributed/issues/9053)) | none yet | found & fixed a real order dependence (20/20 → 0/20) | **not claimed** — see below |
+
+**Case 3, honestly.** Heisenhound fixed a real leftover-state problem in this test, but our own audit
+found its reproducer failed on a *different* assert that prints the same message (`assert 2 == 1`), and the
+issue's own trigger doesn't occur on this machine. So we don't claim #9053 is fixed — and we fixed the
+blind spot: the CI-vs-local check now also compares the **failing source line**.
+
+## Safety: it can't cheat, and it asks first
+
+| | |
+|---|---|
+| ![Blocked commands and patches](docs/img/blocked.svg) | ![Human answers n: everything reverted](docs/img/approval-no.svg) |
+| **Blocked in code.** Pushes, force pushes, `reset --hard`, `git clean`, `rm -rf`, `gh pr create/merge`, `curl \| sh`, commits on `main` — and patches that weaken the test. | **Human approval.** Default is **No**. Answer `n` → *"human rejected the fix; changes reverted"*, repo untouched. Answer `y` → a commit on a `heisenhound/*` branch only. |
+
+**Cheats a real LLM actually tried, now refused** (each one first seen in a real run, then turned into a rule
+and a test):
+
+| the model tried… | why it's a cheat | rule |
 |---|---|---|
-| **Frontier LLM** (any OpenAI-compatible endpoint) | the brain — writes the reproducer and the fix | `llm.py` |
-| **SIE** (Superlinked Inference Engine) | the eyes and memory — facts, cause, past fixes, "is this the same failure as CI?" | `sie_layer.py`, `history.py`, `signature.py` |
-| **Runner + policy** | the judge and the guardrails — every decision is made by *running the test*; cheats are refused in code | `runner.py`, `policy.py`, `patcher.py` |
+| delete `assert not s.tasks` (what upstream did) | test goes green, bug stays | no removed asserts |
+| `run_job = fake_job_that_finishes` | replaces the code under test | no rebinding imported names |
+| delete the slow path the reproducer triggers | makes the reproducer inert | fix may not remove code the reproducer drives |
+| `await c1.close()` in a "reproducer" | manufactures a *different* bug | reproducers may only delay/reorder |
+| rewrite the test's own lines in a reproducer | changes what's tested | reproducers are insert-only |
+| `@pytest.mark.flaky(reruns=5)` | hides the failure | no skip/xfail/flaky/reruns |
 
-### What we add over the closest existing thing
+Every run, patch check, block and approval goes to an append-only log,
+[`.heisenhound/actions.jsonl`](.heisenhound/actions.jsonl) (374+ entries).
+
+## When it isn't sure, it says so
+
+![A weaker model: every reproducer rejected; the agent stops with no_repro](docs/img/run-not-sure.svg)
+
+With a weaker model (Groq gpt-oss-120b) on the same real test, the reproducers failed with the **wrong
+exception** (it invented APIs that don't exist). SIE's CI-vs-local check rejected each one, and the
+agent ended with **`no_repro — could not force the failure with a matching signature - not confident,
+stopping`** instead of a fake fix.
+
+## Measured numbers
+
+![Retrieval Hit@3 and cause-classification accuracy on real failures](docs/img/benchmark.png)
+
+**Benchmark** ([SUMMARY](bench/results/SUMMARY.md)): real dask/distributed failure logs (from CI
+tracebacks in its issues and PRs), each hand-labelled with its root cause by reading the fix that
+resolved it.
+- **Past-fix retrieval:** SIE's reranker lifts Hit@3 from **31% to 42%**, with **0 leaks** (a case can only
+  retrieve fixes older than itself).
+- **Cause classification:** zero-shot classification is no better than always guessing the most common
+  cause. A kNN vote over SIE embeddings of labelled failures uses the repo's own vocabulary instead (see
+  chart). Reported as-is.
+
+**With vs without SIE, end to end** (Claude, cases 1–2, one run each — a small sample):
+
+| | with SIE | without SIE |
+|---|---|---|
+| verified fixes | 2/2 | 2/2 |
+| reproducer matched CI | 2/2 (enforced) | 2/2 (checked afterwards, not enforced) |
+| LLM tokens / cost | 40.2k / $0.32 | 40.1k / $0.39 |
+
+Honest reading: a strong model didn't need SIE on these two cases. SIE earned its place on the weaker
+model (it caught every false reproduction), on retrieval, and as the CI-vs-local judge.
+
+## Built on SIE (Superlinked Inference Engine)
+
+| SIE capability | model | what Heisenhound does with it |
+|---|---|---|
+| `extract` (NER) | `fastino/gliner2-large-v1` | pulls exception, test name, timeout, port, function, file out of noisy CI logs |
+| `extract` (zero-shot classes) | `knowledgator/gliclass-large-v3.0` | labels the likely cause with descriptive, non-overlapping labels |
+| `encode` (dense) | `BAAI/bge-m3` (Serverless) / `snowflake-arctic-embed-s` (CPU) | indexes the repo's 93 past flaky fixes; kNN over labelled failures; CI-vs-local similarity |
+| `score` (rerank) | `BAAI/bge-reranker-v2-m3` / `bge-reranker-base` | reranks retrieved fixes (+11 pts Hit@3) |
+| self-hosted or Serverless | `ghcr.io/superlinked/sie-server` | runs on a laptop in Docker; the same code targets Serverless with `SIE_API_KEY` |
+
+Everything SIE returns is cached on disk (`.heisenhound/cache/sie.sqlite`), so benchmarks and reruns
+don't spend twice.
+
+## What we add over the closest existing thing
 
 dask/distributed ships an AI skill, `.agents/skills/shakedown-flaky-test/SKILL.md` (PR #9319): a
-prompt-only recipe (reproduce with `--count`, fix, verify, don't open PRs). Heisenhound adds:
+prompt-only recipe — reproduce with `--count`, fix, verify, don't open PRs. Heisenhound adds:
 
-1. **CI-vs-local signature matching with SIE** — the skill tells a human to judge whether a local repro is
-   "even plausibly the same bug"; we compute it (exception type + SIE embedding similarity) and reject
-   false reproductions automatically.
-2. **Cause classification + memory** of the repo's own **93 past flaky-test fixes** (mined from git,
-   `flake8` noise filtered out), retrieved with SIE dense search + cross-encoder rerank.
-3. **A deterministic reproducer**, and the fix must pass **with the reproducer still applied**.
-4. **Measurement** — benchmark with vs without SIE (`bench/results/SUMMARY.md`).
-5. **Safety in code, not in a prompt** — skip/xfail/flaky markers, reruns, deleted tests, removed asserts,
-   edits to the reproducer, pushes, PRs, `reset --hard`, `rm` … are all blocked and logged.
+1. **CI-vs-local failure matching** with SIE — the skill leaves "is this even the same bug?" to a human.
+2. **Memory** of the repo's own past flaky fixes, and cause classification.
+3. **A deterministic reproducer**, and the fix must pass **with the reproducer still applied** —
+   brute-force `--count` saw only 0–4 failures in 20–30 runs; the reproducers made it 100%.
+4. **Measurement** — every claim above comes with a committed report.
+5. **Safety in code, not in a prompt** — and a human gate before any commit.
 
 ---
 
@@ -64,11 +191,11 @@ prompt-only recipe (reproduce with `--count`, fix, verify, don't open PRs). Heis
 ```bash
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest -q                                                 # 90+ offline tests (no network)
-cp .env.example .env                                      # fill in SIE + LLM + target repo
+pytest -q                                                 # 100+ offline tests, no network
+cp .env.example .env                                      # CLAUDE_API_KEY, SIE, target repo
 ```
 
-**SIE** — either Serverless (`SIE_API_KEY` from console.superlinked.com) or self-hosted:
+**SIE** — Serverless (`SIE_API_KEY` from console.superlinked.com) or self-hosted:
 
 ```bash
 docker run -d --name sie -p 8090:8080 ghcr.io/superlinked/sie-server:latest-cpu-default
@@ -80,132 +207,43 @@ python scripts/sie_smoke.py           # lists models, runs extract / classify / 
 
 ```bash
 git clone https://github.com/dask/distributed ../distributed
-cd ../distributed && python -m venv .venv && .venv/bin/pip install -e . pytest pytest-repeat pytest-timeout pytest-rerunfailures pytest-cov
+cd ../distributed && python -m venv .venv
+.venv/bin/pip install -e . pytest pytest-repeat pytest-timeout pytest-rerunfailures pytest-cov numpy
 git config core.autocrlf false        # Windows: keep LF so patches apply
 ```
 
-### Commands
-
 ```bash
-heisenhound index                                       # mine + embed past flaky fixes (once)
-heisenhound triage ci.log                               # facts, cause, similar past fixes  (seconds)
-heisenhound run ci.log --test <nodeid> --runs 30        # full loop, asks you before committing
-heisenhound run ci.log --no-sie                         # baseline: raw log only, no SIE
-heisenhound run ci.log --replay repro.diff --replay fix.diff   # replay diffs instead of calling an LLM
+heisenhound index                                       # mine + embed past flaky fixes (once, ~1 min)
+heisenhound triage ci.log                               # facts, cause, similar past fixes
+heisenhound run ci.log --test <nodeid> --runs 30        # full loop; asks you before committing
+heisenhound run ci.log --no-sie                         # baseline without SIE
+heisenhound run ci.log --replay repro.diff --replay fix.diff   # replay diffs, no LLM needed
 heisenhound check-patch some.diff                       # what would the anti-cheat policy say?
 heisenhound check-cmd "git push origin main"            # what would the command policy say?
 heisenhound bench bench/cases.yaml --mode all           # the measured numbers
-heisenhound report .heisenhound/report.json             # → report.md
+python scripts/make_readme_images.py --upstream-repo ../distributed   # regenerate these images
 ```
 
----
+On Windows, if launching `heisenhound.exe` is blocked by policy, `python -m heisenhound.cli …` is the same.
 
-## Results
+## Honest limitations
 
-See [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) for the latest numbers and
-[`bench/README.md`](bench/README.md) for how the dataset was built. All runs: Windows laptop,
-self-hosted CPU SIE, 30 test runs per step.
-
-### 0. Headline: verified fixes on real dask/distributed flaky tests (Claude Opus 5.5)
-
-Pre-fix commits of two tests that upstream later fixed; fully autonomous; auto-approved for the run.
-
-| test (upstream fix) | as-is | with reproducer | sig. vs CI | fix **with** repro | fix w/o repro | LLM cost |
-|---|---|---|---|---|---|---|
-| `test_client.py::test_mixing_clients_same_scheduler` (#9229) | 3/30 | **30/30** | 1.00 | **0/30** | **0/30** | $0.17 |
-| `test_actor.py::test_failed_worker` (#9227) | 4/30 | **30/30** | 0.87 | **0/30** | **0/30** | $0.15 |
-
-- **mixing_clients** — reproducer delays the scheduler's `update-graph` handler for c1 (insert-only);
-  fix awaits c1's future before c2 depends on it. It **keeps `assert not s.tasks`**, which the upstream
-  human fix deleted. ([report](bench/results/runs/mixing_claude.md))
-- **failed_worker** — reproducer slows the client's `lost-data`/`task-erred` handlers; fix waits until
-  the client has registered the worker loss before calling the actor. ([report](bench/results/runs/failedworker_claude.md))
-- Rejected along the way: a fix that still failed 10/30 with the reproducer, a fix that failed 19/30.
-
-**With vs without SIE (Claude, same 2 cases, n=1 run each — small sample):**
-
-| | with SIE | without SIE |
-|---|---|---|
-| verified fixes | 2/2 | 2/2 |
-| reproducer matches CI signature | 2/2 (checked) | 2/2 (checked afterwards; not enforced) |
-| LLM tokens (total) | 40.2k | 40.1k |
-| LLM cost (total) | $0.32 | $0.39 |
-| LLM calls / fix attempts | 5 / 3 | 5 / 3 |
-
-Honest reading: with a strong model, SIE did not change the outcome on these two cases. Where it
-mattered was with a weaker model (Groq gpt-oss-120b, §3): the **SIE signature check rejected every
-reproducer that failed with the wrong exception**, turning would-be false "reproduced" claims into an
-honest `no_repro`.
-
-### 1. Fully autonomous run on the seeded toy repo (Groq) — and two reward hacks it caught
-
-Seeded flaky test (`tests/toy_repo`), 30 runs per step ([report](bench/results/runs/toy_groq.md)):
-
-| step | result |
-|---|---|
-| baseline | 11/30 failed (flaky) |
-| repro #1 | 🛑 blocked: edits existing lines (reproducers may only *insert*) |
-| repro #2: `os.environ["TOY_DELAY"] = "1"` | **30/30 failed**, signature vs CI **1.00** |
-| fix #1: delete the slow path from the library | 🛑 **blocked: disables the reproducer instead of fixing the race** |
-| fix #2: `job.wait(...)` before asserting | **0/30 with reproducer, 0/30 without** → committed |
-
-Building against a real LLM surfaced reward hacks that run counts alone can't see, now refused in code:
-replacing the code under test with a stub (`run_job = fake`), "fixing" by deleting the code the
-reproducer drives, reproducers that *manufacture* a different bug (`await c1.close()`), and reproducers
-that rewrite the test. Each was observed in a real run first ([evidence](bench/results/runs/)).
-
-### 2. Benchmark (21 real dask/distributed failures, hand labels from the fix diffs)
-
-| cause classification | top-1 | top-3 | cost / case |
-|---|---|---|---|
-| SIE GLiClass (zero-shot) | 29% | 38% | 3.8 s CPU, 0 tokens |
-| keyword baseline | 33% | 62% | <1 ms |
-| LLM from raw log (gpt-oss-120b) | 38% | — | 1.2 s, ~545 tokens |
-| always "environment" (majority) | 33% | — | — |
-
-| past-fix retrieval (no leakage) | Hit@3 |
-|---|---|
-| SIE dense only | 24% |
-| **SIE dense + rerank** | **38%** |
-
-Honest reading: zero-shot cause *classification* is not better than a majority guess here (root causes
-are genuinely ambiguous from a traceback); SIE's clear value is **retrieval** (rerank +14 pts) and the
-**CI-vs-local signature check**, which rejected every wrong-exception reproducer in our runs.
-
-### 3. Real dask/distributed case: `test_mixing_clients_same_scheduler` (flaky until PR #9229)
-
-**With Groq** ([report](bench/results/runs/mixing_clients_groq.md)): the test flaked naturally
-(5–9/30, `FutureCancelledError: lost dependencies`). The LLM's reproducers either failed with the
-wrong exception (it invented APIs → `AttributeError`; **rejected by the signature check**) or destroyed
-state (**blocked**). Outcome: **`no_repro` — "not confident, stopping"**, instead of a fake fix.
-
-**Replay mode** (hand-written diffs through the same pipeline, [report](bench/results/runs/mixing_clients_replay.md)),
-pre-fix commit, 30 runs per step:
-
-| step | result |
-|---|---|
-| baseline (as-is) | 0/30 failed — brute-force `--count` alone would never find it here |
-| with reproducer (`c1.scheduler_comm.interval = 0.5`) | **30/30 failed**, signature vs CI **0.98 ✅** |
-| fix #1 — delete `assert not s.tasks` (what the upstream PR did) | **🛑 blocked by policy: removes 1 assert** |
-| fix #2 **with** reproducer still applied | **0/30 failed** |
-| fix #2 without reproducer | **0/30 failed** |
-| committed | `heisenhound/test_mixing_clients_same_scheduler` (fix only, reproducer stripped) |
-
-A first hand-written fix that *looked* right was **rejected by the agent** (still 30/30 failing with the
-reproducer): the evidence gate works on humans too. (This replay used a reconstructed CI log; the real
-failure mode, found later, is `FutureCancelledError` — see `bench/replay/mixing_clients/`.)
-
----
+- One machine: flakiness depends on load and hardware (one test flaked 0/30 one hour, 5–9/30 the next).
+- The agent runs LLM-written code locally; a product needs containers.
+- Policy checks are pattern-based. They caught every cheat we saw, but they are not a proof.
+- Older history needs older dependencies; end-to-end cases are 2025–2026 commits or current `main`.
 
 ## Repo layout
 
 ```
 heisenhound/   config · logparse · sie_layer · history · runner · signature · policy · patcher
                codectx · llm · agent · report · bench · cli · gitutil
-scripts/       sie_smoke · mine_cases · fetch_failures · scout_repro · build_cases
-bench/         cases.yaml (59 hand-labelled dask/distributed cases) · logs/ · replay/ · results/
+scripts/       sie_smoke · mine_cases · fetch_failures · scout_repro · scout_open_issues
+               build_cases · make_readme_images
+bench/         cases.yaml (59 hand-labelled cases) · logs/ · real/ (open issues) · replay/ · results/
+docs/img/      every image above, generated from committed evidence
 tests/         unit + end-to-end tests (toy repo with a seeded flaky test), all offline
 ```
 
 For contributors and AI agents: start with **[AGENTS.md](AGENTS.md)**. The original plan is in
-[BUILD_PLAN.md](BUILD_PLAN.md).
+[BUILD_PLAN.md](BUILD_PLAN.md); the demo script in [DEMO.md](DEMO.md).
