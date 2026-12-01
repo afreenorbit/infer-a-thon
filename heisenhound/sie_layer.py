@@ -1,0 +1,283 @@
+"""Everything Heisenhound asks of SIE, behind one Protocol.
+
+* `RealSIE`  — talks to SIE (Serverless or self-hosted) through `sie-sdk`, with an on-disk cache
+  so repeated runs / benchmarks don't re-spend credits.
+* `FakeSIE`  — deterministic offline stand-in (regex facts, keyword classifier, hashed
+  bag-of-words embeddings, Jaccard rerank). Used by the unit tests and as the "keyword
+  baseline" in the benchmark.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, Sequence
+
+import numpy as np
+
+from . import config
+
+MAX_EXTRACT_CHARS = 2000   # GLiNER/GLiClass context is small; keep the tail (error is at the end)
+MAX_EMBED_CHARS = 6000
+MAX_RERANK_CHARS = 3000
+MIN_ENTITY_SCORE = 0.4
+
+
+@dataclass(frozen=True)
+class CauseScore:
+    cause: str
+    score: float
+
+
+class SIEService(Protocol):
+    calls: int
+
+    def extract_facts(self, text: str) -> dict[str, list[str]]: ...
+    def classify_cause(self, text: str) -> list[CauseScore]: ...
+    def embed(self, texts: Sequence[str]) -> np.ndarray: ...
+    def rerank(self, query: str, docs: Sequence[str]) -> list[tuple[int, float]]: ...
+
+
+def _tail(text: str, n: int) -> str:
+    return text if len(text) <= n else text[-n:]
+
+
+def _normalize(m: np.ndarray) -> np.ndarray:
+    m = np.asarray(m, dtype=np.float32)
+    if m.ndim == 1:
+        m = m[None, :]
+    norms = np.linalg.norm(m, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    return m / norms
+
+
+# --------------------------------------------------------------------------------------------
+# Disk cache
+# --------------------------------------------------------------------------------------------
+
+class DiskCache:
+    """Tiny sqlite key→json cache keyed by (kind, model, payload hash)."""
+
+    def __init__(self, path: str | Path | None):
+        self.db = None
+        if path:
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            self.db = sqlite3.connect(str(path))
+            self.db.execute("CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, v TEXT)")
+
+    @staticmethod
+    def key(*parts: object) -> str:
+        return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
+
+    def get(self, k: str):
+        if not self.db:
+            return None
+        row = self.db.execute("SELECT v FROM c WHERE k=?", (k,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def put(self, k: str, v) -> None:
+        if self.db:
+            self.db.execute("INSERT OR REPLACE INTO c VALUES (?,?)", (k, json.dumps(v)))
+            self.db.commit()
+
+
+# --------------------------------------------------------------------------------------------
+# Real SIE
+# --------------------------------------------------------------------------------------------
+
+class RealSIE:
+    """SIE via sie-sdk. `calls` counts network calls (cache hits are free and not counted)."""
+
+    def __init__(self, base_url: str | None = None, api_key: str | None = None,
+                 cache_path: str | Path | None = f"{config.STATE_DIR}/cache/sie.sqlite",
+                 timeout_s: float = 600, client=None):
+        if client is None:
+            from sie_sdk import SIEClient
+            client = SIEClient(base_url=base_url or None, api_key=api_key or None, timeout_s=timeout_s)
+        self.client = client
+        self.cache = DiskCache(cache_path)
+        self.calls = 0
+        self.cache_hits = 0
+        self.seconds = 0.0
+
+    def _cached(self, key: str, fn):
+        hit = self.cache.get(key)
+        if hit is not None:
+            self.cache_hits += 1
+            return hit
+        t = time.perf_counter()
+        value = fn()
+        self.seconds += time.perf_counter() - t
+        self.calls += 1
+        self.cache.put(key, value)
+        return value
+
+    @staticmethod
+    def _item(text: str, **kw):
+        from sie_sdk.types import Item
+        return Item(text=text, **kw)
+
+    def extract_facts(self, text: str) -> dict[str, list[str]]:
+        text = _tail(text, MAX_EXTRACT_CHARS)
+
+        def call():
+            res = self.client.extract(config.EXTRACT_MODEL, self._item(text), labels=config.FACT_LABELS)
+            return [[e["label"], e["text"], float(e.get("score", 1.0))] for e in res.get("entities", [])]
+
+        ents = self._cached(DiskCache.key("extract", config.EXTRACT_MODEL, config.FACT_LABELS, text), call)
+        facts: dict[str, list[str]] = {}
+        for label, value, score in ents:
+            if score >= MIN_ENTITY_SCORE and value.strip() not in facts.get(label, []):
+                facts.setdefault(label, []).append(value.strip())
+        return facts
+
+    def classify_cause(self, text: str) -> list[CauseScore]:
+        text = _tail(text, MAX_EXTRACT_CHARS)
+        labels = list(config.CAUSE_LABELS.values())
+
+        def call():
+            res = self.client.extract(config.CLASSIFY_MODEL, self._item(text), labels=labels)
+            return [[c["label"], float(c["score"])] for c in res.get("classifications", [])]
+
+        rows = self._cached(DiskCache.key("classify", config.CLASSIFY_MODEL, labels, text), call)
+        out = [CauseScore(config.DESCRIPTION_TO_CAUSE.get(lbl, lbl), s) for lbl, s in rows]
+        return sorted(out, key=lambda c: -c.score)
+
+    def embed(self, texts: Sequence[str]) -> np.ndarray:
+        texts = [_tail(t, MAX_EMBED_CHARS) for t in texts]
+        out: list[list[float] | None] = [None] * len(texts)
+        keys = [DiskCache.key("embed", config.EMBED_MODEL, t) for t in texts]
+        missing = []
+        for i, k in enumerate(keys):
+            hit = self.cache.get(k)
+            if hit is not None:
+                out[i] = hit
+                self.cache_hits += 1
+            else:
+                missing.append(i)
+        for start in range(0, len(missing), 32):
+            idx = missing[start:start + 32]
+            t = time.perf_counter()
+            res = self.client.encode(config.EMBED_MODEL, [self._item(texts[i]) for i in idx])
+            self.seconds += time.perf_counter() - t
+            self.calls += 1
+            if isinstance(res, dict):
+                res = [res]
+            for i, r in zip(idx, res):
+                vec = np.asarray(r["dense"], dtype=np.float32).tolist()
+                out[i] = vec
+                self.cache.put(keys[i], vec)
+        return _normalize(np.array(out, dtype=np.float32)) if texts else np.zeros((0, 0), np.float32)
+
+    def rerank(self, query: str, docs: Sequence[str]) -> list[tuple[int, float]]:
+        if not docs:
+            return []
+        query = _tail(query, MAX_RERANK_CHARS)
+        docs = [d[:MAX_RERANK_CHARS] for d in docs]
+
+        def call():
+            items = [self._item(d, id=str(i)) for i, d in enumerate(docs)]
+            res = self.client.score(config.RERANK_MODEL, self._item(query), items)
+            return [[int(s["item_id"]), float(s["score"])] for s in res["scores"]]
+
+        rows = self._cached(DiskCache.key("rerank", config.RERANK_MODEL, query, list(docs)), call)
+        return sorted(((i, s) for i, s in rows), key=lambda x: -x[1])
+
+
+# --------------------------------------------------------------------------------------------
+# Fake SIE (offline, deterministic)
+# --------------------------------------------------------------------------------------------
+
+CAUSE_KEYWORDS: dict[str, list[str]] = {
+    "timing": ["timeout", "timed out", "sleep", "deadline", "slow", "wait", "time window", "elapsed", "too long"],
+    "concurrency": ["race", "thread", "lock", "concurrent", "interleav", "deadlock", "task", "state", "transition"],
+    "test_order": ["global", "leftover", "order", "previous test", "pollut", "config.set", "singleton", "cache"],
+    "resource_leak": ["leak", "unclosed", "resourcewarning", "check_thread_leak", "check_process_leak",
+                      "file descriptor", "still running", "not closed", "dangling"],
+    "network": ["address already in use", "connection refused", "commclosederror", "port", "socket",
+                "stream is closed", "errno 98", "errno 111", "connect", "comm"],
+    "environment": ["cpu", "cores", "memory", "windows", "macos", "linux", "platform", "nthreads", "ci machine"],
+    "nondeterminism": ["random", "seed", "order of", "set(", "dict order", "hash", "shuffle", "sorted", "nondetermin"],
+}
+
+TOKEN_RE = re.compile(r"[a-z_][a-z0-9_]+")
+
+
+def _tokens(text: str) -> list[str]:
+    return TOKEN_RE.findall(text.lower())
+
+
+class FakeSIE:
+    """Deterministic offline stand-in for SIE."""
+
+    dim = 512
+
+    def __init__(self):
+        self.calls = 0
+        self.seconds = 0.0
+
+    def extract_facts(self, text: str) -> dict[str, list[str]]:
+        self.calls += 1
+        text = _tail(text, MAX_EXTRACT_CHARS * 4)
+        facts: dict[str, list[str]] = {}
+
+        def add(label: str, values):
+            for v in values:
+                v = v.strip()
+                if v and v not in facts.setdefault(label, []):
+                    facts[label].append(v)
+
+        add("exception type", re.findall(r"\b([A-Z]\w*(?:Error|Exception|Timeout))\b", text))
+        add("error message", re.findall(r"\b[A-Z]\w*(?:Error|Exception):\s*([^\n]{3,120})", text))
+        add("test name", re.findall(r"\b(test_\w+)", text))
+        add("timeout value", re.findall(r"\b(\d+(?:\.\d+)?\s?s)\b", text))
+        add("port number", re.findall(r"(?<=:)(\d{4,5})\b(?!\.)", text))
+        add("function name", re.findall(r"\bin (\w+)\b", text))
+        add("file path", re.findall(r"([\w./\\-]+\.py)\b", text))
+        return {k: v for k, v in facts.items() if v}
+
+    def classify_cause(self, text: str) -> list[CauseScore]:
+        self.calls += 1
+        low = text.lower()
+        raw = {c: sum(low.count(k) for k in kws) for c, kws in CAUSE_KEYWORDS.items()}
+        total = sum(raw.values()) or 1
+        order = list(config.CAUSE_LABELS)
+        scores = [CauseScore(c, raw[c] / total) for c in order]
+        return sorted(scores, key=lambda s: (-s.score, order.index(s.cause)))
+
+    def embed(self, texts: Sequence[str]) -> np.ndarray:
+        self.calls += 1
+        m = np.zeros((len(texts), self.dim), dtype=np.float32)
+        for i, t in enumerate(texts):
+            for tok in _tokens(t):
+                h = int(hashlib.md5(tok.encode()).hexdigest(), 16)
+                m[i, h % self.dim] += 1.0 if (h >> 64) & 1 else -1.0
+                m[i, (h >> 8) % self.dim] += 0.5
+        return _normalize(m)
+
+    def rerank(self, query: str, docs: Sequence[str]) -> list[tuple[int, float]]:
+        self.calls += 1
+        q = set(_tokens(query))
+        scored = []
+        for i, d in enumerate(docs):
+            dt = set(_tokens(d))
+            scored.append((i, len(q & dt) / (len(q | dt) or 1)))
+        return sorted(scored, key=lambda x: (-x[1], x[0]))
+
+
+def make_sie(settings: config.Settings | None = None, offline: bool = False) -> SIEService:
+    """RealSIE if a key/URL is configured (and not `offline`), else FakeSIE."""
+    settings = settings or config.Settings.from_env()
+    if settings.has_sie and not offline:
+        return RealSIE(base_url=settings.sie_base_url, api_key=settings.sie_api_key)
+    return FakeSIE()
+
+
+def cosine(a: np.ndarray, b: np.ndarray) -> float:
+    a, b = _normalize(a)[0], _normalize(b)[0]
+    return float(np.dot(a, b))
