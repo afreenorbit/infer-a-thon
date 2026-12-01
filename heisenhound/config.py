@@ -1,0 +1,94 @@
+"""Settings (from env / .env) and the SIE model + label configuration."""
+
+from __future__ import annotations
+
+import os
+import shlex
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# --- SIE models (change here if a model is missing from your SIE deployment) ---
+EXTRACT_MODEL = "fastino/gliner2-large-v1"
+CLASSIFY_MODEL = "knowledgator/gliclass-large-v3.0"
+EMBED_MODEL = "BAAI/bge-m3"
+RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
+GUARD_MODEL = "Qwen/Qwen3Guard-Gen-4B"
+
+# Entity labels for GLiNER fact extraction.
+FACT_LABELS = [
+    "exception type",
+    "error message",
+    "test name",
+    "timeout value",
+    "port number",
+    "function name",
+    "file path",
+]
+
+# Cause taxonomy. GLiClass zero-shot accuracy drops when labels overlap, so we pass
+# descriptive, mutually distinct sentences and map them back to short keys.
+CAUSE_LABELS: dict[str, str] = {
+    "timing": "timing race: the test depends on something finishing within a time window or a sleep",
+    "concurrency": "concurrency race between threads, tasks, or processes changing shared state",
+    "test_order": "test order dependence: leftover global state from another test",
+    "resource_leak": "resource leak: unclosed sockets, files, threads or processes from earlier work",
+    "network": "network or port problem: connection refused, address in use, comm closed",
+    "environment": "environment dependent: CPU count, OS, memory limits, or slow CI machines",
+    "nondeterminism": "unordered or random data: set or dict ordering, random seeds, hashing",
+}
+DESCRIPTION_TO_CAUSE = {v: k for k, v in CAUSE_LABELS.items()}
+
+STATE_DIR = ".heisenhound"
+REPRO_TAG = "# heisenhound-repro"
+BRANCH_PREFIX = "heisenhound/"
+
+
+def load_dotenv(path: str | Path = ".env") -> None:
+    """Minimal .env loader (no extra dependency). Existing env vars win."""
+    p = Path(path)
+    if not p.is_file():
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if value and key not in os.environ:
+            os.environ[key] = value
+
+
+@dataclass
+class Settings:
+    sie_api_key: str = ""
+    sie_base_url: str = ""
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_api_key: str = ""
+    llm_model: str = "gpt-4.1"
+    target_repo: str = "../distributed"
+    target_python: str = "python"
+    pytest_extra_args: list[str] = field(default_factory=lambda: ["--runslow"])
+
+    @property
+    def has_sie(self) -> bool:
+        return bool(self.sie_api_key or self.sie_base_url)
+
+    @property
+    def has_llm(self) -> bool:
+        return bool(self.llm_api_key and self.llm_base_url)
+
+    @classmethod
+    def from_env(cls, dotenv: str | Path | None = ".env") -> "Settings":
+        if dotenv:
+            load_dotenv(dotenv)
+        e = os.environ.get
+        return cls(
+            sie_api_key=e("SIE_API_KEY", ""),
+            sie_base_url=e("SIE_BASE_URL", ""),
+            llm_base_url=e("LLM_BASE_URL", "https://api.openai.com/v1"),
+            llm_api_key=e("LLM_API_KEY", ""),
+            llm_model=e("LLM_MODEL", "gpt-4.1"),
+            target_repo=e("TARGET_REPO", "../distributed"),
+            target_python=e("TARGET_PYTHON", "python"),
+            pytest_extra_args=shlex.split(e("PYTEST_EXTRA_ARGS", "--runslow")),
+        )

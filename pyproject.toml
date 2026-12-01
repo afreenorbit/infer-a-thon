@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "heisenhound"
+version = "0.1.0"
+description = "An agent that hunts Heisenbugs: diagnoses flaky tests with SIE, forces them to fail deterministically, fixes them, and proves the fix with numbers."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "sie-sdk>=0.11",
+    "numpy>=1.24",
+    "httpx>=0.25",
+    "pyyaml>=6",
+    "typer>=0.9",
+    "rich>=13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-repeat>=0.9"]
+
+[project.scripts]
+heisenhound = "heisenhound.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["heisenhound*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["tests/toy_repo", "tests/fixtures"]
+markers = [
+    "live: talks to real SIE / LLM endpoints (run with -m live)",
+    "slow: runs real pytest subprocesses repeatedly",
+]
+addopts = "-m 'not live'"

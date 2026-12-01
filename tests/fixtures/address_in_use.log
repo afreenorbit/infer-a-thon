@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+collected 31 items
+
+distributed/tests/test_scheduler.py ..F.....F......................       [100%]
+
+=================================== FAILURES ===================================
+______________________ test_dashboard_host[3-30] _______________________________
+distributed/tests/test_scheduler.py:2411: in test_dashboard_host
+    async with Scheduler(dashboard_address=":8787", host="127.0.0.1") as s:
+distributed/core.py:540: in start
+    await self.start_unsafe()
+distributed/scheduler.py:4120: in start_unsafe
+    await self.listen(addr, **self.security.get_listen_args("scheduler"))
+E   OSError: [Errno 98] Address already in use
+______________________ test_dashboard_host[9-30] _______________________________
+distributed/tests/test_scheduler.py:2411: in test_dashboard_host
+    async with Scheduler(dashboard_address=":8787", host="127.0.0.1") as s:
+distributed/core.py:540: in start
+    await self.start_unsafe()
+distributed/scheduler.py:4120: in start_unsafe
+    await self.listen(addr, **self.security.get_listen_args("scheduler"))
+E   OSError: [Errno 98] Address already in use
+_______________ ERROR at setup of test_retire_workers_n[1-30] __________________
+distributed/utils_test.py:1501: in cleanup
+    with check_thread_leak():
+distributed/utils_test.py:1702: in check_thread_leak
+    assert False, (bad_thread, call_stacks)
+E   AssertionError: (<Thread(TCP-Executor-1234, started daemon 1407)>, [...])
+E   assert False
+=========================== short test summary info ============================
+FAILED distributed/tests/test_scheduler.py::test_dashboard_host[3-30] - OSError: [Errno 98] Address already in use
+FAILED distributed/tests/test_scheduler.py::test_dashboard_host[9-30] - OSError: [Errno 98] Address already in use
+ERROR distributed/tests/test_scheduler.py::test_retire_workers_n[1-30] - AssertionError: (<Thread(TCP-Executor-1234, started daemon 1407)>, [...])
+=================== 2 failed, 28 passed, 1 error in 40.17s =====================

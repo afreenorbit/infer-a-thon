@@ -1,0 +1,27 @@
+2026-11-20T10:00:00.1234567Z ##[group]Run pytest distributed -m "not avoid_ci" --runslow
+2026-11-20T10:00:00.1234568Z ============================= test session starts ==============================
+2026-11-20T10:00:01.0000000Z platform linux -- Python 3.12.7, pytest-8.3.3, pluggy-1.5.0
+2026-11-20T10:04:11.5000000Z [31m[1m=================================== FAILURES ===================================[0m
+2026-11-20T10:04:11.5000001Z [31m[1m______________________________ test_steal_twice ______________________________[0m
+2026-11-20T10:04:11.5000002Z 
+2026-11-20T10:04:11.5000003Z c = <Client: No scheduler connected>
+2026-11-20T10:04:11.5000004Z s = <Scheduler 'tcp://127.0.0.1:41231', workers: 0, cores: 0, tasks: 0>
+2026-11-20T10:04:11.5000005Z a = <Worker 'tcp://127.0.0.1:38123', name: 0, status: closed, stored: 0, running: 0/1, ready: 0, comm: 0, waiting: 0>
+2026-11-20T10:04:11.5000006Z 
+2026-11-20T10:04:11.5000007Z     @gen_cluster(client=True, nthreads=[("127.0.0.1", 1)] * 2, timeout=30)
+2026-11-20T10:04:11.5000008Z     async def test_steal_twice(c, s, a, b):
+2026-11-20T10:04:11.5000009Z         x = c.submit(inc, 1, workers=a.address)
+2026-11-20T10:04:11.5000010Z         await wait(x)
+2026-11-20T10:04:11.5000011Z >       while len(s.tasks) - 1 > sum(len(ws.processing) for ws in s.workers.values()):
+2026-11-20T10:04:11.5000012Z [1m[31mE       asyncio.exceptions.TimeoutError: Test timeout after 30s.[0m
+2026-11-20T10:04:11.5000013Z [1m[31mE       ========== Test stack trace starts here ==========[0m
+2026-11-20T10:04:11.5000014Z [1m[31mE       Stack for <Task pending name='Task-8301' coro=<test_steal_twice() running at /home/runner/work/distributed/distributed/distributed/tests/test_steal.py:745>> (most recent call last):[0m
+2026-11-20T10:04:11.5000015Z [1m[31mE         File "/home/runner/work/distributed/distributed/distributed/tests/test_steal.py", line 745, in test_steal_twice[0m
+2026-11-20T10:04:11.5000016Z [1m[31mE           await asyncio.sleep(0.01)[0m
+2026-11-20T10:04:11.5000017Z 
+2026-11-20T10:04:11.5000018Z distributed/utils_test.py:1102: TimeoutError
+2026-11-20T10:04:11.6000000Z ----------------------------- Captured stderr call -----------------------------
+2026-11-20T10:04:11.6000001Z 2026-11-20 10:03:41,112 - distributed.scheduler - INFO - State start
+2026-11-20T10:04:11.6000002Z =========================== short test summary info ============================
+2026-11-20T10:04:11.6000003Z FAILED distributed/tests/test_steal.py::test_steal_twice - TimeoutError: Test timeout after 30s.
+2026-11-20T10:04:11.6000004Z [31m===== [31m[1m1 failed[0m, [32m412 passed[0m, [33m9 skipped[0m[31m in 251.08s (0:04:11)[0m[31m =====[0m

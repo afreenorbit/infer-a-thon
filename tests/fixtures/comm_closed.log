@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+collected 2 items
+
+distributed/tests/test_client.py F.                                      [100%]
+
+=================================== FAILURES ===================================
+______________________ test_mixing_clients_same_scheduler ______________________
+distributed/utils_test.py:1090: in test_func
+    return _run_and_close_tornado(async_fn_outer)
+distributed/utils_test.py:380: in _run_and_close_tornado
+    return asyncio_run(inner_fn(), loop_factory=get_loop_factory())
+distributed/tests/test_client.py:5528: in test_mixing_clients_same_scheduler
+    await c2.submit(inc, future)
+distributed/client.py:409: in _result
+    raise exc.with_traceback(tb)
+distributed/comm/tcp.py:237: in read
+    convert_stream_closed_error(self, e)
+distributed/comm/tcp.py:142: in convert_stream_closed_error
+    raise CommClosedError(f"in {obj}: {exc}") from exc
+E   distributed.comm.core.CommClosedError: in <TCP (closed) ConnectionPool.gather local=tcp://127.0.0.1:52144 remote=tcp://127.0.0.1:40103>: Stream is closed
+=========================== short test summary info ============================
+FAILED distributed/tests/test_client.py::test_mixing_clients_same_scheduler - distributed.comm.core.CommClosedError: in <TCP (closed) ConnectionPool.gather local=tcp://127.0.0.1:52144 remote=tcp://127.0.0.1:40103>: Stream is closed
+========================= 1 failed, 1 passed in 6.21s ==========================

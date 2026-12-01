@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.heisenhound/cache/
+.heisenhound/index/
+.heisenhound/report*.json
+.heisenhound/report*.md
+build/
+dist/
