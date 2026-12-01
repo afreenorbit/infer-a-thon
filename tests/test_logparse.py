@@ -115,9 +115,9 @@ def test_normalize_nodeid():
 
 def test_summarize_counts():
     assert summarize_counts("3 failed, 27 passed in 12.3s") == {
-        "failed": 3, "passed": 27, "error": 0, "skipped": 0}
+        "failed": 3, "passed": 27, "error": 0, "skipped": 0, "rerun": 0}
     assert summarize_counts(read("gha_timeout.log")) == {
-        "failed": 1, "passed": 412, "error": 0, "skipped": 9}
+        "failed": 1, "passed": 412, "error": 0, "skipped": 9, "rerun": 0}
     assert summarize_counts(read("address_in_use.log"))["error"] == 1
 
 

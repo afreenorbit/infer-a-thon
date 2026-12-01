@@ -1,136 +1,179 @@
-# AGENTS.md — context for AI coding agents (and humans) working on Heisenhound
+# AGENTS.md — handoff for humans and AI agents working on Heisenhound
 
-Read this first. It is the single source of truth for *what exists, how it fits together,
-and what to do next*. Keep it updated when you finish a phase.
+Read this first. It is the single source of truth for **what exists, how it fits together, what
+went wrong and how it was fixed, and what to do next**. Update it when you finish something.
 
-## What this project is
+- Judges' view of the evidence: [SUBMISSION.md](SUBMISSION.md)
+- Public story: [README.md](README.md) · demo script: [DEMO.md](DEMO.md) · original plan: [BUILD_PLAN.md](BUILD_PLAN.md)
 
-**Heisenhound** is an agent for the Infer-a-Thon (Superlinked × GeekRoom), Track 2: Agentic
-Engineering. It takes a failed CI log of a **flaky test**, and:
+---
 
-1. **Triage** — parses the log, uses **SIE** (Superlinked Inference Engine) to extract facts,
-   classify the flaky cause, and retrieve similar *past flaky fixes* from the repo's own git history.
-2. **Confirm** — runs the test N times; if it fails N/N it is a real bug, not a flake → stop.
-3. **Reproduce** — an LLM writes a patch that forces the failure; accepted only if the test then
-   fails ≥90% of runs **and** the local failure signature matches the CI one (SIE embeddings).
-4. **Fix** — LLM writes a fix; accepted only if 0 failures **with the reproducer still applied**
-   and 0 failures without it.
-5. **Approve** — a human sees the evidence + diff; only then is it committed to a
-   `heisenhound/<test>` branch. Never to `main`, never pushed, never a PR automatically.
+## 1. What this project is
 
-Target repo for demos/benchmarks: **dask/distributed** (~139k LOC, 148 "flaky" commits).
-The full original plan is in [`BUILD_PLAN.md`](BUILD_PLAN.md).
+**Heisenhound** — Infer-a-Thon (Superlinked × GeekRoom), Track 2: Agentic Engineering.
+Input: a failed CI log of a **flaky test** + the repo. Output: a diagnosis, a **reproducer** that makes the
+test fail every time *with the same failure as CI*, and a **fix** that passes *with the reproducer still
+applied* — committed to a `heisenhound/<test>` branch only after a human says yes.
 
-## Golden rules (do not break)
+Pipeline (`heisenhound/agent.py`, class `FlakeAgent`):
 
-- Everything that talks to SIE or an LLM sits behind a Protocol with an offline fake
-  (`FakeSIE`, `ScriptedLLM`). **Default `pytest` must never touch the network.**
-  Live tests are `@pytest.mark.live` (run with `pytest -m live`).
-- Safety is enforced **in code** (`heisenhound/policy.py`), not in prompts: no skip/xfail/flaky
-  markers, no deleting tests or asserts, no pushes to main, no `gh pr create`, etc.
-- Never run anything on `main` of the target repo: only `heisenhound/*` or `case/*` branches.
-- Small functions, dataclasses, type hints. Dependencies: `sie-sdk numpy httpx pyyaml typer rich`
-  (+ `pytest pytest-repeat` for dev). No vector DB — numpy arrays are enough.
+1. **TRIAGE** — `logparse` → SIE extract facts (GLiNER2) → SIE classify cause (GLiClass) → SIE retrieve the
+   3 most similar past flaky fixes (embed + rerank), **restricted to commits that are ancestors of HEAD**.
+2. **CONFIRM** — run the test N× (`runner.py`). Fails N/N → `not_flaky`, stop.
+3. **REPRODUCE** (≤ max_attempts) — LLM writes an *insert-only, tagged* patch → `policy.check_patch` →
+   apply → run N× → accept iff fail-rate ≥ 90% **and** `signature.best_match` says same failure as CI
+   (same exception, same failing source line, not raised by reproducer code, SIE similarity ≥ 0.75).
+4. **FIX** (≤ max_attempts) — LLM writes a fix → policy (no weakening, no stubbing, no disabling the
+   reproducer) → run N× **with** reproducer (0 fails) → 3-way-remove reproducer → run N× **without** (0 fails).
+5. **APPROVE** — `approver(evidence)` (CLI: y/N prompt, default No) → commit on a fresh branch.
+6. **Report** — `.heisenhound/report.json` + `report.md` + append-only `.heisenhound/actions.jsonl`.
 
-## Layout
+Statuses: `not_flaky | no_repro | no_fix | rejected | approved | error`.
+
+## 2. Golden rules (do not break)
+
+- **Every decision is made by running the test.** Never accept an LLM's claim.
+- SIE and the LLM sit behind Protocols with offline fakes (`FakeSIE`, `ScriptedLLM`). **Default `pytest`
+  never touches the network** (`-m "not live"` is in addopts; if you pass your own `-m`, keep `not live`).
+- Safety is **in code** (`policy.py`, `agent._apply_llm_patch`, `signature.py`), never only in a prompt.
+  When a model finds a new way to cheat: write the rule, write a test that reproduces the cheat, add a row
+  to README's cheat table.
+- Never run against `main` of the target repo. Use a **git worktree** per case; commits only on
+  `heisenhound/*`. Never push, never open PRs automatically.
+- Report honestly. If a result has a caveat, write it in README/SUBMISSION. Judges reward this.
+
+## 3. Layout
 
 ```
 heisenhound/
-  config.py     Settings (env/.env), SIE model ids, FACT_LABELS, CAUSE_LABELS
-  logparse.py   raw pytest/GHA log -> list[Failure]  (regex only)
-  sie_layer.py  SIEService protocol, RealSIE (sie-sdk), FakeSIE (offline), make_sie()
-  history.py    mine past flaky fixes from git, FixIndex (embed + rerank)
-  runner.py     run `pytest --count N`, parse -> RunStats
-  signature.py  does the local failure match the CI failure?
-  policy.py     command allowlist, anti-cheat patch checks, ActionLog (jsonl)
-  patcher.py    git apply / revert / work branch
-  llm.py        OpenAI-compatible client, ScriptedLLM, prompts, extract_diff
-  agent.py      the state machine (TRIAGE→CONFIRM→REPRODUCE→FIX→APPROVE)
-  bench.py      benchmark harness (with vs without SIE)
-  report.py     report.json -> report.md
-  cli.py        typer CLI (`heisenhound ...`)
-scripts/        sie_smoke.py, mine_cases.py, scout_repro.py, setup_distributed.*
-bench/          cases.yaml, logs/, results/   (commit results!)
-tests/          unit tests; fixtures/ (CI logs); toy_repo/ (seeded flaky test)
+  config.py      Settings (env/.env), SIE model ids, FACT_LABELS, CAUSE_LABELS, Claude/Groq selection
+  logparse.py    log -> list[Failure] (regex); Failure.failing_line, signature_text, key_lines
+  sie_layer.py   SIEService protocol, RealSIE (sie-sdk + sqlite cache), FakeSIE, make_sie
+  history.py     mine_fixes (git), FixIndex (embed + rerank, IndexMismatchError on wrong model)
+  runner.py      pytest --count N with process-tree kill on timeout; reruns counted as failures
+  signature.py   CI-vs-local failure match (exception, failing line, repro-raised, SIE similarity)
+  policy.py      command allowlist, check_patch (anti-cheat), check_rebinding, check_neutralizes_repro, ActionLog
+  patcher.py     apply (git apply → fuzzy_apply), snapshots, 3-way remove_layer, work branches, commit
+  codectx.py     LLM context: test source, frame code, imported project source, referenced_source
+  llm.py         AnthropicLLM (official SDK, cost cap), OpenAICompatLLM (Groq etc.), ScriptedLLM, prompts
+  agent.py       FlakeAgent state machine, Report, Evidence, rejection_feedback, llm_classify
+  bench.py       triage / retrieval / e2e benchmarks, kNN classifier, SUMMARY.md writer
+  report.py      report.json -> report.md (also the draft-PR body)
+  cli.py         `heisenhound …` (typer)
+scripts/
+  sie_smoke.py            check SIE connectivity + all 4 calls
+  mine_cases.py           draft benchmark cases from the target repo's flaky-fix commits
+  fetch_failures.py       pull real tracebacks from GitHub PRs/issues (prose dropped) → bench/logs/
+  build_cases.py          hand labels (cause, from the fix diff) → bench/cases.yaml
+  scout_repro.py          run pre-fix tests N× in worktrees → bench/results/scout.json
+  scout_open_issues.py    open "flaky test" issues on current main → bench/real/issue_N/ci.log + scout
+  make_readme_images.py   every image in docs/img/ from committed evidence
+bench/
+  cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
+  replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/)
+tests/           106 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+docs/img/        README images (generated — don't hand-edit)
 ```
 
-## Dev setup
+## 4. Setup (exactly how the dev machine was set up)
 
 ```bash
-python -m venv .venv && .venv/Scripts/activate      # (Linux/mac: source .venv/bin/activate)
-pip install -e ".[dev]"
-pytest -q                                            # offline, must be green
-cp .env.example .env                                 # then fill keys
-python scripts/sie_smoke.py                          # checks the SIE connection
+# Heisenhound
+python -m venv ~/heisenhound-work/hh-venv          # Windows: keep venvs OUTSIDE OneDrive
+~/heisenhound-work/hh-venv/Scripts/python -m pip install -e ".[dev]" matplotlib
+cp .env.example .env                                 # then fill in (see below)
+
+# Self-hosted SIE (or SIE_API_KEY for Serverless)
+docker run -d --name sie -p 8090:8080 ghcr.io/superlinked/sie-server:latest-cpu-default
+python scripts/sie_smoke.py
+
+# Target repo
+git clone https://github.com/dask/distributed ~/heisenhound-work/distributed
+cd ~/heisenhound-work/distributed && git config core.autocrlf false   # Windows: LF or patches fail
+python -m venv .venv && .venv/Scripts/python -m pip install -e . pytest pytest-repeat pytest-timeout pytest-rerunfailures pytest-cov numpy
+python -m heisenhound.cli index                      # past-fix index, ~1 min
 ```
 
-Windows notes (the original dev machine): keep virtualenvs **outside OneDrive** (OneDrive sync
-breaks venvs). Self-hosted SIE was run with
-`docker run -d --name sie -p 8090:8080 -v sie-hf:/root/.cache/huggingface ghcr.io/superlinked/sie-server:latest-cpu-default`
-and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
+`.env` keys used (never commit `.env`; it is git-ignored):
 
-## Status (update as you go)
+| key | meaning |
+|---|---|
+| `CLAUDE_API_KEY` | preferred LLM (Claude Opus 5.5 via `anthropic` SDK). `CLAUDE_MODEL`, `CLAUDE_EFFORT` (default medium) |
+| `HH_MAX_USD` | hard spend cap per process (default 10). Typical real run: $0.10–0.35 |
+| `GROQ_API_KEY` | fallback LLM (gpt-oss-120b). Weak on real distributed cases (invents APIs) |
+| `LLM_PROVIDER=openai` | force the OpenAI-compatible client even if `CLAUDE_API_KEY` is set |
+| `SIE_BASE_URL` / `SIE_API_KEY` | self-hosted (http://localhost:8090) or Serverless |
+| `SIE_EMBED_MODEL`, `SIE_RERANK_MODEL` | on CPU SIE use `Snowflake/snowflake-arctic-embed-s` + `BAAI/bge-reranker-base` |
+| `TARGET_REPO`, `TARGET_PYTHON`, `PYTEST_EXTRA_ARGS` | the repo, its venv's python, `--runslow` for distributed |
 
-| Phase | What | Status |
+Run a real case (always in a worktree):
+
+```bash
+git -C ~/heisenhound-work/distributed worktree add --detach ../wt/<case> <sha-or-HEAD>
+python -m heisenhound.cli run bench/real/issue_6973/ci.log \
+    --test distributed/tests/test_client.py::test_upload_directory \
+    --repo ~/heisenhound-work/wt/<case> --runs 20 --max-attempts 4      # add --yes only for benchmarks
+```
+
+## 5. Status and results (all evidence committed)
+
+| | result | evidence |
 |---|---|---|
-| 0 | Setup, config, SIE smoke script | done — real self-hosted SIE verified (all 4 models) |
-| 1 | `logparse.py` + tests | done — also handles bare traceback fragments from issues |
-| 2 | `sie_layer.py` | done — RealSIE has an sqlite disk cache (`.heisenhound/cache/`) |
-| 3 | `history.py` | done — 93 real flaky fixes mined from distributed (flake8 noise removed) |
-| 4 | `runner.py` + toy repo | done |
-| 5 | `signature.py` | done |
-| 6 | `policy.py`, `patcher.py` | done — + 3-way reproducer removal, fuzzy patch apply |
-| 7 | `llm.py` | done |
-| 8 | `agent.py` | done — 8 e2e scenarios on the toy repo |
-| 9 | `cli.py` | done — + `--replay` (diff files instead of an LLM), `check-patch`, `check-cmd` |
-| 10 | benchmark | done for 10b (triage) + 10c (retrieval) on 21 real logs; 10d e2e pending |
-| 11 | demo + submission | 3 cases verified end to end (toy + 2 real distributed); see DEMO.md |
+| Real case 1 | `test_mixing_clients_same_scheduler` (pre #9229): 3/30 → repro 30/30 (1.00) → fix 0/30 + 0/30, $0.17. Same root cause as upstream; keeps the assert upstream deleted | `bench/results/runs/mixing_claude.*` |
+| Real case 2 | `test_failed_worker` (pre #9227): 4/30 → 30/30 (0.87) → 0/30 + 0/30, $0.15. **Essentially upstream's fix** | `runs/failedworker_claude.*` |
+| Real case 3 | `test_upload_directory`, **open issue #6973** on current main: 0/20 → 20/20 (1.00, same line) → 0/20 + 0/20, $0.33. Plausible, no upstream fix to compare | `runs/issue6973_claude.*` |
+| "Not sure" | open issue #9053 with Claude: 4 reproducers rejected (wrong failing line) → `no_repro`; Groq on case 1 → `no_repro` | `runs/issue9053_claude_strict.*`, `runs/mixing_clients_groq.*` |
+| Human gate | `n` → reverted, repo untouched; `y` → commit on `heisenhound/*` only | `bench/results/approval/` |
+| Blocked actions | push/force push/reset --hard/clean/rm/gh pr/curl\|sh/chaining/commit on main | `bench/results/safety/blocked_actions.md` |
+| Benchmark | 26 real logs: retrieval Hit@3 31% → 42% with SIE rerank (0 leaks); top-1 cause 27–35% for every method vs 31% majority; SIE kNN top-3 65% (best) | `bench/results/SUMMARY.md` |
+| With vs without SIE | cases 1–2: 2/2 both ways, $0.32 vs $0.39 — no measurable difference with a strong model | README |
+| Spend so far | ≈ $2–2.50 of Claude credit: $1.78 in the saved run reports + benchmark LLM-baseline calls | `llm_cost_usd` in `bench/results/runs/*.json` |
 
-### Lessons learned (read before touching the pipeline)
+## 6. Problems we hit, and how each was fixed (read before changing the pipeline)
 
-- **Reverse-applying the reproducer after the fix fails** whenever the fix's hunks are near the repro's
-  context. We snapshot file contents instead and remove the repro with a 3-way `git merge-file`
-  (`patcher.remove_layer`). Fixes must keep ≥1 unchanged line between their hunks and repro lines.
-- **LLM hunk headers are unreliable** → `patcher.apply` falls back to `fuzzy_apply` (content-addressed).
-- **Windows**: the distributed clone must be LF (`git config core.autocrlf false`, re-checkout), the CLI
-  forces UTF-8 stdout, and pre-2026 distributed commits need `pytest-cov` installed (their `addopts`).
-- **Old cases need old dask**: pre-2025 distributed code doesn't import with dask 2026. E2E cases come
-  from 2025–2026 (or build a version-matched venv per era).
-- Upstream human fixes sometimes **delete asserts or rewrite tests** (e.g. #9229 removed
-  `assert not s.tasks`, #9277 rewrote the test) — Heisenhound's policy refuses those, by design.
-- **bge-m3 is unusable on the CPU SIE image** (no embeddings in an hour). Use the env overrides
-  `SIE_EMBED_MODEL=Snowflake/snowflake-arctic-embed-s` and `SIE_RERANK_MODEL=BAAI/bge-reranker-base`
-  (index of 93 fixes builds in ~1 min). Serverless can keep the default bge-m3.
-- **Retrieval must be restricted to the checkout's history** (`ancestors(repo, "HEAD")`), otherwise a
-  pre-fix checkout retrieves its own future fix. Done in the agent and `triage`.
-- **LLM**: `CLAUDE_API_KEY` (preferred; Opus 5.5 via the `anthropic` SDK, effort `CLAUDE_EFFORT`, cost cap `HH_MAX_USD`) or `GROQ_API_KEY` (defaults to `openai/gpt-oss-120b` on Groq's OpenAI endpoint;
-  429s honour `retry-after`). Any OpenAI-compatible endpoint works via `LLM_BASE_URL/LLM_API_KEY/LLM_MODEL`.
-- **Reward hacks seen with a real LLM, all now blocked in `policy.py` + `agent._apply_llm_patch`:**
-  reproducers that edit existing lines (repro must be insert-only), reproducers that destroy state
-  (`close/cancel/kill/del/raise`), stubbing the code under test (`run_job = fake` →
-  `check_rebinding`), fixes that delete the code the reproducer drives (`check_neutralizes_repro`).
-- **LLM grounding**: never show line-number gutters (models copy them); include the source of project
-  names the test imports (`codectx.imported_project_source`); on a failed hunk, feed back the real source
-  of the referenced functions/classes (`codectx.referenced_source`) and the rejected diff.
-- Distributed flakes are load-dependent: `test_mixing_clients_same_scheduler` was 0/30 one hour and
-  5–9/30 the next on the same laptop.
+| problem | symptom | fix (where) |
+|---|---|---|
+| Reverse-applying the reproducer after the fix | `git apply -R` fails when hunks are near each other | file snapshots + 3-way `git merge-file` (`patcher.remove_layer`) |
+| LLM hunk headers wrong | `patch does not apply` | `patcher.fuzzy_apply` (content-addressed) |
+| LLM copies line-number gutters (`6031 \| code`) | garbage patches | no gutters in prompts (`codectx.numbered`); `GUTTER_RE` strips them |
+| LLM edits code it never saw | hallucinated hunks | `codectx.imported_project_source` in context; on failure, `referenced_source` + the rejected diff fed back (`rejection_feedback`); temperature rises on retries (OpenAI-compat only) |
+| Reward hacks (each seen in a real run) | test green, bug stays | no removed asserts / skip / xfail / flaky / reruns; reproducers insert-only, tagged, non-destructive; `check_rebinding` (stubbing code under test); `check_neutralizes_repro` (deleting what the repro drives); failures raised by repro code never count |
+| Same message, different bug (#9053) | `assert 2 == 1` on a different line accepted | `Failure.failing_line`; `signature.compare` requires the same failing line |
+| Retrieval leakage | pre-fix checkout retrieved its own future fix | `ancestors(repo, "HEAD")` filter in agent and `triage` |
+| bge-m3 on CPU SIE | no embeddings after an hour | env model overrides (arctic-embed-s + bge-reranker-base); batch 8; 1800 s timeout |
+| Index built with another model | numpy shape crash | `IndexMismatchError`; CLI skips the index with a warning |
+| Hung test run (dask leaves child processes) | 100-minute stall | `runner._run_with_tree_kill` (taskkill /T or killpg) |
+| `@pytest.mark.flaky(reruns=…)` in target tests | failures hidden | reruns parsed from the summary and counted as failures (`RunStats.reruns`) |
+| Missing optional deps (numpy) | tests "pass" by skipping | agent treats ran == 0 as error; install numpy in the target venv |
+| Work branch already existed | commit step crashed | `ensure_work_branch` creates `name-2`, `name-3`, … |
+| Short nodeid from a CI section header | ran the wrong test | explicit `--test` nodeid always wins (`_pick_failure`) |
+| Benchmark mislabelled the LLM | "gpt-oss" row was Claude | label uses the actual client's model |
+| Windows specifics | CRLF patches, cp1252 console, blocked binaries | `core.autocrlf false`; CLI forces UTF-8; **Application Control blocks pandas DLLs and sometimes `heisenhound.exe`** → use `python -m heisenhound.cli` |
+| `ANTHROPIC_BASE_URL` set by a dev tool | Claude traffic rerouted | `AnthropicLLM` pins `https://api.anthropic.com` |
+| Old commits | pre-2025 distributed doesn't import with dask 2026; needs pytest-cov | e2e cases are 2025–2026 or open issues on current main |
 
-### Not done yet / next steps
+## 7. What to do next (in priority order)
 
-1. **Done with Claude Opus 5.5** (`CLAUDE_API_KEY` in `.env`, official `anthropic` SDK, `HH_MAX_USD` cap):
-   verified fixes on `test_mixing_clients_same_scheduler` and `test_failed_worker` (~$0.16 each, see README).
-   Groq gpt-oss-120b could not do the real cases (invents APIs). Next: more 2025-2026 cases
-   (`scripts/scout_repro.py`), and repeat each with/without SIE 3x to get a less noisy comparison.
-2. Cause classification is weak (SIE 29% top-1 vs 33% majority). Ideas: classify the *fix-relevant*
-   lines (test source + E-lines) not just the traceback, or use SIE embeddings + kNN over labelled cases.
-3. `bench --mode e2e` (with vs without SIE) on cases with `reproducible_here: true`.
-4. `scripts/fetch_failures.py` again (GitHub rate limit) → more labelled logs; set `GITHUB_TOKEN`.
-5. Optional: torture-test workflow on a fork (`.github/workflows/torture-test.yaml`, runs=100).
-6. Record the 3–4 min demo — see [DEMO.md](DEMO.md).
+1. **Record the demo video** (3–4 min) — follow [DEMO.md](DEMO.md); use the three real cases, the y/N
+   prompt, `heisenhound check-cmd "git push origin main"`, and the #9053 `no_repro` run.
+2. **Stronger with-vs-without-SIE number.** Run cases 1–3 three times each in both modes (~$4):
+   `--no-sie --no-commit` vs default; put mean ± range in README. Today it's n=2, one run each.
+3. **More real cases.** `bench/results/scout_open_issues.json` lists 14 open-issue tests already set up with
+   CI logs in `bench/real/`. Timeout-type issues (#6999, #6953, #8795) are next; their failing line is
+   the `asyncio.TimeoutError` helper, so consider matching on the *test stack* lines in the E-block.
+4. **Run SIE Serverless** (`SIE_API_KEY`) to use the plan's bge-m3 / bge-reranker-v2-m3 and re-run the
+   retrieval benchmark (it was run with small CPU models).
+5. **Cause classification** is still weak at top-1. Ideas: kNN over SIE embeddings of the *test source +
+   E-lines* rather than the traceback; label more cases (only 26 of 59 have logs; `GITHUB_TOKEN` lifts the
+   GitHub rate limit for `scripts/fetch_failures.py`).
+6. **Product direction** (after the hackathon): GitHub App/Action that triggers on failed runs; run tests
+   in containers (the agent executes LLM-written code); post evidence as a draft-PR comment.
 
-## Conventions
+## 8. Conventions
 
-- Commit after each phase with tests green; message `phase N: <what>`.
-- Reproducer lines are tagged `# heisenhound-repro`; fixes must not touch them.
-- Runtime state goes in `.heisenhound/` in the *current working dir* (`actions.jsonl`,
-  `index/`, `cache/`, `report.json`).
+- Commit with tests green (`python -m pytest -q`), push often; message says what and why.
+- Reproducer lines carry `# heisenhound-repro` (enforced); fixes may not touch them.
+- Runtime state in `.heisenhound/` of the CWD; reports for the record are copied to
+  `bench/results/runs/` and raw CLI output to `bench/results/runs/cli/`. Regenerate images with
+  `python scripts/make_readme_images.py --upstream-repo <target repo>`.
+- Every new safety rule ships with a test that reproduces the cheat it blocks.

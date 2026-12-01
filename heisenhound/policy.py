@@ -132,6 +132,10 @@ def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHA
     if additive_only and real_removed:
         reasons.append(f"a reproducer may only insert lines; it changes/removes {len(real_removed)} existing line(s)")
     if additive_only:
+        untagged = [l.strip() for l in added if l.strip() and not l.strip().startswith("#") and REPRO_TAG not in l]
+        if untagged:
+            reasons.append(f"every line a reproducer adds must carry `{REPRO_TAG}` ({len(untagged)} untagged, "
+                           f"e.g. {untagged[0][:60]!r})")
         destructive = [l.strip() for l in added if DESTRUCTIVE_RE.search(l.split("#")[0])]
         if destructive:
             reasons.append("a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): "

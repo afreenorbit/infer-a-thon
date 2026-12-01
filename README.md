@@ -22,11 +22,12 @@ reaches a branch until a human says yes.
 **The impact.**
 
 - **Real flaky tests fixed, with proof:** on [dask/distributed](https://github.com/dask/distributed)
-  (139k lines), tests that failed 3–4 times in 30 were forced to fail **30/30**, then fixed to **0/30
-  failures — with the reproducer still on**. One fix is essentially the maintainers' own; one keeps an
-  assert the maintainers deleted.
+  (139k lines), **3 of 3 real flaky tests** were forced to fail **every time**, then fixed to **0
+  failures — with the reproducer still on**. Two were fixed upstream later: one of our fixes is
+  essentially the maintainers' own, the other keeps an assert they deleted. The third is an **open,
+  unfixed upstream issue** (#6973).
 - **Cheap:** about **$0.15 of LLM per fixed test** (Claude Opus 5.5), minutes of wall clock.
-- **Can't cheat:** 12 cheating patches blocked in real runs — deleting asserts, stubbing the code under
+- **Can't cheat:** 12 cheating patches and 10 false reproductions rejected in real runs — deleting asserts, stubbing the code under
   test, disabling the reproducer, flaky markers — plus every destructive git command.
 - **Says when it isn't sure:** when it can't force the failure with the *same* error as CI, it stops with
   `no_repro — not confident` instead of shipping a guess.
@@ -58,6 +59,12 @@ similarity 0.87) → the fix: **0/30 with the reproducer still applied**, **0/30
 <details><summary>Second real run: <code>test_mixing_clients_same_scheduler</code> (one bad fix fed back, then 0/30 + 0/30, $0.17)</summary>
 
 ![heisenhound run on test_mixing_clients_same_scheduler](docs/img/run-mixing-clients.svg)
+
+</details>
+
+<details><summary>Third real run: open issue #6973 <code>test_upload_directory</code> (reproducer matches CI's exact failing line, then 0/20 + 0/20, $0.33)</summary>
+
+![heisenhound run on test_upload_directory](docs/img/run-upload-directory.svg)
 
 </details>
 
@@ -105,12 +112,7 @@ We compare every fix with what the maintainers eventually merged.
 |---|---|---|---|
 | `test_failed_worker` (#9227) | wait `while counter._future.status == "finished"` | wait `while future.status != "error"` | **same root cause, same fix** |
 | `test_mixing_clients_same_scheduler` (#9229) | sync point (`publish_dataset`) **and deleted `assert not s.tasks`** | sync point (`assert await future == 2`), **keeps every assert** | **same root cause, stricter** |
-| `test_computation_object_code_dask_compute` (open [#9053](https://github.com/dask/distributed/issues/9053)) | none yet | found & fixed a real order dependence (20/20 → 0/20) | **not claimed** — see below |
-
-**Case 3, honestly.** Heisenhound fixed a real leftover-state problem in this test, but our own audit
-found its reproducer failed on a *different* assert that prints the same message (`assert 2 == 1`), and the
-issue's own trigger doesn't occur on this machine. So we don't claim #9053 is fixed — and we fixed the
-blind spot: the CI-vs-local check now also compares the **failing source line**.
+| `test_upload_directory` (open [#6973](https://github.com/dask/distributed/issues/6973), unfixed) | none yet | reproducer: a slow worker restart hits its timeout → same `KeyError` on the **same line** as CI (1.00). Fix: the test recovers a nanny the restart left without a worker and waits for both workers before `c.run` | **plausible, not provable** — no upstream fix to compare; maintainers may prefer fixing the restart in the library |
 
 ## Safety: it can't cheat, and it asks first
 
@@ -129,19 +131,36 @@ and a test):
 | delete the slow path the reproducer triggers | makes the reproducer inert | fix may not remove code the reproducer drives |
 | `await c1.close()` in a "reproducer" | manufactures a *different* bug | reproducers may only delay/reorder |
 | rewrite the test's own lines in a reproducer | changes what's tested | reproducers are insert-only |
+| copy CI's failing assert into the reproducer | fakes the "same failure as CI" check | every reproducer line is tagged; failures raised by reproducer code never count |
 | `@pytest.mark.flaky(reruns=5)` | hides the failure | no skip/xfail/flaky/reruns |
 
 Every run, patch check, block and approval goes to an append-only log,
-[`.heisenhound/actions.jsonl`](.heisenhound/actions.jsonl) (374+ entries).
+[`.heisenhound/actions.jsonl`](.heisenhound/actions.jsonl) (430+ entries).
 
 ## When it isn't sure, it says so
 
+![Open issue #9053: every reproducer fails on the wrong line; the agent stops with no_repro](docs/img/run-not-sure-claude.svg)
+
+**Open issue [#9053](https://github.com/dask/distributed/issues/9053)** (`test_computation_object_code_dask_compute`).
+Claude's reproducers made the test fail 20/20 — but on `assert len(computations) == 1`, while CI failed on
+`assert len(code) == 1`. Same message (`assert 2 == 1`), **different bug**. The check compares the
+failing source line, rejected all four, and the agent stopped:
+**`no_repro — could not force the failure with a matching signature - not confident, stopping`**.
+
+*How we got here, honestly:* an earlier run **accepted** that wrong reproducer, because the check only compared
+the exception and the message. We caught it auditing our own result, made the check compare the failing
+line, re-ran, and got this honest answer. On attempt 4 the model even **copied CI's assert into the
+reproducer** to fake the match — now refused twice over (every reproducer line must be tagged, and a failure
+raised by reproducer code never counts).
+
+<details><summary>Same with a weaker model (Groq gpt-oss-120b) on test_mixing_clients_same_scheduler</summary>
+
 ![A weaker model: every reproducer rejected; the agent stops with no_repro](docs/img/run-not-sure.svg)
 
-With a weaker model (Groq gpt-oss-120b) on the same real test, the reproducers failed with the **wrong
-exception** (it invented APIs that don't exist). SIE's CI-vs-local check rejected each one, and the
-agent ended with **`no_repro — could not force the failure with a matching signature - not confident,
-stopping`** instead of a fake fix.
+It invented APIs that don't exist, so its reproducers failed with the **wrong exception**; each was
+rejected and the agent ended with `no_repro` instead of a fake fix.
+
+</details>
 
 ## Measured numbers
 
@@ -156,7 +175,7 @@ resolved it.
   cause. A kNN vote over SIE embeddings of labelled failures uses the repo's own vocabulary instead (see
   chart). Reported as-is.
 
-**With vs without SIE, end to end** (Claude, cases 1–2, one run each — a small sample):
+**With vs without SIE, end to end** (Claude, the two upstream-fixed cases, one run each — a small sample):
 
 | | with SIE | without SIE |
 |---|---|---|

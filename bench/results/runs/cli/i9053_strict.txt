@@ -1,0 +1,36 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.801}] similar=['Fix flaky 
+test_asyncprocess.py::test_simple (#8085)', 'Fix flaky 
+test_workspace_concurrency (#5690)', 'Fix flaky test_worker_metrics (#8069)']
+  running confirm: 5x 
+  confirm: 0/5 failed (16s)
+→ LLM TASK (10,227 chars of context)
+  repro #1: patch passed policy check
+  running repro: 20x 
+  repro: 20/20 failed (64s)
+  ✗ signature mismatch 0.00 — different failing line: CI `assert len(code) == 
+1` vs local `assert len(computations) == 1`
+→ LLM TASK (11,741 chars of context)
+  repro #2: patch passed policy check
+  running repro: 20x 
+  repro: 0/20 failed (66s)
+  ✗ signature mismatch 0.00 — no local failures to compare
+→ LLM TASK (12,580 chars of context)
+  repro #3: patch passed policy check
+  running repro: 20x 
+  repro: 20/20 failed (73s)
+  ✗ signature mismatch 0.00 — different failing line: CI `assert len(code) == 
+1` vs local `assert len(computations) == 1`
+→ LLM TASK (11,809 chars of context)
+  repro #4: patch passed policy check
+  running repro: 20x 
+  repro: 20/20 failed (56s)
+  ✗ signature mismatch 0.00 — different failing line: CI `assert len(code) == 
+1` vs local `assert len(code) == 1 # heisenhound-repro: CI's original check`
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 28,208 ($0.23) · SIE calls 0 · 355s                              │
+│ report: .heisenhound/report-issue9053-claude-v2.json /                      │
+│ .heisenhound\report-issue9053-claude-v2.md                                  │
+└─────────────────────────────────────────────────────────────────────────────┘

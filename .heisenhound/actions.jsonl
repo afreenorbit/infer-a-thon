@@ -390,3 +390,45 @@
 {"ts": "2026-12-01T22:48:49", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "seconds": 6435.6}
 {"ts": "2026-12-01T23:13:55", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [{"cause": "network", "score": 0.988}], "similar": ["Fix flaky `test_mixing_clients_same_scheduler` (#9229)", "Fix flaky `test_call_stack_future` (#9277)", "Fix flaky test_Future_release_sync (#8562)"]}
 {"ts": "2026-12-01T23:13:55", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-01T23:16:18", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 143.3, "summary": "0/20 failed (143s)"}
+{"ts": "2026-12-01T23:16:18", "kind": "llm_request", "task": "TASK", "chars": 11758}
+{"ts": "2026-12-01T23:17:13", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:17:13", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-01T23:18:54", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 101.1, "summary": "20/20 failed (101s)"}
+{"ts": "2026-12-01T23:18:57", "kind": "signature", "attempt": 1, "same": true, "score": 0.997, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_upload_directory :: KeyError :: KeyError: 'tcp://127.0.0.1:55507' :: test_client.py:test_upload_directory"}
+{"ts": "2026-12-01T23:18:57", "kind": "llm_request", "task": "TASK", "chars": 14678}
+{"ts": "2026-12-01T23:19:28", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:19:28", "kind": "llm_request", "task": "TASK", "chars": 24205}
+{"ts": "2026-12-01T23:20:01", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:20:01", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-01T23:23:07", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 185.9, "summary": "0/20 failed (186s)"}
+{"ts": "2026-12-01T23:23:07", "kind": "repro_removed"}
+{"ts": "2026-12-01T23:23:07", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-01T23:25:13", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 126.0, "summary": "0/20 failed (126s)"}
+{"ts": "2026-12-01T23:25:13", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "approved": true}
+{"ts": "2026-12-01T23:25:14", "kind": "commit", "branch": "heisenhound/test_upload_directory", "sha": "46c180aebc0e99bbd675f15abd8272c26e316f79"}
+{"ts": "2026-12-01T23:25:14", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 734.9}
+{"ts": "2026-12-01T23:25:21", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "cause": [{"cause": "test_order", "score": 0.801}], "similar": ["Fix flaky test_asyncprocess.py::test_simple (#8085)", "Fix flaky test_workspace_concurrency (#5690)", "Fix flaky test_worker_metrics (#8069)"]}
+{"ts": "2026-12-01T23:25:21", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 5}
+{"ts": "2026-12-01T23:25:37", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 5, "failed": 0, "errors": 0, "passed": 5, "seconds": 16.2, "summary": "0/5 failed (16s)"}
+{"ts": "2026-12-01T23:25:37", "kind": "llm_request", "task": "TASK", "chars": 10227}
+{"ts": "2026-12-01T23:25:47", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:25:48", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T23:26:52", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 63.9, "summary": "20/20 failed (64s)"}
+{"ts": "2026-12-01T23:26:52", "kind": "signature", "attempt": 1, "same": false, "score": 0.0, "reason": "different failing line: CI `assert len(code) == 1` vs local `assert len(computations) == 1`", "local_signature": "test_computation_object_code_dask_compute :: AssertionError :: assert 2 == 1 | +  where 2 = len([<Computation adbe8aef-c72e-4e88-acbc-4d7ad1ca825a: Tasks: forgotten: 1>, <Computation 98ccfb33-ba17-4b9b-86e5-c78241eae6d0: Tasks: forgotten: 22>]) :: gen.py:run <- client.py:_run_on_scheduler <- test_client.py:fetch_comp_code"}
+{"ts": "2026-12-01T23:26:52", "kind": "llm_request", "task": "TASK", "chars": 11741}
+{"ts": "2026-12-01T23:27:15", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:27:15", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T23:28:21", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 65.7, "summary": "0/20 failed (66s)"}
+{"ts": "2026-12-01T23:28:21", "kind": "signature", "attempt": 2, "same": false, "score": 0.0, "reason": "no local failures to compare", "local_signature": null}
+{"ts": "2026-12-01T23:28:21", "kind": "llm_request", "task": "TASK", "chars": 12580}
+{"ts": "2026-12-01T23:28:36", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:28:36", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T23:29:49", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 73.1, "summary": "20/20 failed (73s)"}
+{"ts": "2026-12-01T23:29:49", "kind": "signature", "attempt": 3, "same": false, "score": 0.0, "reason": "different failing line: CI `assert len(code) == 1` vs local `assert len(computations) == 1`", "local_signature": "test_computation_object_code_dask_compute :: AssertionError :: assert 2 == 1 | +  where 2 = len([<Computation 25a9dbe4-f813-430e-a588-9c0fb1285124: Tasks: forgotten: 1>, <Computation fde872ce-3c62-49e3-8b57-a074a83aa6ca: Tasks: forgotten: 22>]) :: gen.py:run <- client.py:_run_on_scheduler <- test_client.py:fetch_comp_code"}
+{"ts": "2026-12-01T23:29:49", "kind": "llm_request", "task": "TASK", "chars": 11809}
+{"ts": "2026-12-01T23:30:19", "kind": "patch_check", "stage": "repro", "attempt": 4, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T23:30:19", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T23:31:15", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 56.3, "summary": "20/20 failed (56s)"}
+{"ts": "2026-12-01T23:31:15", "kind": "signature", "attempt": 4, "same": false, "score": 0.0, "reason": "different failing line: CI `assert len(code) == 1` vs local `assert len(code) == 1 # heisenhound-repro: CI's original check`", "local_signature": "test_computation_object_code_dask_compute :: AssertionError :: AssertionError: assert 2 == 1 | +  where 2 = len((SourceCode(code='@hookimpl(trylast=True)\\ndef pytest_pyfunc_call(pyfuncitem: Function) -> object | None:\\n    testfun... lineno_relative=10, filename='C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\issue9053\\\\distributed\\\\tests\\\\test_client.py'))) :: test_client.py:test_computation_object_code_dask_compute"}
+{"ts": "2026-12-01T23:31:15", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "seconds": 355.2}

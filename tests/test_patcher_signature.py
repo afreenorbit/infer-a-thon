@@ -126,3 +126,11 @@ def test_same_message_from_a_different_assert_is_not_the_same_failure():
     assert not m.same and "different failing line" in m.reason
     same = parse_log("____ test_x ____\nt.py:7: in test_x\n    assert len(code) == 1\nE   assert 2 == 1\n")[0]
     assert compare(ci, same, FakeSIE()).same
+
+
+def test_failure_raised_by_reproducer_code_never_matches():
+    """Seen with Claude on dask/distributed#9053: the reproducer inserted a copy of CI's failing assert."""
+    ci = parse_log("____ test_x ____\n\n>       assert len(code) == 1\nE       assert 2 == 1\n\nt.py:9: AssertionError\n")[0]
+    local = parse_log("____ test_x ____\nt.py:5: in test_x\n    assert len(code) == 1  # heisenhound-repro\nE   assert 2 == 1\n")[0]
+    m = compare(ci, local, FakeSIE())
+    assert not m.same and "reproducer's own code" in m.reason

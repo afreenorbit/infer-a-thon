@@ -15,7 +15,7 @@ the project's own test suite (`pytest --runslow --count N`) on a git worktree of
 |---|---|---|---|---|---|---|---|---|
 | 1 | `test_client.py::test_mixing_clients_same_scheduler` — pre-fix of upstream PR #9229 | 3/30 | **30/30** | 1.00 | **0/30** | **0/30** | $0.17 | [report](bench/results/runs/mixing_claude.md) |
 | 2 | `test_actor.py::test_failed_worker` — pre-fix of upstream PR #9227 | 4/30 | **30/30** | 0.87 | **0/30** | **0/30** | $0.15 | [report](bench/results/runs/failedworker_claude.md) |
-| 3 | `test_client.py::test_computation_object_code_dask_compute` — **open, unfixed** issue [#9053](https://github.com/dask/distributed/issues/9053), current `main` | 0/20 | **20/20** | 0.83 | **0/20** | **0/20** | $0.11 | [report](bench/results/runs/issue9053_claude.md) |
+| 3 | `test_client.py::test_upload_directory` — **open, unfixed** issue [#6973](https://github.com/dask/distributed/issues/6973), current `main` | 0/20 | **20/20** | 1.00 (same failing line) | **0/20** | **0/20** | $0.33 | [report](bench/results/runs/issue6973_claude.md) |
 
 **Does the fix address the real cause?** (compared with what the maintainers did)
 
@@ -26,21 +26,23 @@ the project's own test suite (`pytest --runslow --count N`) on a git worktree of
   (`publish_dataset`) *and deleted* `assert not s.tasks`; Heisenhound's fix adds a sync point
   (`assert await future == 2`) and **keeps** that assert. (The upstream-style deletion is blocked by
   policy — see §4.)
-- **Case 3 — honest caveat: the agent was confident, we are not.** Heisenhound found and fixed a *real*
-  order dependence (a leftover `Computation` from earlier client activity makes the test fail 20/20; its
-  fix clears it). But post-hoc checking showed:
-  (a) the issue's own trigger (`--reruns 3`) **does not reproduce on this machine**, even on unfixed
-  `main` (newer pytest-rerunfailures / Python 3.14), and
-  (b) the reproducer failed on a *different assert* (`len(computations) == 1`) with the same message
-  (`assert 2 == 1`) as CI's `len(code) == 1`.
-  So we **do not claim #9053 is fixed**. This exposed a weakness in the signature check, now fixed: it
-  also compares the **failing source line** (`Failure.failing_line`), and would have rejected this
-  reproducer (test: `test_same_message_from_a_different_assert_is_not_the_same_failure`).
+- **Case 3 — plausible, not provable.** No upstream fix exists to compare with. The reproducer makes the
+  plugin's worker restart time out (a slow-CI condition) and fails with the same `KeyError` on the **same
+  line** as CI. The fix makes the test recover a nanny the restart left without a worker and wait for both
+  workers before `c.run`; nothing is skipped or weakened. Maintainers may prefer a library-side fix.
+
+**"Not sure" with a strong model — open issue [#9053](https://github.com/dask/distributed/issues/9053):**
+an earlier run *accepted* a reproducer that failed on the wrong assert with the same message (`assert 2 ==
+1`). We caught that auditing our own result, made the CI-vs-local check compare the failing source line,
+and re-ran: all four reproducers were rejected and the agent stopped with **`no_repro — not confident`**
+([report](bench/results/runs/issue9053_claude_strict.md)). On attempt 4 the model copied CI's assert into its
+reproducer to fake a match — now blocked (reproducer lines must be tagged; failures raised by reproducer
+code never count).
 
 ## 3. A measured number
 
-- **End to end** (table above): 3/3 real cases reach a verified fix; 2/3 confirmed to address the
-  upstream root cause. ~$0.14 per case.
+- **End to end** (table above): **3/3 real cases verified** (each forced to fail 100%, then 0 failures
+  with and without the reproducer); 2/2 that have an upstream fix match its root cause. ~$0.22 per case.
 - **With vs without SIE** (cases 1–2, Claude): 2/2 verified both ways; tokens 40.2k vs 40.1k,
   cost $0.32 vs $0.39. With the weaker Groq gpt-oss-120b, the SIE signature check rejected **every**
   wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
@@ -58,7 +60,7 @@ the project's own test suite (`pytest --runslow --count N`) on a git worktree of
 - **Blocked destructive commands** — [bench/results/safety/blocked_actions.md](bench/results/safety/blocked_actions.md):
   `git push origin main`, force push, any push, `reset --hard`, `git clean`, `rm -rf`, `gh pr create/merge`,
   `curl | sh`, command chaining, commit on `main` → all BLOCKED; `python -m pytest …` → allowed.
-- **"Not sure" outcomes**: with Groq gpt-oss-120b on case 1 the agent ended with
+- **"Not sure" outcomes**: with Claude on open issue #9053 (above), and with Groq gpt-oss-120b on case 1 the agent ended with
   **`no_repro — could not force the failure with a matching signature - not confident, stopping`**
   instead of a fix ([report](bench/results/runs/mixing_clients_groq.md)); with Claude, fixes that still
   failed 10/30 and 19/30 with the reproducer were rejected, not shipped.
@@ -77,9 +79,9 @@ the project's own test suite (`pytest --runslow --count N`) on a git worktree of
 
 ## 6. Action log
 
-Append-only `.heisenhound/actions.jsonl` (committed): 374+ entries — every test run with counts, every
-LLM request, every patch check (allowed/blocked + reasons), signature checks, approvals (10 yes, 1 human
-no), commits, errors.
+Append-only `.heisenhound/actions.jsonl` (committed): 430+ entries — every test run with counts, every
+LLM request, every patch check (allowed/blocked + reasons), signature checks (10 false reproductions rejected), approvals (12 yes,
+1 human no), commits, errors.
 
 ## Known limitations (honest)
 

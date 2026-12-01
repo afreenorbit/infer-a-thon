@@ -113,3 +113,10 @@ def test_fix_that_disables_the_reproducer_is_caught():
                  "-    return Job(0.2 if slow else 0.001)\n+    return Job(0.001)\n")
     assert check_neutralizes_repro(inert_fix, P.REPRO) == ["TOY_DELAY"]
     assert check_neutralizes_repro(P.FIX, P.REPRO) == []
+
+
+def test_reproducer_lines_must_be_tagged():
+    diff = "+++ b/t.py\n+    time.sleep(1)  # heisenhound-repro\n+    assert len(code) == 1\n"
+    v = check_patch(diff, additive_only=True)
+    assert not v.allowed and "must carry" in v.reason
+    assert check_patch("+++ b/t.py\n+    # just a comment\n+    time.sleep(1)  # heisenhound-repro\n", additive_only=True).allowed

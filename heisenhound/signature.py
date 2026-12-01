@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Sequence
 
+from .config import REPRO_TAG
 from .logparse import Failure
 from .sie_layer import SIEService
 
@@ -33,6 +34,9 @@ def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEF
         return Match(False, 0.0, f"different exception: CI {ci.exception} vs local {local.exception}", local)
     if ci.test_name and local.test_name and ci.test_name != local.test_name:
         return Match(False, 0.0, f"different test: CI {ci.test_name} vs local {local.test_name}", local)
+    # A failure raised by the reproducer's own code never reproduces CI (e.g. a copied assert).
+    if REPRO_TAG in local.failing_line or any(REPRO_TAG in e for e in local.error_lines[:2]):
+        return Match(False, 0.0, "the failure was raised by the reproducer's own code, not the test", local)
     # Same message text can come from a different assert (e.g. `assert 2 == 1` on two different
     # lines): if both sides know the failing source line, they must agree.
     if ci.failing_line and local.failing_line and ci.failing_line != local.failing_line:

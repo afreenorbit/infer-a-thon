@@ -69,7 +69,7 @@ def _bars(ax, labels, values, texts, colors, ylim=100, ylabel=""):
 def evidence_chart() -> None:
     cases = [("mixing_claude.json", "test_mixing_clients_same_scheduler\n(upstream #9229)"),
              ("failedworker_claude.json", "test_failed_worker\n(upstream #9227)"),
-             ("issue9053_claude.json", "test_computation_object_code_dask_compute\n(open issue #9053)")]
+             ("issue6973_claude.json", "test_upload_directory\n(open, unfixed issue #6973)")]
     steps = [("baseline", "as-is"), ("repro", "with\nreproducer"), ("fix_with_repro", "fix +\nreproducer"),
              ("fix_without_repro", "fix\nalone")]
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.9), sharey=True)
@@ -194,6 +194,8 @@ def main() -> None:
     terminal_svg(RUNS / "cli/fwclaude.txt", OUT / "run-failed-worker.svg", "heisenhound run — test_failed_worker")
     terminal_svg(RUNS / "cli/mixclaude.txt", OUT / "run-mixing-clients.svg", "heisenhound run — test_mixing_clients_same_scheduler")
     terminal_svg(RUNS / "cli/mixllm.txt", OUT / "run-not-sure.svg", "heisenhound run — weaker model: not confident, stopping")
+    terminal_svg(RUNS / "cli/i9053_strict.txt", OUT / "run-not-sure-claude.svg", "heisenhound run — open issue #9053: not confident, stopping")
+    terminal_svg(RUNS / "cli/i6973.txt", OUT / "run-upload-directory.svg", "heisenhound run — open issue #6973: test_upload_directory")
     terminal_svg(Path("bench/results/approval/human_answers_n.txt"), OUT / "approval-no.svg", "human answers n", width=110)
     terminal_svg(Path("bench/results/safety/blocked_actions.md"), OUT / "blocked.svg", "heisenhound check-cmd / check-patch", width=110)
     fix_vs_upstream(Path(args.upstream_repo) if args.upstream_repo else None)

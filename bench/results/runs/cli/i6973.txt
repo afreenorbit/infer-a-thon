@@ -1,0 +1,30 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'network', 'score': 0.988}] similar=['Fix flaky 
+`test_mixing_clients_same_scheduler` (#9229)', 'Fix flaky 
+`test_call_stack_future` (#9277)', 'Fix flaky test_Future_release_sync 
+(#8562)']
+  running confirm: 20x 
+  confirm: 0/20 failed (143s)
+→ LLM TASK (11,758 chars of context)
+  repro #1: patch passed policy check
+  running repro: 20x distributed/tests/test_client.py::test_upload_directory...
+  repro: 20/20 failed (101s)
+  ✓ signature match 1.00 — signature similarity 1.00 matches (0.75)
+→ LLM TASK (14,678 chars of context)
+  fix #1: patch passed policy check
+→ LLM TASK (24,205 chars of context)
+  fix #2: patch passed policy check
+  running fix_with_repro: 20x 
+  fix_with_repro: 0/20 failed (186s)
+  running fix_without_repro: 20x 
+  fix_without_repro: 0/20 failed (126s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved and committed on                           │
+│ heisenhound/test_upload_directory                                           │
+│ LLM tokens 33,251 ($0.33) · SIE calls 24 · 735s                             │
+│ report: .heisenhound/report-issue6973-claude.json /                         │
+│ .heisenhound\report-issue6973-claude.md                                     │
+└─────────────────────────────────────────────────────────────────────────────┘
+Next (human): git push -u origin heisenhound/test_upload_directory && gh pr 
+create --draft --title "Fix flaky test_upload_directory" --body-file 
+.heisenhound/report.md
