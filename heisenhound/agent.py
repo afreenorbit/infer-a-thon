@@ -1,0 +1,396 @@
+"""The Heisenhound state machine.
+
+    TRIAGE ─► CONFIRM ─► REPRODUCE (≤3) ─► FIX (≤3) ─► APPROVE ─► Report
+
+Every acceptance decision is made by *running the test*, never by trusting the LLM.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from . import patcher
+from .codectx import frame_context, test_context
+from .config import REPRO_TAG, STATE_DIR
+from .gitutil import current_branch, git, is_clean
+from .history import FixIndex, Hit
+from .llm import (CLASSIFY_TASK, FIX_TASK, LLM, LLMError, REPRODUCER_TASK, SYSTEM, explanation,
+                  extract_diff, section)
+from .logparse import Failure, normalize_nodeid, parse_log, tail
+from .policy import ActionLog, check_patch
+from .runner import RunStats, TestRunner
+from .sie_layer import SIEService
+from .signature import DEFAULT_THRESHOLD, Match, best_match
+
+STATUSES = ("not_flaky", "no_repro", "no_fix", "rejected", "approved", "error")
+
+
+@dataclass
+class Attempt:
+    stage: str  # repro | fix
+    n: int
+    outcome: str  # accepted | blocked | no_diff | apply_failed | not_failing | wrong_signature | still_failing | llm_error
+    detail: str = ""
+    diff: str = ""
+    stats: list[dict] = field(default_factory=list)
+
+
+@dataclass
+class Report:
+    nodeid: str
+    status: str = "error"
+    use_sie: bool = True
+    message: str = ""
+    cause: list[dict] = field(default_factory=list)
+    facts: dict = field(default_factory=dict)
+    similar_fixes: list[dict] = field(default_factory=list)
+    ci_signature: str = ""
+    baseline: dict | None = None
+    repro: dict | None = None
+    signature: dict | None = None
+    fix_with_repro: dict | None = None
+    fix_without_repro: dict | None = None
+    repro_diff: str = ""
+    fix_diff: str = ""
+    fix_explanation: str = ""
+    blocked: list[dict] = field(default_factory=list)
+    attempts: list[Attempt] = field(default_factory=list)
+    llm_calls: int = 0
+    llm_tokens: int = 0
+    sie_calls: int = 0
+    seconds: float = 0.0
+    branch: str = ""
+    commit: str = ""
+    pr_command: str = ""
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    def save(self, path: str | Path) -> Path:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(self.to_dict(), indent=2, default=str), encoding="utf-8")
+        return p
+
+
+@dataclass
+class Evidence:
+    nodeid: str
+    cause: str
+    baseline: RunStats
+    repro: RunStats
+    signature: Match | None
+    fix_with_repro: RunStats
+    fix_without_repro: RunStats
+    repro_diff: str
+    fix_diff: str
+    explanation: str
+
+
+Approver = Callable[[Evidence], bool]
+
+
+def auto_approve(_: Evidence) -> bool:
+    return True
+
+
+class FlakeAgent:
+    def __init__(self, repo: str | Path, sie: SIEService, llm: LLM, runner: TestRunner,
+                 index: FixIndex | None = None, approver: Approver = auto_approve, runs: int = 30,
+                 confirm_runs: int | None = None, max_attempts: int = 3, use_sie: bool = True,
+                 repro_threshold: float = 0.9, signature_threshold: float = DEFAULT_THRESHOLD,
+                 action_log: ActionLog | None = None, allowed_fixes: set[str] | None = None,
+                 on_event: Callable[[str, dict], None] | None = None, commit: bool = True):
+        self.repo = Path(repo)
+        self.sie, self.llm, self.runner, self.index = sie, llm, runner, index
+        self.approver = approver
+        self.runs, self.confirm_runs = runs, confirm_runs or runs
+        self.max_attempts, self.use_sie = max_attempts, use_sie
+        self.repro_threshold, self.signature_threshold = repro_threshold, signature_threshold
+        self.log = action_log or ActionLog(None)
+        self.allowed_fixes = allowed_fixes
+        self.on_event = on_event or (lambda kind, data: None)
+        self.do_commit = commit
+
+    # ------------------------------------------------------------------ helpers
+    def _event(self, kind: str, **data) -> None:
+        self.log.log(kind, **data)
+        self.on_event(kind, data)
+
+    def _run(self, stage: str, nodeid: str, count: int) -> RunStats:
+        self._event("run_start", stage=stage, nodeid=nodeid, count=count)
+        stats = self.runner.run(nodeid, count)
+        self._event("run", stage=stage, nodeid=nodeid, count=count, failed=stats.failed,
+                    errors=stats.errors, passed=stats.passed, seconds=round(stats.seconds, 1),
+                    summary=stats.short())
+        return stats
+
+    def _ask(self, task: str, context: str) -> str:
+        self._event("llm_request", task=task.split(":")[0][:40], chars=len(context))
+        return self.llm.complete(SYSTEM, context)
+
+    @staticmethod
+    def _pick_failure(failures: list[Failure], nodeid: str | None) -> Failure | None:
+        if nodeid:
+            nodeid = normalize_nodeid(nodeid)
+            name = nodeid.split("::")[-1].split("[")[0]
+            for f in failures:
+                if f.nodeid == nodeid or nodeid.endswith(f.nodeid) or f.nodeid.endswith(nodeid):
+                    return f
+            for f in failures:
+                if f.test_name == name:
+                    f.nodeid = nodeid
+                    return f
+            return Failure(nodeid=nodeid)
+        return failures[0] if failures else None
+
+    def _local_summary(self, stats: RunStats) -> str:
+        if not stats.failures:
+            return stats.output_tail[-1500:]
+        return "\n\n".join(f.key_lines(25) for f in stats.failures[:2])
+
+    # ------------------------------------------------------------------ main loop
+    def run(self, ci_log: str, nodeid: str | None = None) -> Report:
+        t0 = time.perf_counter()
+        sie_calls0 = getattr(self.sie, "calls", 0)
+        failure = self._pick_failure(parse_log(ci_log), nodeid)
+        report = Report(nodeid=failure.nodeid if failure else (nodeid or "?"), use_sie=self.use_sie)
+        try:
+            if failure is None:
+                report.message = "no failing test found in the CI log; pass --test"
+                return report
+            if not is_clean(self.repo):
+                report.message = "target repo has uncommitted changes; commit or stash them first"
+                return report
+            self._run_pipeline(ci_log, failure, report)
+        except Exception as e:  # never leave the repo dirty
+            report.status, report.message = "error", f"{type(e).__name__}: {e}"
+            self._event("error", message=report.message)
+            self._restore_clean()
+        finally:
+            report.seconds = round(time.perf_counter() - t0, 1)
+            report.llm_calls = self.llm.calls
+            report.llm_tokens = self.llm.prompt_tokens + self.llm.completion_tokens
+            report.sie_calls = getattr(self.sie, "calls", 0) - sie_calls0
+            self._event("done", status=report.status, nodeid=report.nodeid, seconds=report.seconds)
+        return report
+
+    def _restore_clean(self) -> None:
+        if getattr(self, "_touched", None):
+            patcher.restore(self.repo, patcher.head_snapshot(self.repo, sorted(self._touched)))
+
+    def _run_pipeline(self, ci_log: str, failure: Failure, report: Report) -> None:
+        self._touched: set[str] = set()
+        nodeid = failure.nodeid
+        report.ci_signature = failure.signature_text()
+
+        # ---------------- TRIAGE
+        context = self._triage(ci_log, failure, report)
+        self._event("triage", nodeid=nodeid, cause=report.cause[:1], similar=[h["subject"] for h in report.similar_fixes])
+
+        # ---------------- CONFIRM
+        baseline = self._run("confirm", nodeid, self.confirm_runs)
+        report.baseline = baseline.to_dict()
+        if baseline.ran == 0:
+            report.status = "error"
+            report.message = "the test did not run locally (wrong nodeid? missing --runslow?)\n" + baseline.output_tail[-800:]
+            return
+        if baseline.bad == baseline.count:
+            report.status = "not_flaky"
+            report.message = f"fails {baseline.short()} locally: a deterministic bug, not a flake"
+            return
+
+        # ---------------- REPRODUCE
+        repro_stats, repro_state, clean = self._reproduce(context, failure, report)
+        if repro_stats is None:
+            report.status = "no_repro"
+            report.message = "could not force the failure with a matching signature - not confident, stopping"
+            return
+
+        # ---------------- FIX
+        fixed = self._fix(context, failure, report, clean, repro_state)
+        if not fixed:
+            report.status = "no_fix"
+            report.message = "no fix survived verification"
+            self._restore_clean()
+            return
+        with_repro, without_repro, expl = fixed
+        report.fix_diff = patcher.working_diff(self.repo)
+        report.fix_explanation = expl
+
+        # ---------------- APPROVE
+        evidence = Evidence(nodeid, report.cause[0]["cause"] if report.cause else "?", baseline, repro_stats,
+                            Match(**{k: v for k, v in report.signature.items() if k in ("same", "score", "reason")})
+                            if report.signature else None,
+                            with_repro, without_repro, report.repro_diff, report.fix_diff, expl)
+        approved = bool(self.approver(evidence))
+        self._event("approval", nodeid=nodeid, approved=approved)
+        if not approved:
+            report.status, report.message = "rejected", "human rejected the fix; changes reverted"
+            self._restore_clean()
+            return
+        report.status = "approved"
+        if self.do_commit:
+            branch = patcher.ensure_work_branch(self.repo, patcher.branch_name(failure.test_name))
+            report.branch = branch
+            report.commit = patcher.commit(self.repo, f"Fix flaky {failure.test_name} (heisenhound)\n\n{expl}",
+                                           sorted(self._touched))
+            report.pr_command = (f"git push -u origin {branch} && gh pr create --draft "
+                                 f"--title \"Fix flaky {failure.test_name}\" --body-file .heisenhound/report.md")
+            self._event("commit", branch=branch, sha=report.commit)
+        report.message = "verified fix approved" + (f" and committed on {report.branch}" if report.commit else "")
+
+    # ------------------------------------------------------------------ stages
+    def _triage(self, ci_log: str, failure: Failure, report: Report) -> str:
+        code = test_context(self.repo, failure)
+        frames = frame_context(self.repo, failure)
+        if not self.use_sie:
+            return (section("CI log (last 600 lines)", tail(ci_log, 600))
+                    + section("Failing test source", code) + section("Code around traceback frames", frames))
+        key = failure.key_lines()
+        facts = self.sie.extract_facts(failure.section or key)
+        causes = self.sie.classify_cause(key)
+        report.facts = facts
+        report.cause = [{"cause": c.cause, "score": round(c.score, 3)} for c in causes[:3]]
+        hits: list[Hit] = []
+        if self.index is not None and len(self.index):
+            query = f"{failure.signature_text()}\n{key}"
+            hits = self.index.search(query, self.sie, k=3, allowed=self.allowed_fixes)
+        report.similar_fixes = [{"sha": h.fix.sha[:10], "pr": h.fix.pr, "subject": h.fix.subject,
+                                 "score": round(h.score, 3)} for h in hits]
+        facts_txt = "\n".join(f"- {k}: {', '.join(v[:4])}" for k, v in facts.items())
+        cause_txt = "\n".join(f"- {c.cause} ({c.score:.2f})" for c in causes[:3])
+        fixes_txt = "\n\n".join(f"### {h.fix.short()}\n```diff\n{h.fix.diff[:1800]}\n```" for h in hits)
+        return (section("CI failure (key lines)", key) + section("Facts extracted by SIE", facts_txt)
+                + section("Likely cause (SIE classifier)", cause_txt)
+                + section("Failing test source", code) + section("Code around traceback frames", frames)
+                + section("Similar past flaky-test fixes in this repo", fixes_txt))
+
+    def _apply_llm_patch(self, stage: str, n: int, answer: str, protect_repro: bool,
+                         report: Report) -> tuple[Attempt, list[str] | None]:
+        diff = extract_diff(answer)
+        if not diff:
+            return Attempt(stage, n, "no_diff", "the answer contained no ```diff block"), None
+        verdict = check_patch(diff, protect_repro=protect_repro)
+        self._event("patch_check", stage=stage, attempt=n, allowed=verdict.allowed, reasons=verdict.reasons)
+        if not verdict.allowed:
+            report.blocked.append({"stage": stage, "attempt": n, "reasons": verdict.reasons, "diff": diff})
+            self._event("blocked", stage=stage, attempt=n, reasons=verdict.reasons)
+            return Attempt(stage, n, "blocked", verdict.reason, diff), None
+        files = patcher.files_in_diff(diff) or [p for p, _, _ in patcher._parse_patch(diff)]
+        before = patcher.snapshot(self.repo, files)
+        try:
+            files = patcher.apply(self.repo, diff)
+        except patcher.PatchError as e:
+            patcher.restore(self.repo, before)
+            return Attempt(stage, n, "apply_failed", str(e)[:600], diff), None
+        self._touched.update(files)
+        self._before = before
+        return Attempt(stage, n, "applied", "", diff), files
+
+    def _reproduce(self, context: str, failure: Failure, report: Report):
+        feedback = ""
+        for n in range(1, self.max_attempts + 1):
+            prompt = context + "\n" + REPRODUCER_TASK + "\n" + section("Feedback from your previous attempt", feedback)
+            try:
+                answer = self._ask(REPRODUCER_TASK, prompt)
+            except LLMError as e:
+                report.attempts.append(Attempt("repro", n, "llm_error", str(e)))
+                break
+            attempt, files = self._apply_llm_patch("repro", n, answer, False, report)
+            report.attempts.append(attempt)
+            if files is None:
+                feedback = f"Attempt {n} was rejected ({attempt.outcome}): {attempt.detail}"
+                continue
+            clean = self._before
+            stats = self._run("repro", failure.nodeid, self.runs)
+            attempt.stats.append(stats.to_dict())
+            match = None
+            if self.use_sie and failure.exception:
+                match = best_match(failure, stats.failures, self.sie, self.signature_threshold)
+                self._event("signature", attempt=n, **match.to_dict())
+            enough = stats.fail_rate >= self.repro_threshold
+            same = match is None or match.same
+            if enough and same:
+                attempt.outcome = "accepted"
+                report.repro = stats.to_dict()
+                report.signature = match.to_dict() if match else None
+                report.repro_diff = patcher.working_diff(self.repo)
+                return stats, patcher.snapshot(self.repo, files), clean
+            attempt.outcome = "not_failing" if not enough else "wrong_signature"
+            attempt.detail = stats.short() + ("" if same else f"; {match.reason}")
+            if match and not match.same and enough:
+                report.blocked.append({"stage": "repro", "attempt": n,
+                                       "reasons": [f"false reproduction caught: {match.reason}"]})
+            patcher.restore(self.repo, clean)
+            feedback = (f"Attempt {n}: with your patch the test failed {stats.short()} "
+                        f"(need >= {self.repro_threshold:.0%})."
+                        + (f" The failure did not match CI: {match.reason}." if match and not match.same else "")
+                        + f"\nYour diff was:\n```diff\n{attempt.diff}```\nLocal result:\n{self._local_summary(stats)}")
+        return None, None, None
+
+    def _fix(self, context: str, failure: Failure, report: Report, clean: patcher.Snapshot,
+             repro_state: patcher.Snapshot):
+        feedback = ""
+        for n in range(1, self.max_attempts + 1):
+            current_test = test_context(self.repo, failure)
+            prompt = (context + section("Reproducer (currently applied)", f"```diff\n{report.repro_diff}```")
+                      + section("Test source WITH the reproducer applied (diff against this)", current_test)
+                      + "\n" + FIX_TASK + "\n" + section("Feedback from your previous attempt", feedback))
+            try:
+                answer = self._ask(FIX_TASK, prompt)
+            except LLMError as e:
+                report.attempts.append(Attempt("fix", n, "llm_error", str(e)))
+                break
+            attempt, files = self._apply_llm_patch("fix", n, answer, True, report)
+            report.attempts.append(attempt)
+            if files is None:
+                feedback = f"Attempt {n} was rejected ({attempt.outcome}): {attempt.detail}"
+                continue
+            pre_fix = self._before
+            with_repro = self._run("fix_with_repro", failure.nodeid, self.runs)
+            attempt.stats.append(with_repro.to_dict())
+            if with_repro.bad == 0:
+                try:
+                    patcher.remove_layer(self.repo, clean, repro_state)
+                    self._event("repro_removed")
+                except patcher.PatchError as e:
+                    patcher.restore(self.repo, pre_fix)
+                    patcher.restore(self.repo, repro_state)
+                    attempt.outcome, attempt.detail = "apply_failed", str(e)
+                    feedback = f"Attempt {n}: {e}"
+                    continue
+                without = self._run("fix_without_repro", failure.nodeid, self.runs)
+                attempt.stats.append(without.to_dict())
+                if without.bad == 0:
+                    attempt.outcome = "accepted"
+                    report.fix_with_repro, report.fix_without_repro = with_repro.to_dict(), without.to_dict()
+                    return with_repro, without, explanation(answer)
+                stage_msg = f"passed with the reproducer but failed {without.short()} WITHOUT it"
+                restore_to = without
+            else:
+                stage_msg = f"still failed {with_repro.short()} with the reproducer applied"
+                restore_to = with_repro
+            attempt.outcome, attempt.detail = "still_failing", stage_msg
+            patcher.restore(self.repo, pre_fix)
+            patcher.restore(self.repo, repro_state)
+            feedback = (f"Attempt {n}: your fix {stage_msg}.\nYour diff was:\n```diff\n{attempt.diff}```\n"
+                        f"Local result:\n{self._local_summary(restore_to)}")
+        return None
+
+
+def llm_classify(llm: LLM, log_text: str) -> str:
+    """Baseline for the benchmark: ask the LLM to classify the cause from the raw log."""
+    from .config import CAUSE_LABELS
+    prompt = CLASSIFY_TASK.format(keys=", ".join(CAUSE_LABELS),
+                                  descriptions="\n".join(f"- {k}: {v}" for k, v in CAUSE_LABELS.items()),
+                                  log=log_text[-6000:])
+    answer = llm.complete("You are a precise classifier. Answer with one word.", prompt).strip().lower()
+    for key in CAUSE_LABELS:
+        if key in answer:
+            return key
+    return answer.split()[0] if answer else "?"

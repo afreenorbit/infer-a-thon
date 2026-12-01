@@ -1,0 +1,53 @@
+import pytest
+
+from heisenhound.llm import LLMError, OpenAICompatLLM, ScriptedLLM, explanation, extract_diff
+
+DIFF = "--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+
+
+def test_extract_diff_fenced():
+    text = f"Here you go:\n```diff\n{DIFF}```\nThis waits instead of sleeping."
+    assert extract_diff(text) == DIFF
+    assert explanation(text) == "Here you go:\n\nThis waits instead of sleeping."
+
+
+def test_extract_diff_unfenced_and_missing():
+    assert extract_diff("Sure.\n" + DIFF) == DIFF
+    assert extract_diff("I cannot do that.") == ""
+    assert extract_diff("```python\nprint(1)\n```") == ""
+
+
+def test_extract_diff_skips_non_diff_fence():
+    text = f"```python\nx = 1\n```\n```diff\n{DIFF}```"
+    assert extract_diff(text) == DIFF
+
+
+def test_scripted_llm_order_and_exhaustion():
+    llm = ScriptedLLM(["one", "two"])
+    assert llm.complete("s", "u1") == "one"
+    assert llm.complete("s", "u2") == "two"
+    assert llm.prompts == [("s", "u1"), ("s", "u2")] and llm.calls == 2 and llm.prompt_tokens > 0
+    with pytest.raises(LLMError):
+        llm.complete("s", "u3")
+
+
+def test_openai_compat_parses_usage(monkeypatch):
+    class Resp:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": "hi"}}],
+                    "usage": {"prompt_tokens": 11, "completion_tokens": 3}}
+
+    seen = {}
+
+    def fake_post(url, json, headers, timeout):
+        seen.update(url=url, model=json["model"], auth=headers["Authorization"])
+        return Resp()
+
+    monkeypatch.setattr("heisenhound.llm.httpx.post", fake_post)
+    llm = OpenAICompatLLM("https://api.example.com/v1/", "k", "m")
+    assert llm.complete("s", "u") == "hi"
+    assert seen == {"url": "https://api.example.com/v1/chat/completions", "model": "m", "auth": "Bearer k"}
+    assert (llm.prompt_tokens, llm.completion_tokens, llm.calls) == (11, 3, 1)

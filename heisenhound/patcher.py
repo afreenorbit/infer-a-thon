@@ -66,12 +66,94 @@ def _git_apply(repo: str | Path, diff: str, reverse: bool = False) -> None:
         Path(path).unlink(missing_ok=True)
 
 
-def apply(repo: str | Path, diff: str) -> list[str]:
-    """Apply a unified diff; returns the touched files. Raises PatchError if it doesn't apply."""
+def apply(repo: str | Path, diff: str, fuzzy: bool = True) -> list[str]:
+    """Apply a unified diff; returns the touched files. Raises PatchError if it doesn't apply.
+
+    `git apply --recount` first; if that fails (LLM hunks often have wrong line numbers or
+    slightly-off whitespace) fall back to `fuzzy_apply`, which locates each hunk by content."""
     if not diff.strip():
         raise PatchError("empty diff")
-    _git_apply(repo, diff)
+    try:
+        _git_apply(repo, diff)
+    except PatchError as git_err:
+        if not fuzzy:
+            raise
+        try:
+            return fuzzy_apply(repo, diff)
+        except PatchError as fz_err:
+            raise PatchError(f"{git_err}\nfuzzy apply: {fz_err}") from fz_err
     return files_in_diff(diff)
+
+
+def _parse_patch(diff: str) -> list[tuple[str, bool, list[list[str]]]]:
+    """[(path, is_new_file, hunks)] where each hunk is its raw body lines."""
+    files: list[tuple[str, bool, list[list[str]]]] = []
+    lines = diff.replace("\r\n", "\n").split("\n")
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ "):
+            old = line[4:].split("\t")[0].strip()
+            new = lines[i + 1][4:].split("\t")[0].strip()
+            path = new[2:] if new.startswith("b/") else new
+            files.append((path, old == "/dev/null", []))
+            i += 2
+            continue
+        if line.startswith("@@") and files:
+            files[-1][2].append([])
+            i += 1
+            continue
+        if files and files[-1][2] and (line[:1] in (" ", "+", "-") or line == ""):
+            files[-1][2][-1].append(line)
+        i += 1
+    for _, _, hunks in files:  # drop trailing blank lines that are just the end of the text
+        for h in hunks:
+            while h and h[-1] == "":
+                h.pop()
+    return files
+
+
+def _find(haystack: list[str], needle: list[str]) -> int:
+    if not needle:
+        return len(haystack)
+    for norm in (lambda s: s, lambda s: s.rstrip(), lambda s: s.strip()):
+        n = [norm(x) for x in needle]
+        h = [norm(x) for x in haystack]
+        for i in range(len(h) - len(n) + 1):
+            if h[i:i + len(n)] == n:
+                return i
+    return -1
+
+
+def fuzzy_apply(repo: str | Path, diff: str) -> list[str]:
+    """Content-addressed patch application. All-or-nothing across files."""
+    parsed = _parse_patch(diff)
+    if not parsed or not any(h for _, _, h in parsed):
+        raise PatchError("no hunks found in diff")
+    new_contents: dict[str, str] = {}
+    for path, is_new, hunks in parsed:
+        p = Path(repo) / path
+        if not is_new and not p.exists():
+            raise PatchError(f"{path} does not exist")
+        text = new_contents.get(path, p.read_text(encoding="utf-8") if p.exists() else "")
+        trailing_nl = text.endswith("\n") or not text
+        lines = text.split("\n")
+        if trailing_nl and lines and lines[-1] == "":
+            lines.pop()
+        for h in hunks:
+            old = [l[1:] if l else "" for l in h if l[:1] in (" ", "-") or l == ""]
+            new = [l[1:] if l else "" for l in h if l[:1] in (" ", "+") or l == ""]
+            at = _find(lines, old)
+            if at < 0:
+                first = next((x for x in old if x.strip()), "")
+                raise PatchError(f"hunk does not match {path} (looking for: {first.strip()[:80]!r})")
+            lines[at:at + len(old)] = new
+        new_contents[path] = "\n".join(lines) + ("\n" if trailing_nl else "")
+    for path, content in new_contents.items():
+        p = Path(repo) / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8", newline="")
+    return sorted(new_contents)
 
 
 def revert(repo: str | Path, diff: str) -> None:
