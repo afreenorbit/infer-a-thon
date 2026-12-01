@@ -1,0 +1,10 @@
+# source: https://github.com/dask/distributed/pull/6072
+>       assert L == [x, y]
+E       assert [<Future: can...55e867cbf56a>] == [<Future: fin...f50ab3d7198b>]
+E         At index 0 diff: <Future: cancelled, key: sleep-0827998fccf8e5ae8a0df50ab3d7198b> != <Future: finished, type: int, key: inc-03d935909bba38f9a49655e867cbf56a>
+E         Full diff:
+E           [
+E         +  <Future: cancelled, key: sleep-0827998fccf8e5ae8a0df50ab3d7198b>,
+E            <Future: finished, type: int, key: inc-03d935909bba38f9a49655e867cbf56a>,
+E         -  <Future: cancelled, key: sleep-0827998fccf8e5ae8a0df50ab3d7198b>,
+E           ]

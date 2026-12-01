@@ -1,0 +1,28 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.801}] similar=['Fix flaky 
+test_asyncprocess.py::test_simple (#8085)', 'Fix flaky 
+test_workspace_concurrency (#5690)', 'Fix flaky test_worker_metrics (#8069)']
+  running confirm: 20x 
+  confirm: 0/20 failed (6022s) TIMEOUT
+→ LLM TASK (10,227 chars of context)
+  repro #1: patch passed policy check
+  running repro: 20x 
+  repro: 20/20 failed (160s)
+  ✓ signature match 0.83 — signature similarity 0.83 matches (0.75)
+→ LLM TASK (12,083 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 20x 
+  fix_with_repro: 0/20 failed (106s)
+  running fix_without_repro: 20x 
+  fix_without_repro: 0/20 failed (105s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved and committed on                           │
+│ heisenhound/test_computation_object_code_dask_compute                       │
+│ LLM tokens 13,285 ($0.11) · SIE calls 2 · 6436s                             │
+│ report: .heisenhound/report-issue9053-claude.json /                         │
+│ .heisenhound\report-issue9053-claude.md                                     │
+└─────────────────────────────────────────────────────────────────────────────┘
+Next (human): git push -u origin 
+heisenhound/test_computation_object_code_dask_compute && gh pr create --draft 
+--title "Fix flaky test_computation_object_code_dask_compute" --body-file 
+.heisenhound/report.md

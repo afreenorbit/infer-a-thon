@@ -1,0 +1,1 @@
+{"number": 5673, "title": "AMM: Fix flaky test_drop_with_paused_workers_with_running_tasks_3_4", "body": "Fix infrequent test failure where a worker would take longer than 2s to reach paused state\n\ne.g. https://github.com/dask/distributed/runs/4856671563", "html_url": "https://github.com/dask/distributed/pull/5673"}

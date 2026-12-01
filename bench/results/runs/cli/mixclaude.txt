@@ -1,0 +1,31 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.54}] similar=["Fix 
+`distributed` pre-release's `distributed-impl` constraint (#5867)", 'Fix flaky 
+test_close_gracefully and test_lifetime (#5677)', 'Fix flaky 
+`test_resources_reset_after_cancelled_task` (#8373)']
+  running confirm: 30x 
+  confirm: 3/30 failed (10s)
+→ LLM TASK (13,621 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x 
+  repro: 30/30 failed (26s)
+  ✓ signature match 1.00 — signature similarity 1.00 matches (0.75)
+→ LLM TASK (15,913 chars of context)
+  fix #1: patch passed policy check
+→ LLM TASK (16,955 chars of context)
+  fix #2: patch passed policy check
+  running fix_with_repro: 30x 
+  fix_with_repro: 0/30 failed (29s)
+  running fix_without_repro: 30x 
+  fix_without_repro: 0/30 failed (12s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved and committed on                           │
+│ heisenhound/test_mixing_clients_same_scheduler-2                            │
+│ LLM tokens 23,624 ($0.17) · SIE calls 30 · 134s                             │
+│ report: .heisenhound/report-mixing-claude.json /                            │
+│ .heisenhound\report-mixing-claude.md                                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+Next (human): git push -u origin 
+heisenhound/test_mixing_clients_same_scheduler-2 && gh pr create --draft 
+--title "Fix flaky test_mixing_clients_same_scheduler" --body-file 
+.heisenhound/report.md

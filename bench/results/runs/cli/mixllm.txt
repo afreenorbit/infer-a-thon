@@ -1,0 +1,32 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.54}] similar=["Fix 
+`distributed` pre-release's `distributed-impl` constraint (#5867)", 'Fix flaky 
+test_close_gracefully and test_lifetime (#5677)', 'Fix flaky 
+`test_resources_reset_after_cancelled_task` (#8373)']
+  running confirm: 30x 
+  confirm: 5/30 failed (10s)
+→ LLM TASK (8,244 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x 
+  repro: 30/30 failed (15s)
+  ✗ signature mismatch 0.00 — different exception: CI FutureCancelledError vs 
+local AttributeError
+→ LLM TASK (9,616 chars of context)
+  repro #2: patch passed policy check
+  running repro: 30x 
+  repro: 30/30 failed (24s)
+  ✗ signature mismatch 0.00 — different exception: CI FutureCancelledError vs 
+local AttributeError
+→ LLM TASK (9,734 chars of context)
+  repro #3: patch passed policy check
+→ LLM TASK (9,049 chars of context)
+  🛑 BLOCKED (repro #4): a reproducer may only insert lines; it changes/removes
+2 existing line(s); a reproducer must delay/reorder, not destroy state 
+(close/cancel/kill/del/raise): await a.close()  # heisenhound-repro
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 17,412 · SIE calls 0 · 79s                                       │
+│ report: .heisenhound/report-mixing-llm.json /                               │
+│ .heisenhound\report-mixing-llm.md                                           │
+└─────────────────────────────────────────────────────────────────────────────┘

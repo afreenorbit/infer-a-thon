@@ -381,6 +381,8 @@
   parent_sha: d074c9e3997ec578a2595d7cbca81f2dd1fe8460
   nodeid: distributed/tests/test_client.py::test_as_completed_async_for_cancel
   cause: timing
+  failure_log: logs/as_completed_async_for_cancel.log
+  failure_source: https://github.com/dask/distributed/pull/6072
   subject: Fix flaky test_as_completed_async_for_cancel (#6072)
 - id: reconnect
   pr: 6000
@@ -409,6 +411,8 @@
   parent_sha: 5553177b8540817428ca4f62f34cb3b9684e90b6
   nodeid: distributed/tests/test_worker.py::test_remove_replicas_while_computing
   cause: concurrency
+  failure_log: logs/remove_replicas_while_computing.log
+  failure_source: https://github.com/dask/distributed/pull/5860
   subject: Fix flaky test_remove_replicas_while_computing (#5860)
 - id: ucx_config_w_env_var
   pr: 5765
@@ -437,6 +441,8 @@
   parent_sha: c16bc0f7091bac436800b82489b5a931a9eb9762
   nodeid: distributed/cli/tests/test_dask_worker.py::test_no_reconnect
   cause: concurrency
+  failure_log: logs/no_reconnect.log
+  failure_source: https://github.com/dask/distributed/issues/5680
   subject: Fix flaky `test_no_reconnect[--no-nanny]` (#5686)
 - id: close_gracefully
   pr: 5677
@@ -444,6 +450,8 @@
   parent_sha: 091dd3e8c20c53968696d5286a89dbcddaebcece
   nodeid: distributed/tests/test_worker.py::test_close_gracefully
   cause: concurrency
+  failure_log: logs/close_gracefully.log
+  failure_source: https://github.com/dask/distributed/issues/4862
   subject: Fix flaky test_close_gracefully and test_lifetime (#5677)
 - id: workspace_concurrency
   pr: 5690
@@ -451,6 +459,8 @@
   parent_sha: 867a54e7e71d6f16449f3119f015c69ecf8d5b3a
   nodeid: distributed/tests/test_diskutils.py::test_workspace_concurrency
   cause: environment
+  failure_log: logs/workspace_concurrency.log
+  failure_source: https://github.com/dask/distributed/issues/2155
   subject: Fix flaky test_workspace_concurrency (#5690)
 - id: get_partition
   pr: 5689

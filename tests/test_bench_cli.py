@@ -83,3 +83,12 @@ def test_cli_policy_commands(tmp_path):
     diff.write_text(P.CHEAT_FLAKY_MARKER)
     r = CliRunner().invoke(app, ["check-patch", str(diff)])
     assert r.exit_code == 2 and "flaky marker" in r.output
+
+
+def test_knn_classifier_leave_one_out(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases = load_cases(toy_cases(tmp_path))
+    clf = knn_classifier(FakeSIE(), cases, k=2)
+    ranked = clf(cases[0].query_text())
+    assert ranked[0] in {"network", "concurrency"}  # never its own label via itself
+    assert len(ranked) == 7

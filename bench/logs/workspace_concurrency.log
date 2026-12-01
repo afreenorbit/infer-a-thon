@@ -1,0 +1,8 @@
+# source: https://github.com/dask/distributed/issues/2155
+_________________________ test_workspace_concurrency __________________________
+Traceback (most recent call last):
+  File "C:\projects\distributed\distributed\tests\test_diskutils.py", line 260, in test_workspace_concurrency
+    _test_workspace_concurrency(tmpdir, 2.0, 6)
+  File "C:\projects\distributed\distributed\tests\test_diskutils.py", line 255, in _test_workspace_concurrency
+    assert n_purged >= 0.5 * n_created > 0
+AssertionError: assert 0 >= (0.5 * 1200)

@@ -1,0 +1,7 @@
+# source: https://github.com/dask/distributed/issues/7440 (open, unfixed upstream)
+FAILED distributed/tests/test_actor.py::test_client_actions[True] - pytest.PytestUnraisableExceptionWarning: Exception ignored in: <coroutine object PeriodicCallback._run at 0x7f65440a3790>
+
+Traceback (most recent call last):
+  File "/usr/share/miniconda3/envs/dask-distributed/lib/python3.11/warnings.py", line 537, in _warn_unawaited_coroutine
+    warn(msg, category=RuntimeWarning, stacklevel=2, source=coro)
+RuntimeWarning: coroutine 'PeriodicCallback._run' was never awaited

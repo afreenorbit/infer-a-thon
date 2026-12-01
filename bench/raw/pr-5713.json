@@ -1,0 +1,1 @@
+{"number": 5713, "title": "Fix flaky test_exit_callback test", "body": "This test seems to fail on CI only. Try bumping the timeouts a bit\r\nhigher, presuming the errors are just due to things running a bit slower\r\nthan they do locally. If this doesn't work I'll have to debug further.", "html_url": "https://github.com/dask/distributed/pull/5713"}

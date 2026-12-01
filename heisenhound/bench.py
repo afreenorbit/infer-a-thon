@@ -71,6 +71,27 @@ def sie_classifier(sie) -> Classifier:
     return lambda text: [c.cause for c in sie.classify_cause(text)]
 
 
+def knn_classifier(sie, cases: list[Case], k: int = 5) -> Classifier:
+    """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures
+    (leave-one-out: a text never votes for itself). Learns the repo's own failure vocabulary instead
+    of relying on zero-shot label descriptions."""
+    import numpy as np
+    labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
+    texts = [c.query_text() for c in labelled]
+    vecs = sie.embed(texts) if texts else np.zeros((0, 1))
+
+    def classify(text: str) -> list[str]:
+        q = sie.embed([text])[0]
+        sims = vecs @ q
+        order = [i for i in np.argsort(-sims) if texts[i] != text][:k]  # leave one out
+        votes: dict[str, float] = {}
+        for i in order:
+            votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0)
+        ranked = sorted(votes, key=lambda c: -votes[c])
+        return ranked + [c for c in CAUSE_LABELS if c not in ranked]
+    return classify
+
+
 def llm_classifier(llm) -> Classifier:
     from .agent import llm_classify
     return lambda text: [llm_classify(llm, text)]
@@ -265,6 +286,7 @@ def main(cases_path, mode="triage", out="bench/results", offline=False, index_di
     existing = Path(out)
     if mode in ("triage", "all"):
         classifiers = {f"SIE ({type(sie).__name__})": (sie_classifier(sie), None),
+                       f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
                        "keyword baseline": (sie_classifier(FakeSIE()), None)}
         if llm_baseline and settings.has_llm:
             from .llm import make_llm

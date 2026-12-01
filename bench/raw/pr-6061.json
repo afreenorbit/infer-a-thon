@@ -1,0 +1,1 @@
+{"number": 6061, "title": "Fix flaky test_worker_time_to_live", "body": "https://github.com/dask/distributed/runs/5792171826?check_suite_focus=true\r\n\r\nTest failed as it exceeded the grace time of 0.6s. Bumping it to 2.0s.", "html_url": "https://github.com/dask/distributed/pull/6061"}

@@ -1,0 +1,90 @@
+# source: https://github.com/dask/distributed/issues/8795 (open, unfixed upstream)
+____________________ test_task_group_and_prefix_statistics _____________________
+
+args = (), kwds = {'no_time_resync': None}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+
+../../../miniconda3/envs/dask-distributed/lib/python3.9/contextlib.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniconda3/envs/dask-distributed/lib/python3.9/contextlib.py:79: in inner
+    return func(*args, **kwds)
+distributed/utils_test.py:1103: in test_func
+    return _run_and_close_tornado(async_fn_outer)
+distributed/utils_test.py:378: in _run_and_close_tornado
+    return asyncio_run(inner_fn(), loop_factory=get_loop_factory())
+distributed/compatibility.py:236: in asyncio_run
+    return loop.run_until_complete(main)
+../../../miniconda3/envs/dask-distributed/lib/python3.9/asyncio/base_events.py:647: in run_until_complete
+    return future.result()
+distributed/utils_test.py:375: in inner_fn
+    return await async_fn(*args, **kwargs)
+distributed/utils_test.py:1100: in async_fn_outer
+    return await utils_wait_for(async_fn(), timeout=timeout * 2)
+distributed/utils.py:1957: in wait_for
+    return await asyncio.wait_for(fut, timeout)
+../../../miniconda3/envs/dask-distributed/lib/python3.9/asyncio/tasks.py:479: in wait_for
+    return fut.result()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def async_fn():
+        result = None
+        with dask.config.set(config):
+            async with (
+                _cluster_factory() as (s, workers),
+                _client_factory(s) as c,
+            ):
+                args = [s] + workers
+                if c is not None:
+                    args = [c] + args
+                try:
+                    coro = func(*args, *outer_args, **kwargs)
+                    task = asyncio.create_task(coro)
+                    coro2 = utils_wait_for(
+                        asyncio.shield(task), timeout=deadline.remaining
+                    )
+                    result = await coro2
+                    validate_state(s, *workers)
+    
+                except asyncio.TimeoutError:
+                    assert task
+                    elapsed = deadline.elapsed
+                    buffer = io.StringIO()
+                    # This stack indicates where the coro/test is suspended
+                    task.print_stack(file=buffer)
+    
+                    if cluster_dump_directory:
+                        await dump_cluster_state(
+                            s=s,
+                            ws=workers,
+                            output_dir=cluster_dump_directory,
+                            func_name=func.__name__,
+                        )
+    
+                    task.cancel()
+                    while not task.cancelled():
+                        await asyncio.sleep(0.01)
+    
+                    # Hopefully, the hang has been caused by inconsistent
+                    # state, which should be much more meaningful than the
+                    # timeout
+                    validate_state(s, *workers)
+    
+                    # Remove as much of the traceback as possible; it's
+                    # uninteresting boilerplate from utils_test and asyncio
+                    # and not from the code being tested.
+>                   raise asyncio.TimeoutError(
+                        f"Test timeout ({timeout}) hit after {elapsed}s.\n"
+                        "========== Test stack trace starts here ==========\n"
+                        f"{buffer.getvalue()}"
+                    ) from None
+E                   asyncio.exceptions.TimeoutError: Test timeout (30) hit after 30.000372628999912s.
+E                   ========== Test stack trace starts here ==========
+E                   Stack for <Task pending name='Task-173399' coro=<test_task_group_and_prefix_statistics() running at /home/runner/work/distributed/distributed/distributed/tests/test_scheduler.py:2879> wait_for=<Future pending cb=[<TaskWakeupMethWrapper object at 0x7f05150b8580>()]>> (most recent call last):
+E                     File "/home/runner/work/distributed/distributed/distributed/tests/test_scheduler.py", line 2879, in test_task_group_and_prefix_statistics
+E                       await asyncio.sleep(0.01)
+
+distributed/utils_test.py:1042: TimeoutError

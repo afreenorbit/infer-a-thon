@@ -1,0 +1,18 @@
+# source: https://github.com/dask/distributed/pull/5860
+async def test_remove_replicas_while_computing(c, s, *workers):
+        [...]
+
+        # Since intermediate is done, futs replicas may be removed.
+        # They might be already gone due to the above remove replica calls
+>       s.request_remove_replicas(
+            w.address, [fut.key for fut in futs], stimulus_id=f"test-{time()}"
+        )
+
+    def request_remove_replicas(self, addr: str, keys: list, *, stimulus_id: str):
+        [...]
+        for key in keys:
+            ts: TaskState = parent._tasks[key]
+            if validate:
+                # Do not destroy the last copy
+>               assert len(ts._who_has) > 1
+E               AssertionError

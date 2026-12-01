@@ -1,0 +1,1 @@
+{"number": 5677, "title": "Fix flaky test_close_gracefully and test_lifetime", "body": "Closes #4862\r\n", "html_url": "https://github.com/dask/distributed/pull/5677"}

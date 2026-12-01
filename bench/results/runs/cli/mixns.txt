@@ -1,0 +1,20 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 30x 
+  confirm: 7/30 failed (12s)
+→ LLM TASK (8,023 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x 
+  repro: 30/30 failed (21s)
+→ LLM TASK (10,052 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 30x 
+  fix_with_repro: 0/30 failed (30s)
+  running fix_without_repro: 30x 
+  fix_without_repro: 0/30 failed (11s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 10,645 ($0.10) · SIE calls 0 · 110s                              │
+│ report: .heisenhound/report-mixing-claude-nosie.json /                      │
+│ .heisenhound\report-mixing-claude-nosie.md                                  │
+└─────────────────────────────────────────────────────────────────────────────┘

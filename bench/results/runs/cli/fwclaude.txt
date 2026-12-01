@@ -1,0 +1,28 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'environment', 'score': 0.812}] similar=['Fix flaky 
+test_worker_time_to_live (#6061)', 'Fix test_process_executor_kills_process 
+flakyness (#5183)', 'Fix flaky 
+`test_dask_worker.py::test_single_executable_deprecated` (#7817)']
+  running confirm: 30x distributed/tests/test_actor.py::test_failed_worker...
+  confirm: 4/30 failed (14s)
+→ LLM TASK (12,119 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x distributed/tests/test_actor.py::test_failed_worker...
+  repro: 30/30 failed (45s)
+  ✓ signature match 0.87 — signature similarity 0.87 matches (0.75)
+→ LLM TASK (14,286 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 30x 
+  fix_with_repro: 0/30 failed (103s)
+  running fix_without_repro: 30x 
+  fix_without_repro: 0/30 failed (11s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved and committed on                           │
+│ heisenhound/test_failed_worker                                              │
+│ LLM tokens 16,543 ($0.15) · SIE calls 4 · 284s                              │
+│ report: .heisenhound/report-failedworker-claude.json /                      │
+│ .heisenhound\report-failedworker-claude.md                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+Next (human): git push -u origin heisenhound/test_failed_worker && gh pr create
+--draft --title "Fix flaky test_failed_worker" --body-file 
+.heisenhound/report.md
