@@ -1,0 +1,22 @@
+# source: https://github.com/dask/distributed/issues/8068
+E         At index 13 diff: ('get-data', 'network', 'seconds') != ('execute', None, 'x', 'memory-read', 'count')
+E         Full diff:
+E           [
+E            ('execute', None, 'x', 'deserialize', 'seconds'),
+E            ('execute', None, 'x', 'thread-cpu', 'seconds'),
+E            ('execute', None, 'x', 'thread-noncpu', 'seconds'),
+E            ('execute', None, 'x', 'executor', 'seconds'),
+E            ('execute', None, 'x', 'other', 'seconds'),
+E            ('get-data', 'memory-read', 'count'),
+E            ('get-data', 'memory-read', 'bytes'),
+E            ('get-data', 'serialize', 'seconds'),
+E            ('get-data', 'compress', 'seconds'),
+E            ('gather-dep', 'decompress', 'seconds'),
+E            ('gather-dep', 'deserialize', 'seconds'),
+E            ('gather-dep', 'network', 'seconds'),
+E            ('gather-dep', 'other', 'seconds'),
+E         +  ('get-data', 'network', 'seconds'),
+E            ('execute', None, 'x', 'memory-read', 'count'),
+E            ('execute', None, 'x', 'memory-read', 'bytes'),
+E         -  ('get-data', 'network', 'seconds'),
+E           ]

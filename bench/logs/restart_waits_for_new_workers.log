@@ -1,0 +1,3 @@
+# source: https://github.com/dask/distributed/pull/8573
+>       assert s.workers.keys().isdisjoint(original_workers.keys())
+E       AssertionError: assert False

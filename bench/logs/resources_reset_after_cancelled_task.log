@@ -1,0 +1,9 @@
+# source: https://github.com/dask/distributed/pull/8373
+await future.cancel()
+        await lock.release()
+    
+        while w.state.executing_count:
+            await asyncio.sleep(0.01)
+    
+>       assert not s.workers[w.address].used_resources["A"]
+E       assert not 1

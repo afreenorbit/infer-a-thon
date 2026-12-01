@@ -1,0 +1,11 @@
+# source: https://github.com/dask/distributed/pull/8134
+>       assert_time(elapsed["x", "flight"], 0.2)
+
+    def assert_time(actual, expect):
+        # timer accuracy in Windows can be very poor;
+        # see awful hack in distributed.metrics
+        margin_lo = 0.099 if WINDOWS else 0
+        # sleep() has been observed to have up to 450ms lag on MacOSX GitHub CI
+        margin_hi = 0.6 if MACOS else 0.1
+>       assert expect - margin_lo <= actual < expect + margin_hi
+E       assert 0.355125300000509 < (0.2 + 0.1)

@@ -1,0 +1,3 @@
+# source: https://github.com/dask/distributed/issues/7441
+FAILED distributed/tests/test_worker_memory.py::test_digests - AssertionError: assert 'disk-write-spill-duration' not in defaultdict(<class 'float'>, {'latency': 0.016292095184326172, 'disk-write-spill-duration': 0.0050070359998244385, 'compute-duration': 3.504753112792969e-05, 'get-data-send-duration': 0.0032188892364501953})
+ +  where defaultdict(<class 'float'>, {'latency': 0.016292095184326172, 'disk-write-spill-duration': 0.0050070359998244385, 'compute-duration': 3.504753112792969e-05, 'get-data-send-duration': 0.0032188892364501953}) = <Worker 'tcp://127.0.0.1:65106', name: 0, status: running, stored: 2, running: 0/1, ready: 0, comm: 0, waiting: 0>.digests_total

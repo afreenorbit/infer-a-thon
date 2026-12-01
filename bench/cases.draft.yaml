@@ -1,0 +1,473 @@
+- id: memory
+  pr: 9404
+  fix_sha: 808631cff9f343f4897a7a59a38ed73c794736dc
+  parent_sha: b17f15df5a9935ff89f00c7bbe22b12c9ed52d65
+  nodeid: distributed/tests/test_scheduler.py::test_memory
+  cause: TODO
+  subject: Reduce flakiness in `test_memory` (#9404)
+  date: '2026-11-25'
+- id: local_cluster_redundant_kwarg
+  pr: 9327
+  fix_sha: 0f72f8f2a14c6c53472ce276ca2700c2ffddceef
+  parent_sha: 90e1a84600b8b5a5a7224d8a872cbc49443a49fe
+  nodeid: distributed/deploy/tests/test_local.py::test_local_cluster_redundant_kwarg
+  cause: TODO
+  subject: Don't lose worker startup exception when its process exit is observed first (flaky `test_local_cluster_redundant_kwarg`)
+    (#9327)
+  date: '2026-07-09'
+- id: chaos_rechunk
+  pr: 9317
+  fix_sha: 90e1a84600b8b5a5a7224d8a872cbc49443a49fe
+  parent_sha: 4ecd5f04b1803da8fb513d0454b4b8dd2cb422ba
+  nodeid: distributed/tests/test_stress.py::test_chaos_rechunk
+  cause: TODO
+  subject: Don't leave Nanny stuck in closing status when worker kill times out (#9317)
+  date: '2026-07-09'
+- id: collections_metadata
+  pr: 9316
+  fix_sha: 4ecd5f04b1803da8fb513d0454b4b8dd2cb422ba
+  parent_sha: e9f2418ad6e509d9630f17522c5b4046e55097fb
+  nodeid: distributed/tests/test_spans.py::test_collections_metadata
+  cause: TODO
+  subject: 'Fix flaky test_collections_metadata: don''t dedupe span metadata by id() (#9316)'
+  date: '2026-07-09'
+- id: many_Progress
+  pr: 9326
+  fix_sha: e9f2418ad6e509d9630f17522c5b4046e55097fb
+  parent_sha: cfdd13a42dec1cf890e2ab87f549dcedd06223c6
+  nodeid: distributed/diagnostics/tests/test_progress.py::test_many_Progress
+  cause: TODO
+  subject: Fix flaky `test_many_Progress` (#9326)
+  date: '2026-07-09'
+- id: failure_during_worker_initialization
+  pr: 9313
+  fix_sha: ace5560cf8a09e53127b1e364245c0214480d4d1
+  parent_sha: 4db4e05c033fd1a4b40430ff639b1e6a51cfaeb9
+  nodeid: distributed/tests/test_nanny.py::test_failure_during_worker_initialization
+  cause: TODO
+  subject: Fix Nanny race conditions when worker fails to start (flaky `test_failure_during_worker_initialization`) (#9313)
+  date: '2026-07-02'
+- id: RetireWorker_stress
+  pr: 9315
+  fix_sha: 4db4e05c033fd1a4b40430ff639b1e6a51cfaeb9
+  parent_sha: 2d43f7f6f19b5905c13adb5ba26fd0a48f2a29b2
+  nodeid: distributed/tests/test_active_memory_manager.py::test_RetireWorker_stress
+  cause: TODO
+  subject: Fix server hanging on aborted TCP comms (flaky `test_RetireWorker_stress`) (#9315)
+  date: '2026-07-02'
+- id: steal_twice
+  pr: 9288
+  fix_sha: 19eb6809161d4e22fa68fa7f085520f56ac4a212
+  parent_sha: daff1c64fb7999d2c86aa4213476f08c1b35dd76
+  nodeid: distributed/tests/test_steal.py::test_steal_twice
+  cause: TODO
+  subject: Fix flaky `test_steal_twice` and `test_steal_when_more_tasks` (#9288)
+  date: '2026-06-05'
+- id: call_stack_future
+  pr: 9277
+  fix_sha: c12638f399b3209303a110ebe73eafc24bb7df53
+  parent_sha: 6f721b8b7704c41003a700b2e767dd22da6944b2
+  nodeid: distributed/tests/test_client.py::test_call_stack_future
+  cause: TODO
+  subject: Fix flaky `test_call_stack_future` (#9277)
+  date: '2026-05-26'
+- id: mixing_clients_same_scheduler
+  pr: 9229
+  fix_sha: 9eb4054e3f21f64fc9e90920da59d7a7387ef364
+  parent_sha: e20dcb7a02832c94903160ea9405fa97cd9e4db2
+  nodeid: distributed/tests/test_client.py::test_mixing_clients_same_scheduler
+  cause: TODO
+  subject: Fix flaky `test_mixing_clients_same_scheduler` (#9229)
+  date: '2026-04-29'
+- id: failed_worker
+  pr: 9227
+  fix_sha: 69ed0b41d59bcfec62872ef404f4e8e362089fc5
+  parent_sha: 8e28688f58a2226646b065fd656daca01c56ef48
+  nodeid: distributed/tests/test_actor.py::test_failed_worker
+  cause: TODO
+  subject: Fix flaky `test_actor.py::test_failed_worker` (#9227)
+  date: '2026-04-29'
+- id: server_comms_mark_active_handlers
+  pr: 8927
+  fix_sha: c38c509e41c7059e0c697b0584276fa26dd0e25a
+  parent_sha: 95821a7a5d49d0de0423f8826731ba4af2abd1c8
+  nodeid: distributed/tests/test_core.py::test_server_comms_mark_active_handlers
+  cause: TODO
+  subject: Fix flaky test_server_comms_mark_active_handlers (#8927)
+  date: '2024-11-07'
+- id: shutsdown_cleanly
+  pr: 8582
+  fix_sha: fa4976e3048ff37af04cb92389036b6ac1867bd9
+  parent_sha: 8c933664f4621bd808cf3f0e6780f4f5b095ce67
+  nodeid: distributed/tests/test_jupyter.py::test_shutsdown_cleanly
+  cause: TODO
+  subject: 'Fix flaky test: test_shutsdown_cleanly (#8582)'
+  date: '2024-03-18'
+- id: restart_waits_for_new_workers
+  pr: 8573
+  fix_sha: 54ed6a1290aea637e4ae2260fcfb6c988c1cd971
+  parent_sha: 40daaf090e50619921c10a0dec992151b713a0d5
+  nodeid: distributed/tests/test_scheduler.py::test_restart_waits_for_new_workers
+  cause: TODO
+  subject: Fix flaky test_restart_waits_for_new_workers (#8573)
+  date: '2024-03-12'
+- id: raise_on_incompatible_partitions
+  pr: 8571
+  fix_sha: 40daaf090e50619921c10a0dec992151b713a0d5
+  parent_sha: 35a26afd87cb44c2efdd1486146da011cb8ce26b
+  nodeid: distributed/shuffle/tests/test_shuffle.py::test_raise_on_incompatible_partitions
+  cause: TODO
+  subject: Fix flaky test_raise_on_incompatible_partitions (#8571)
+  date: '2024-03-12'
+- id: Future_release_sync
+  pr: 8562
+  fix_sha: f595c9eb821c01d26e9a013c4f530161728f0a25
+  parent_sha: b1597b67a2d8b88497dd281da2bd6380296f566b
+  nodeid: distributed/tests/test_client.py::test_Future_release_sync
+  cause: TODO
+  subject: Fix flaky test_Future_release_sync (#8562)
+  date: '2024-03-08'
+- id: flaky_connect_recover_with_retry
+  pr: 8556
+  fix_sha: b1597b67a2d8b88497dd281da2bd6380296f566b
+  parent_sha: bec6ea59d4535d972d3b82a8cef8a6697f637b18
+  nodeid: distributed/shuffle/tests/test_shuffle.py::test_flaky_connect_recover_with_retry
+  cause: TODO
+  subject: Fix flaky `test_flaky_connect_recover_with_retry` (#8556)
+  date: '2024-03-05'
+- id: compute_per_key
+  pr: 8521
+  fix_sha: 9f110dfba158eb70ec34829858a9141a312a4d74
+  parent_sha: baeaae932df486488db13e37625646bf01778c5b
+  nodeid: distributed/dashboard/tests/test_scheduler_bokeh.py::test_compute_per_key
+  cause: TODO
+  subject: Fix flaky test_compute_per_key (#8521)
+  date: '2024-02-26'
+- id: no_workers_timeout_queued
+  pr: 8523
+  fix_sha: baeaae932df486488db13e37625646bf01778c5b
+  parent_sha: 9bdb381f9e05d3b66b0a6500754f2df033d204db
+  nodeid: distributed/tests/test_scheduler.py::test_no_workers_timeout_queued
+  cause: TODO
+  subject: Fix flaky test_no_workers_timeout_queued (#8523)
+  date: '2024-02-26'
+- id: subprocess_cluster_does_not_depend_on_lo
+  pr: 8417
+  fix_sha: 415d4fa5048edb49d0523caa33269b34bcb4eca1
+  parent_sha: 89183a1cb94447ea8046c13760000c0fa8de8230
+  nodeid: distributed/deploy/tests/test_subprocess.py::test_subprocess_cluster_does_not_depend_on_logging
+  cause: TODO
+  subject: Fix flaky test_subprocess_cluster_does_not_depend_on_logging (#8417)
+  date: '2023-12-18'
+- id: resources_reset_after_cancelled_task
+  pr: 8373
+  fix_sha: 6d1e1333a72dd78811883271511070c70369402b
+  parent_sha: 2f04dcb6ef10f2f5671a838b8bda90cdd20d4530
+  nodeid: distributed/tests/test_scheduler.py::test_resources_reset_after_cancelled_task
+  cause: TODO
+  subject: Fix flaky `test_resources_reset_after_cancelled_task` (#8373)
+  date: '2023-11-29'
+- id: close_connections
+  pr: 8231
+  fix_sha: ebff4a514f9d208a183295f4921f066ae317df57
+  parent_sha: 76f382258bc7fca1db8f3d34373980c3028421ab
+  nodeid: distributed/tests/test_stress.py::test_close_connections
+  cause: TODO
+  subject: Fix flaky test_close_connections (#8231)
+  date: '2023-10-04'
+- id: popen_timeout
+  pr: 8229
+  fix_sha: 76f382258bc7fca1db8f3d34373980c3028421ab
+  parent_sha: 3fb332d6d83f99088e45ffe8c03f6b47062f922d
+  nodeid: distributed/tests/test_utils_test.py::test_popen_timeout
+  cause: TODO
+  subject: Fix flaky test_popen_timeout (#8229)
+  date: '2023-10-04'
+- id: adapt_then_manual
+  pr: 8228
+  fix_sha: 3fb332d6d83f99088e45ffe8c03f6b47062f922d
+  parent_sha: f38cb418d76d92e0cb480de0b3ec881f599b6cfe
+  nodeid: distributed/deploy/tests/test_local.py::test_adapt_then_manual
+  cause: TODO
+  subject: Fix flaky test_adapt_then_manual (#8228)
+  date: '2023-10-04'
+- id: spans
+  pr: 8222
+  fix_sha: 9967a3c84fe2952aba6f193b42dd5de0aa67052d
+  parent_sha: b14f6ae0ea2e097365791eb334fa1f153a113acc
+  nodeid: distributed/tests/test_spans.py::test_spans
+  cause: TODO
+  subject: Fix flaky test_spans (v2) (#8222)
+  date: '2023-10-02'
+- id: worker_metrics
+  pr: 8154
+  fix_sha: ef5914251874614caeb3947397dc5026753f699d
+  parent_sha: c6d929b1eca7506c2d219cab9f2c69d6e4b63257
+  nodeid: distributed/tests/test_spans.py::test_worker_metrics
+  cause: TODO
+  subject: Fix flaky test_worker_metrics (#8154)
+  date: '2023-09-04'
+- id: spans-8132
+  pr: 8132
+  fix_sha: a48824d58af9648efed6ab19e6aee4e4d332d6d4
+  parent_sha: ed8afca71d6e505e0ce8bc199a758726d2280c7f
+  nodeid: distributed/tests/test_spans.py::test_spans
+  cause: TODO
+  subject: Fix flakiness in test_spans (#8132)
+  date: '2023-08-29'
+- id: task_counter
+  pr: 8134
+  fix_sha: dae3e8720c603d35de442c48a6938e0c0bfd7bb9
+  parent_sha: b91d0ab76c85ba9739306730e50be0dacb7a916a
+  nodeid: distributed/tests/test_worker_state_machine.py::test_task_counter
+  cause: TODO
+  subject: Fix flaky test_task_counter (#8134)
+  date: '2023-08-25'
+- id: simple
+  pr: 8085
+  fix_sha: 9b8f3b88400e81a46a2e04fc742bf68ff838501e
+  parent_sha: de86523e2bc9a7b2fe7afd7c4053212c244aaaed
+  nodeid: distributed/tests/test_asyncprocess.py::test_simple
+  cause: TODO
+  subject: Fix flaky test_asyncprocess.py::test_simple (#8085)
+  date: '2023-08-09'
+- id: worker_metrics-8069
+  pr: 8069
+  fix_sha: 4633e6e26313065ba9e0162005bded74a39e1563
+  parent_sha: 84e1984a14bb9a6ef0b5fda07ff65582e580fd0a
+  nodeid: distributed/tests/test_spans.py::test_worker_metrics
+  cause: TODO
+  subject: Fix flaky test_worker_metrics (#8069)
+  date: '2023-08-03'
+- id: send_metrics_to_scheduler
+  pr: 7931
+  fix_sha: d41d547918b8c8bc169b71013b9447f0cde21632
+  parent_sha: abe8745dbc14a849555119e00e6e9d69ee6650e0
+  nodeid: distributed/tests/test_worker_metrics.py::test_send_metrics_to_scheduler
+  cause: TODO
+  subject: Fix flaky test_send_metrics_to_scheduler (#7931)
+  date: '2023-06-19'
+- id: single_executable_deprecated
+  pr: 7817
+  fix_sha: 6d07da66b6c8a03812b535e873e891b606c4dbe7
+  parent_sha: 2ab8cbd3b3f164a25665ee9195b876f9122a40f9
+  nodeid: distributed/cli/tests/test_dask_worker.py::test_single_executable_deprecated
+  cause: TODO
+  subject: Fix flaky `test_dask_worker.py::test_single_executable_deprecated` (#7817)
+  date: '2023-05-04'
+- id: malloc_trim_threshold
+  pr: 7764
+  fix_sha: 04610b7ee2d9814518f055d89cfb70201486ec6f
+  parent_sha: 1ccc312a3d240609a84e973f5bdc7d01eb042a22
+  nodeid: distributed/tests/test_nanny.py::test_malloc_trim_threshold
+  cause: TODO
+  subject: Fix flaky `test_malloc_trim_threshold` in CI (#7764)
+  date: '2023-04-10'
+- id: digests
+  pr: 7454
+  fix_sha: 7514fa3d1c0051e75632b5a30aef2ef420cbbf23
+  parent_sha: 3619923a1aec2fa51bf9dcd099560742b61121cc
+  nodeid: distributed/tests/test_worker_memory.py::test_digests
+  cause: TODO
+  subject: Fix flaky test_digests (#7454)
+  date: '2023-01-05'
+- id: pause_while_spilling
+  pr: 7334
+  fix_sha: 2311d4db9d249fa3aec7dbaf8cc2745acf77719d
+  parent_sha: 856d403bf476be7f0382e8fb90290fd9443a98f0
+  nodeid: distributed/tests/test_worker_memory.py::test_pause_while_spilling
+  cause: TODO
+  subject: Fix flaky `test_pause_while_spilling` (#7334)
+  date: '2022-11-19'
+- id: include_communication_in_occupancy
+  pr: 7212
+  fix_sha: 9c8ff86ecb5f26c2e8da4510c8a320bb396ead1c
+  parent_sha: 581b603efcb6905eb14b7d8725d794c2697057c6
+  nodeid: distributed/tests/test_scheduler.py::test_include_communication_in_occupancy
+  cause: TODO
+  subject: Fix flaky test_include_communication_in_occupancy (#7212)
+  date: '2022-10-28'
+- id: wall_clock
+  pr: 6879
+  fix_sha: 75ef3c9fa34e0dcef9cacff09b55a45efc576dc7
+  parent_sha: 99a2db1cb75e4edf3c9e1c4ed8c691a0a47e71c5
+  nodeid: distributed/tests/test_metrics.py::test_wall_clock
+  cause: TODO
+  subject: Fix flaky test_wall_clock (#6879)
+  date: '2022-08-12'
+- id: worker_who_has_clears_after_failed_conne
+  pr: 6832
+  fix_sha: ac487b80b4bb778aca49c82a629e4ecd46103e61
+  parent_sha: 97dbfa646859e4a4bc0e16e3da08f2620e2d4e63
+  nodeid: distributed/tests/test_failed_workers.py::test_worker_who_has_clears_after_failed_connection
+  cause: TODO
+  subject: Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)
+  date: '2022-08-05'
+- id: async_task_group_call_later_executes_del
+  pr: 6744
+  fix_sha: f30bacc6d6ff370e15384b242d0d7175e1cb0b46
+  parent_sha: f12da73dbc01277bdf72cac1383aa42277ac130f
+  nodeid: distributed/tests/test_core.py::test_async_task_group_call_later_executes_delayed_task_in_background
+  cause: TODO
+  subject: Fix flaky `test_async_task_group_call_later_executes_delayed_task_in_background` (#6744)
+  date: '2022-07-20'
+- id: gather_dep_one_worker_always_busy
+  pr: 6554
+  fix_sha: 6272e20c5b80311c79a0bdb788f35f36c7afd86f
+  parent_sha: 059798a85fb75ab0b7f914da16ce6c5ce8dab1d6
+  nodeid: distributed/tests/test_worker.py::test_gather_dep_one_worker_always_busy
+  cause: TODO
+  subject: Fix flaky test_gather_dep_one_worker_always_busy (#6554)
+  date: '2022-06-10'
+- id: watch_requires_lock_to_run
+  pr: 6469
+  fix_sha: c2b28cf4da1011411d6f175546c8d6d669c9ac2c
+  parent_sha: 5feb17151cdf660a3443abf8596444a9f51dc575
+  nodeid: distributed/tests/test_profile.py::test_watch_requires_lock_to_run
+  cause: TODO
+  subject: Restructure `test_watch_requires_lock_to_run` to avoid flakes (#6469)
+  date: '2022-05-31'
+- id: in_flight_lost_after_resumed
+  pr: 6372
+  fix_sha: 33fc50ca9817216bb4105b68f5e0859ebfb80fdb
+  parent_sha: 4d292461ecf4a33a78547b94648064051fd757d3
+  nodeid: distributed/tests/test_cancelled_state.py::test_in_flight_lost_after_resumed
+  cause: TODO
+  subject: Fix flaky test_in_flight_lost_after_resumed (#6372)
+  date: '2022-05-19'
+- id: dont_steal_long_running_tasks
+  pr: 6197
+  fix_sha: bd910f007c51f0e8d73943cbf53ab66ee0ffaac6
+  parent_sha: 4e61a0f1d0bbb28e4a23bb994b2f23e07cea8171
+  nodeid: distributed/tests/test_steal.py::test_dont_steal_long_running_tasks
+  cause: TODO
+  subject: Fix flaky test_dont_steal_long_running_tasks (#6197)
+  date: '2022-04-26'
+- id: cancel_fire_and_forget
+  pr: 6099
+  fix_sha: 609817ba4de8ae031e89370079da06de5abb279b
+  parent_sha: c9dcbe7ee87be83fde1156f18e88ebe2da992c0c
+  nodeid: distributed/tests/test_scheduler.py::test_cancel_fire_and_forget
+  cause: TODO
+  subject: Fix flaky test_cancel_fire_and_forget (#6099)
+  date: '2022-04-20'
+- id: worker_time_to_live
+  pr: 6061
+  fix_sha: cd2ce86979de76c77ae361e1e03d1f74d3efbf53
+  parent_sha: bddc3f24bc3ea59858fe359a985001b7be95889e
+  nodeid: distributed/tests/test_failed_workers.py::test_worker_time_to_live
+  cause: TODO
+  subject: Fix flaky test_worker_time_to_live (#6061)
+  date: '2022-04-06'
+- id: as_completed_async_for_cancel
+  pr: 6072
+  fix_sha: bddc3f24bc3ea59858fe359a985001b7be95889e
+  parent_sha: d074c9e3997ec578a2595d7cbca81f2dd1fe8460
+  nodeid: distributed/tests/test_client.py::test_as_completed_async_for_cancel
+  cause: TODO
+  subject: Fix flaky test_as_completed_async_for_cancel (#6072)
+  date: '2022-04-06'
+- id: reconnect
+  pr: 6000
+  fix_sha: bb091d5ec7d3ce4eb4a58e0957cba9cdf3da1d6a
+  parent_sha: 2ff681cc0630badcd3175ea45d74760f7ad9a10d
+  nodeid: distributed/tests/test_client.py::test_reconnect
+  cause: TODO
+  subject: Make test_reconnect async (#6000)
+  date: '2022-03-31'
+- id: weakref_cache
+  pr: 5978
+  fix_sha: 4ddb006e166d0028919da436233934317ae087e9
+  parent_sha: e8c3eac3145ac0b6c6c8949e0eb34ad61fcc18db
+  nodeid: distributed/tests/test_spill.py::test_weakref_cache
+  cause: TODO
+  subject: Fix flaky test_weakref_cache (#5978)
+  date: '2022-03-23'
+- id: nanny_worker_port_range
+  pr: 5980
+  fix_sha: 4cf13756e1ca0500c00dedb74f1139a5fef2c196
+  parent_sha: 4866615866af3daab115ea3da99fcc668a3e2482
+  nodeid: distributed/cli/tests/test_dask_worker.py::test_nanny_worker_port_range
+  cause: TODO
+  subject: Use broader range in test_nanny_worker_port_range (#5980)
+  date: '2022-03-23'
+- id: remove_replicas_while_computing
+  pr: 5860
+  fix_sha: c9277e1329419a24613aa52e4477424ce45dd983
+  parent_sha: 5553177b8540817428ca4f62f34cb3b9684e90b6
+  nodeid: distributed/tests/test_worker.py::test_remove_replicas_while_computing
+  cause: TODO
+  subject: Fix flaky test_remove_replicas_while_computing (#5860)
+  date: '2022-02-25'
+- id: ucx_config_w_env_var
+  pr: 5765
+  fix_sha: 820427a3d59e0bbf1a9450af0adaa6c69b699e8b
+  parent_sha: 91f899e72e19ef7dbab71ffc1fb1a259022f1e9a
+  nodeid: distributed/comm/tests/test_ucx_config.py::test_ucx_config_w_env_var
+  cause: TODO
+  subject: Remove `test_ucx_config_w_env_var` flaky condition (#5765)
+  date: '2022-02-14'
+- id: robust_to_bad_sizeof_estimates
+  pr: 5753
+  fix_sha: d0a93e950d70680c41959c517a68ee6fc0ce2138
+  parent_sha: 7ef57240dbc8a4c9c7c32e77fd0661708bc866fe
+  nodeid: distributed/tests/test_worker.py::test_robust_to_bad_sizeof_estimates
+  cause: TODO
+  subject: Fix flaky test_robust_to_bad_sizeof_estimates (#5753)
+  date: '2022-02-08'
+- id: exit_callback
+  pr: 5713
+  fix_sha: 713204b9757065cc1ce6df3574957a79a9f56ea6
+  parent_sha: 2b83fac4207341cb0bc0230fa9c6622caa90d659
+  nodeid: distributed/tests/test_asyncprocess.py::test_exit_callback
+  cause: TODO
+  subject: Fix flaky test_exit_callback test (#5713)
+  date: '2022-02-01'
+- id: no_reconnect
+  pr: 5686
+  fix_sha: dbc5b0fbb92ea8271076e9cabd89bafeaeed94ca
+  parent_sha: c16bc0f7091bac436800b82489b5a931a9eb9762
+  nodeid: distributed/cli/tests/test_dask_worker.py::test_no_reconnect
+  cause: TODO
+  subject: Fix flaky `test_no_reconnect[--no-nanny]` (#5686)
+  date: '2022-01-27'
+- id: close_gracefully
+  pr: 5677
+  fix_sha: 0f6a4dfe6fe985779285ed6d0a03ac4b1c06ceee
+  parent_sha: 091dd3e8c20c53968696d5286a89dbcddaebcece
+  nodeid: distributed/tests/test_worker.py::test_close_gracefully
+  cause: TODO
+  subject: Fix flaky test_close_gracefully and test_lifetime (#5677)
+  date: '2022-01-25'
+- id: workspace_concurrency
+  pr: 5690
+  fix_sha: 091dd3e8c20c53968696d5286a89dbcddaebcece
+  parent_sha: 867a54e7e71d6f16449f3119f015c69ecf8d5b3a
+  nodeid: distributed/tests/test_diskutils.py::test_workspace_concurrency
+  cause: TODO
+  subject: Fix flaky test_workspace_concurrency (#5690)
+  date: '2022-01-25'
+- id: get_partition
+  pr: 5689
+  fix_sha: 4e2c1b36a9cfb7df092f47ca604511319cbeab52
+  parent_sha: d956ef6b7ae09634fe9307e9da1e2de1fc487e8d
+  nodeid: distributed/shuffle/tests/test_shuffle_extension.py::test_get_partition
+  cause: TODO
+  subject: Fix flaky `test_shuffle_extension.py::test_get_partition` (#5689)
+  date: '2022-01-24'
+- id: dump_cluster_unresponsive_remote_worker
+  pr: 5679
+  fix_sha: 337f152a0eccf7c1511c0462f007dda6d507e4d3
+  parent_sha: b34171151d2d265ce747db19f66677a27bb31915
+  nodeid: distributed/tests/test_utils_test.py::test_dump_cluster_unresponsive_remote_worker
+  cause: TODO
+  subject: Fix flaky `test_dump_cluster_unresponsive_remote_worker` (#5679)
+  date: '2022-01-21'
+- id: drop_with_paused_workers_with_running_ta
+  pr: 5673
+  fix_sha: 2a3ee566c85ba6c19a91b0c415e990da6812437a
+  parent_sha: feac52b49292781e78beff8226407f3a5f2e563e
+  nodeid: distributed/tests/test_active_memory_manager.py::test_drop_with_paused_workers_with_running_tasks_3_4
+  cause: TODO
+  subject: Fix flaky test_drop_with_paused_workers_with_running_tasks_3_4 (#5673)
+  date: '2022-01-20'

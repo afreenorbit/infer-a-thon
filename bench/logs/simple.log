@@ -1,0 +1,8 @@
+# source: https://github.com/dask/distributed/pull/8085
+t1 = time()
+        while wr2() is not None:
+            await asyncio.sleep(0.01)
+            gc.collect()
+            dt = time() - t1
+>           assert dt < 2.0
+E           assert 2.083622694015503 < 2.0

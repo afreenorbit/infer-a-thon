@@ -1,0 +1,4 @@
+# source: https://github.com/dask/distributed/pull/8523
+>       assert s.queued or math.isinf(s.WORKER_SATURATION)
+E       AssertionError: assert (<HeapSet: 0 items> or False)
+E        +  where <HeapSet: 0 items> = <Scheduler 'tcp://127.0.0.1:42673', workers: 1, cores: 1, tasks: 2>.queued

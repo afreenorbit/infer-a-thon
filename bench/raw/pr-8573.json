@@ -1,0 +1,1 @@
+{"number": 8573, "title": "Fix flaky test_restart_waits_for_new_workers", "body": "https://github.com/dask/distributed/pull/8571/checks?check_run_id=22534355076\r\n\r\n```\r\n>       assert s.workers.keys().isdisjoint(original_workers.keys())\r\nE       AssertionError: assert False\r\n```", "html_url": "https://github.com/dask/distributed/pull/8573"}

@@ -1,0 +1,4 @@
+# source: https://github.com/dask/distributed/pull/8571
+E           AssertionError: Regex pattern did not match.
+E            Regex: 'shuffling \\w* failed'
+E            Input: 'shuffle_barrier failed during shuffle c593d0fd37e591da8ff25429ed7c9655'

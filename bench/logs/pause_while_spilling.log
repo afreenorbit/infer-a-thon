@@ -1,0 +1,84 @@
+# source: https://github.com/dask/distributed/issues/7073
+__________________________ test_pause_while_spilling ___________________________
+
+args = (), kwds = {}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+
+/usr/share/miniconda3/envs/dask-distributed/lib/python3.9/contextlib.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/share/miniconda3/envs/dask-distributed/lib/python3.9/contextlib.py:79: in inner
+    return func(*args, **kwds)
+distributed/utils_test.py:1089: in test_func
+    return _run_and_close_tornado(async_fn_outer)
+distributed/utils_test.py:382: in _run_and_close_tornado
+    return asyncio.run(inner_fn())
+/usr/share/miniconda3/envs/dask-distributed/lib/python3.9/asyncio/runners.py:44: in run
+    return loop.run_until_complete(main)
+/usr/share/miniconda3/envs/dask-distributed/lib/python3.9/asyncio/base_events.py:647: in run_until_complete
+    return future.result()
+distributed/utils_test.py:379: in inner_fn
+    return await async_fn(*args, **kwargs)
+distributed/utils_test.py:1086: in async_fn_outer
+    return await asyncio.wait_for(async_fn(), timeout=timeout * 2)
+/usr/share/miniconda3/envs/dask-distributed/lib/python3.9/asyncio/tasks.py:479: in wait_for
+    return fut.result()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def async_fn():
+        result = None
+        with dask.config.set(config):
+            async with _cluster_factory() as (s, workers), _client_factory(
+                s
+            ) as c:
+                args = [s] + workers
+                if c is not None:
+                    args = [c] + args
+                try:
+                    coro = func(*args, *outer_args, **kwargs)
+                    task = asyncio.create_task(coro)
+                    coro2 = asyncio.wait_for(asyncio.shield(task), timeout)
+                    result = await coro2
+                    validate_state(s, *workers)
+    
+                except asyncio.TimeoutError:
+                    assert task
+                    buffer = io.StringIO()
+                    # This stack indicates where the coro/test is suspended
+                    task.print_stack(file=buffer)
+    
+                    if cluster_dump_directory:
+                        await dump_cluster_state(
+                            s=s,
+                            ws=workers,
+                            output_dir=cluster_dump_directory,
+                            func_name=func.__name__,
+                        )
+    
+                    task.cancel()
+                    while not task.cancelled():
+                        await asyncio.sleep(0.01)
+    
+                    # Hopefully, the hang has been caused by inconsistent
+                    # state, which should be much more meaningful than the
+                    # timeout
+                    validate_state(s, *workers)
+    
+                    # Remove as much of the traceback as possible; it's
+                    # uninteresting boilerplate from utils_test and asyncio
+                    # and not from the code being tested.
+>                   raise asyncio.TimeoutError(
+                        f"Test timeout after {timeout}s.\n"
+                        "========== Test stack trace starts here ==========\n"
+                        f"{buffer.getvalue()}"
+                    ) from None
+E                   asyncio.exceptions.TimeoutError: Test timeout after 30s.
+E                   ========== Test stack trace starts here ==========
+E                   Stack for <Task pending name='Task-187433' coro=<test_pause_while_spilling() running at /home/runner/work/distributed/distributed/distributed/tests/test_worker_memory.py:925> wait_for=<Future pending cb=[<TaskWakeupMethWrapper object at 0x7f02e8ee2e50>()]>> (most recent call last):
+E                     File "/home/runner/work/distributed/distributed/distributed/tests/test_worker_memory.py", line 925, in test_pause_while_spilling
+E                       await asyncio.sleep(0.01)
+
+distributed/utils_test.py:1023: TimeoutError

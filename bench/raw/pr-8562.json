@@ -1,0 +1,1 @@
+{"number": 8562, "title": "Fix flaky test_Future_release_sync", "body": "macos instances can slumber (preempted by the hypervisor?) for extended periods of time occasionally. 0.3s just isn't enough there.", "html_url": "https://github.com/dask/distributed/pull/8562"}

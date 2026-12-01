@@ -1,0 +1,31 @@
+# source: https://github.com/dask/distributed/issues/4955
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+c = <Client: No scheduler connected>
+s = <Scheduler: "tcp://127.0.0.1:52494" workers: 0 cores: 0, tasks: 0>
+a = <Worker: 'tcp://127.0.0.1:52495', 0, Status.closed, stored: 0, running: 0/1, ready: 0, comm: 0, waiting: -4>
+b = <Worker: 'tcp://127.0.0.1:52497', 1, Status.closed, stored: 0, running: 0/2, ready: 0, comm: 0, waiting: -2>
+
+    @pytest.mark.flaky(reruns=10, reruns_delay=5, condition=MACOS)
+    @gen_cluster(client=True, scheduler_kwargs={"dashboard": True})
+    async def test_compute_per_key(c, s, a, b):
+        mbk = ComputePerKey(s)
+    
+        da = pytest.importorskip("dask.array")
+        x = (da.ones((20, 20), chunks=(10, 10)) + 1).persist(optimize_graph=False)
+    
+        await x
+        y = await dask.delayed(inc)(1).persist()
+        z = (x + x.T) - x.mean(axis=0)
+        await c.compute(z.sum())
+    
+        mbk.update()
+        http_client = AsyncHTTPClient()
+        response = await http_client.fetch(
+            "http://localhost:%d/individual-compute-time-per-key" % s.http_server.port
+        )
+        assert response.code == 200
+>       assert ("sum-aggregate") in mbk.compute_source.data["names"]
+E       AssertionError: assert 'sum-aggregate' in ['mean_chunk', 'sum', 'ones', 'add', 'mean_agg-aggregate']
+
+distributed\dashboard\tests\test_scheduler_bokeh.py:808: AssertionError

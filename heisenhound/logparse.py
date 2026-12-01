@@ -209,6 +209,13 @@ def parse_log(raw: str, dedupe: bool = True) -> list[Failure]:
                                     frames=frames, section="\n".join(body).strip(),
                                     summary=elines[0] if elines else ""))
 
+    # Bare fragments (e.g. a traceback pasted into an issue): treat the whole text as one section.
+    if not failures:
+        exc, elines, frames = _parse_section(lines)
+        if elines or frames:
+            failures.append(Failure(nodeid="", exception=exc, error_lines=elines, frames=frames,
+                                    section="\n".join(lines).strip(), summary=elines[0] if elines else ""))
+
     if dedupe:
         seen, unique = set(), []
         for f in failures:

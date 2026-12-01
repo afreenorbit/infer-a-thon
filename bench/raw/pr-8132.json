@@ -1,0 +1,1 @@
+{"number": 8132, "title": "Fix flakiness in test_spans", "body": "- Follow-up to #8102\n\nSample failure:\nhttps://github.com/dask/distributed/pull/8122/checks?check_run_id=16084276385", "html_url": "https://github.com/dask/distributed/pull/8132"}

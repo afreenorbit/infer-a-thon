@@ -1,0 +1,7 @@
+# source: https://github.com/dask/distributed/pull/9404
+FAILED distributed/tests/test_scheduler.py::test_memory - AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got:
+Process memory (RSS)  : 323.94 MiB
+  - managed by Dask   : 0 B
+  - unmanaged (old)   : 152.23 MiB
+  - unmanaged (recent): 171.70 MiB
+Spilled to disk       : 0 B

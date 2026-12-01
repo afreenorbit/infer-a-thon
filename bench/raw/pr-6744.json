@@ -1,0 +1,1 @@
+{"number": 6744, "title": "Fix flaky `test_async_task_group_call_later_executes_delayed_task_in_background`", "body": "Closes #6741\r\n\r\n- [ ] Tests added / passed\r\n- [ ] Passes `pre-commit run --all-files`\r\n", "html_url": "https://github.com/dask/distributed/pull/6744"}

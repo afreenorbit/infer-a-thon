@@ -1,0 +1,1 @@
+{"number": 8229, "title": "Fix flaky test_popen_timeout", "body": "![image](https://github.com/dask/distributed/assets/6213168/6ed93780-ef36-47af-807b-e64e4953407b)\r\n\r\nThe test is now rock solid (ran 200 times per CI environment)", "html_url": "https://github.com/dask/distributed/pull/8229"}

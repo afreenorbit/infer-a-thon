@@ -1,0 +1,5 @@
+# source: https://github.com/dask/distributed/pull/6197
+actual_total_occupancy = 0
+        for worker, ws in self.workers.items():
+>           assert abs(sum(ws.processing.values()) - ws.occupancy) < 1e-8
+E           AssertionError

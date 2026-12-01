@@ -142,7 +142,7 @@ class FlakeAgent:
                 if f.nodeid == nodeid or nodeid.endswith(f.nodeid) or f.nodeid.endswith(nodeid):
                     return f
             for f in failures:
-                if f.test_name == name:
+                if f.test_name == name or not f.nodeid:  # unnamed = bare traceback fragment
                     f.nodeid = nodeid
                     return f
             return Failure(nodeid=nodeid)

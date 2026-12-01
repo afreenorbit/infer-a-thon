@@ -1,0 +1,1 @@
+{"number": 9277, "title": "Fix flaky `test_call_stack_future`", "body": "All timing-based tests are intrinsically flaky.\n\nhttps://github.com/dask/distributed/actions/runs/26439946677/job/77831618620?pr=9275", "html_url": "https://github.com/dask/distributed/pull/9277"}

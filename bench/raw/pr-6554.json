@@ -1,0 +1,1 @@
+{"number": 6554, "title": "Fix flaky test_gather_dep_one_worker_always_busy", "body": "Closes #6533 \r\nThe test was failing because the CI host would occasionally not fit at least 3 runs of PeriodicCallback(150ms) + network comms in a 500ms window.\r\nNow relaxed to at least 2 runs in a 800ms window.", "html_url": "https://github.com/dask/distributed/pull/6554"}

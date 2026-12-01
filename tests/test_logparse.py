@@ -124,3 +124,18 @@ def test_summarize_counts():
 def test_failure_roundtrip():
     (f,) = parse_log(read("comm_closed.log"))
     assert Failure.from_dict(f.to_dict()) == f
+
+
+def test_real_ci_log_from_distributed_issue():
+    """Real failure pasted in dask/distributed#4957 (long tb format, gen_cluster wrapper)."""
+    fails = parse_log(read("real_ci_steal_twice.log"))
+    names = {f.test_name for f in fails}
+    assert "test_steal_twice" in names
+    f = next(f for f in fails if f.test_name == "test_steal_twice")
+    assert f.exception and f.error_lines
+
+
+def test_bare_fragment_becomes_unnamed_failure():
+    (f,) = parse_log(read("real_fragment.log"))
+    assert f.nodeid == "" and f.exception == "AssertionError"
+    assert "HeapSet" in f.error_lines[0]
