@@ -8,6 +8,8 @@
 > *A Heisenbug disappears the moment you look at it. Heisenhound pins it down, makes it fail on
 > demand, fixes it, and brings back the numbers.*
 
+**Judges: see [SUBMISSION.md](SUBMISSION.md)** — every brief requirement mapped to its evidence.
+
 Built for the **Infer-a-Thon (Superlinked × GeekRoom) — Track 2: Agentic Engineering**.
 Target codebase: [`dask/distributed`](https://github.com/dask/distributed) (~139k LOC).
 
@@ -204,8 +206,6 @@ scripts/       sie_smoke · mine_cases · fetch_failures · scout_repro · build
 bench/         cases.yaml (59 hand-labelled dask/distributed cases) · logs/ · replay/ · results/
 tests/         unit + end-to-end tests (toy repo with a seeded flaky test), all offline
 ```
-
-**Judges: see [SUBMISSION.md](SUBMISSION.md)** — every brief requirement mapped to its evidence.
 
 For contributors and AI agents: start with **[AGENTS.md](AGENTS.md)**. The original plan is in
 [BUILD_PLAN.md](BUILD_PLAN.md).
