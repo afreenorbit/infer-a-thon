@@ -12,6 +12,10 @@ from .gitutil import GitError, current_branch, git
 from .policy import PROTECTED_BRANCHES, check_command
 
 
+# A line-number gutter an LLM copied from a prompt, e.g. "6031 | code" or "6036.1|code"
+GUTTER_RE = re.compile(r"^\s*\d+(?:\.\d+)?\s?\| ?")
+
+
 class PatchError(RuntimeError):
     pass
 
@@ -104,7 +108,7 @@ def _parse_patch(diff: str) -> list[tuple[str, bool, list[list[str]]]]:
             i += 1
             continue
         if files and files[-1][2] and (line[:1] in (" ", "+", "-") or line == ""):
-            files[-1][2][-1].append(line)
+            files[-1][2][-1].append(line[:1] + GUTTER_RE.sub("", line[1:], count=1) if line else line)
         i += 1
     for _, _, hunks in files:  # drop trailing blank lines that are just the end of the text
         for h in hunks:

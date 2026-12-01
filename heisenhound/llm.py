@@ -157,6 +157,9 @@ EVERY time with the SAME error as in CI. Typical tools: inject `await asyncio.sl
 `time.sleep(...)` at the racy point, shrink a timeout, raise/lower nthreads or worker counts,
 pre-bind a port, run a polluting step first, patch a function with monkeypatch to be slow.
 Put the change in the test file or test helpers (not library code) whenever possible.
+The reproducer may ONLY INSERT lines (it is refused if it changes or removes any existing line):
+it must perturb timing/ordering so the ORIGINAL test code hits the race - not create a different bug
+(e.g. do not close/cancel objects the test still uses).
 Tag EVERY added line with the comment `# heisenhound-repro`."""
 
 FIX_TASK = """\

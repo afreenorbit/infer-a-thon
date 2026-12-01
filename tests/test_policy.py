@@ -78,3 +78,10 @@ def test_action_log_roundtrip(tmp_path):
     rows = log.read()
     assert [r["kind"] for r in rows] == ["run", "blocked"]
     assert rows[0]["failed"] == 3 and "ts" in rows[0]
+
+
+def test_reproducer_must_be_additive():
+    import toy_patches as P
+    assert check_patch(P.REPRO, additive_only=True).allowed
+    v = check_patch(P.CHEAT_REMOVE_ASSERT, additive_only=True)  # removes an existing line
+    assert not v.allowed and "may only insert lines" in v.reason

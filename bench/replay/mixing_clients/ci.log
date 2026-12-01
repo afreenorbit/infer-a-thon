@@ -1,13 +1,13 @@
-# reconstructed: failure mode of test_mixing_clients_same_scheduler before #9229 (c2's update-graph
-# reaches the scheduler before c1's; the shared task is leaked). Same exception/frames as a real run.
+# source: natural failure of the pre-fix test on the dev machine (8/30 runs failed, 2026-12-01).
+# This is the race described in PR #9229: c2's update-graph reaches the scheduler before c1's.
 =================================== FAILURES ===================================
 _____________________ test_mixing_clients_same_scheduler ______________________
-distributed/utils_test.py:1090: in test_func
-    return _run_and_close_tornado(async_fn_outer)
-distributed/tests/test_client.py:6039: in test_mixing_clients_same_scheduler
-    assert not s.tasks
-E   AssertionError: assert not {'inc-79bd6ad8fddafb0a73473b9d4cf597a2': <TaskState 'inc-79bd6ad8fddafb0a73473b9d4cf597a2' memory>}
-E    +  where {'inc-79bd6ad8fddafb0a73473b9d4cf597a2': <TaskState 'inc-79bd6ad8fddafb0a73473b9d4cf597a2' memory>} = <Scheduler 'tcp://127.0.0.1:41231', workers: 2, cores: 3, tasks: 1>.tasks
+distributed\tests\test_client.py:6038: in test_mixing_clients_same_scheduler
+    assert await c2.submit(inc, future) == 3
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+distributed\client.py:431: in _result
+    raise exception
+E   distributed.client.FutureCancelledError: inc-21b656e48736b7437d9f3473c88e6711 cancelled for reason: lost dependencies.
 =========================== short test summary info ============================
-FAILED distributed/tests/test_client.py::test_mixing_clients_same_scheduler - AssertionError: assert not {'inc-79bd6ad8fddafb0a73473b9d4cf597a2': <TaskState 'inc-79bd6ad8fddafb0a73473b9d4cf597a2' memory>}
-========================= 1 failed, 1342 passed in 912.31s ======================
+FAILED distributed/tests/test_client.py::test_mixing_clients_same_scheduler - distributed.client.FutureCancelledError: inc-21b656e48736b7437d9f3473c88e6711 cancelled for reason: lost dependencies.
+======================== 8 failed, 22 passed in 12.03s =========================

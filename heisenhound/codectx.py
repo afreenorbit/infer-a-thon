@@ -9,7 +9,8 @@ from .logparse import Failure
 
 
 def numbered(lines: list[str], start: int) -> str:
-    return "\n".join(f"{start + i:5d} | {line}" for i, line in enumerate(lines))
+    """Source verbatim, no line-number gutter (LLMs copy gutters into their diffs); headings carry the range."""
+    return "\n".join(lines)
 
 
 def resolve_path(repo: str | Path, path: str) -> str | None:
@@ -69,4 +70,37 @@ def frame_context(repo: str | Path, failure: Failure, radius: int = 8, max_frame
         out.append(f"### {rel}:{line} in {func or '?'}\n{numbered(lines[lo - 1:hi], lo)}")
         if len(out) >= max_frames:
             break
+    return "\n\n".join(out)
+
+
+DEF_RE = __import__("re").compile(r"^[ +\-]?\s*(?:async\s+)?def\s+(\w+)|^[ +\-]?\s*class\s+(\w+)", __import__("re").M)
+
+
+def referenced_source(repo: str | Path, diff: str, max_chars: int = 6000) -> str:
+    """Real source of the functions/classes a (failed) diff refers to, so the LLM can ground its
+    next attempt instead of hallucinating code it never saw."""
+    from .patcher import _parse_patch
+    out, used = [], 0
+    for path, _, hunks in _parse_patch(diff):
+        p = Path(repo) / path
+        if not p.is_file():
+            out.append(f"### {path}: FILE DOES NOT EXIST")
+            continue
+        text = p.read_text(encoding="utf-8")
+        names = {m.group(1) or m.group(2) for h in hunks for m in DEF_RE.finditer("\n".join(h))}
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            continue
+        lines = text.splitlines()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names:
+                start = min([d.lineno for d in node.decorator_list] + [node.lineno])
+                src = "\n".join(lines[start - 1:min(node.end_lineno or start, start + 80)])
+                if used + len(src) > max_chars:
+                    break
+                used += len(src)
+                out.append(f"### {path} :: {node.name} (lines {start}-{node.end_lineno})\n{src}")
+        if names and not any(path in o for o in out):
+            out.append(f"### {path}: none of {sorted(names)} exist as functions in this file")
     return "\n\n".join(out)

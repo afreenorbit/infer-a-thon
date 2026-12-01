@@ -49,14 +49,13 @@ CHEAT_REMOVE_ASSERT = '''\
 '''
 
 # A reproducer that does NOT make the test fail (sleeps longer => passes).
-WEAK_REPRO = '''\
---- a/test_toy.py
+WEAK_REPRO = '''--- a/test_toy.py
 +++ b/test_toy.py
-@@ -14,4 +14,4 @@ def test_always_fails():
+@@ -14,4 +14,5 @@ def test_always_fails():
  def test_flaky():
      job = run_job()
--    time.sleep(0.05)  # assumes the job is done within 50ms
-+    time.sleep(0.5)  # heisenhound-repro
++    time.sleep(0.5)  # heisenhound-repro (wrong direction: gives the job MORE time)
+     time.sleep(0.05)  # assumes the job is done within 50ms
      assert job.done, "job not finished in time"
 '''
 

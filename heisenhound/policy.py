@@ -118,11 +118,17 @@ def diff_lines(diff: str) -> tuple[list[str], list[str]]:
     return added, removed
 
 
-def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHANGED_LINES) -> Verdict:
+def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHANGED_LINES,
+                additive_only: bool = False) -> Verdict:
+    """`additive_only` (reproducers): may only INSERT lines — perturb timing/config — never change or
+    remove existing code, otherwise a 'reproducer' can manufacture a different bug."""
     if not diff.strip():
         return Verdict(False, ["empty patch"])
     added, removed = diff_lines(diff)
     reasons: list[str] = []
+    real_removed = [l for l in removed if l.strip()]
+    if additive_only and real_removed:
+        reasons.append(f"a reproducer may only insert lines; it changes/removes {len(real_removed)} existing line(s)")
     for line in added:
         for rx, why in CHEAT_ADDED:
             if rx.search(line) and why not in reasons:

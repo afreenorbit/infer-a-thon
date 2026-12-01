@@ -44,3 +44,32 @@
 {"ts": "2026-12-01T18:08:30", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 121.8}
 {"ts": "2026-12-01T18:22:42", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.452}], "similar": ["Fix flaky test_include_communication_in_occupancy (#7212)", "Fix flaky test_asyncprocess.py::test_simple (#8085)", "Fix `distributed` pre-release's `distributed-impl` constraint (#5867)"]}
 {"ts": "2026-12-01T18:22:42", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:22:54", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 8, "errors": 0, "passed": 22, "seconds": 12.3, "summary": "8/30 failed (12s)"}
+{"ts": "2026-12-01T18:22:54", "kind": "llm_request", "task": "TASK", "chars": 6646}
+{"ts": "2026-12-01T18:22:57", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:22:57", "kind": "llm_request", "task": "TASK", "chars": 6912}
+{"ts": "2026-12-01T18:23:00", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:23:00", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:23:13", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 6, "errors": 0, "passed": 24, "seconds": 13.3, "summary": "6/30 failed (13s)"}
+{"ts": "2026-12-01T18:23:13", "kind": "signature", "attempt": 2, "same": false, "score": 0.0, "reason": "different exception: CI AssertionError vs local FutureCancelledError", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-aa1a2ed793df8154258ab803c44f45c9 cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-01T18:23:13", "kind": "llm_request", "task": "TASK", "chars": 8214}
+{"ts": "2026-12-01T18:23:17", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:23:17", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:23:28", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 1, "errors": 0, "passed": 29, "seconds": 10.7, "summary": "1/30 failed (11s)"}
+{"ts": "2026-12-01T18:23:28", "kind": "signature", "attempt": 3, "same": false, "score": 0.0, "reason": "different exception: CI AssertionError vs local FutureCancelledError", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-8e42146721d8f8af153bfd2bef104da4 cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-01T18:23:28", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 46.4}
+{"ts": "2026-12-01T18:26:41", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.54}], "similar": ["Fix `distributed` pre-release's `distributed-impl` constraint (#5867)", "Fix flaky test_close_gracefully and test_lifetime (#5677)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)"]}
+{"ts": "2026-12-01T18:26:41", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:26:55", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 7, "errors": 0, "passed": 23, "seconds": 13.6, "summary": "7/30 failed (14s)"}
+{"ts": "2026-12-01T18:26:55", "kind": "llm_request", "task": "TASK", "chars": 7990}
+{"ts": "2026-12-01T18:26:57", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:26:58", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:27:14", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 16.7, "summary": "30/30 failed (17s)"}
+{"ts": "2026-12-01T18:27:19", "kind": "signature", "attempt": 1, "same": true, "score": 0.998, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-9840126b8b93706e249c01b9f561ca81 cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-01T18:27:19", "kind": "llm_request", "task": "TASK", "chars": 10020}
+{"ts": "2026-12-01T18:27:22", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:27:22", "kind": "llm_request", "task": "TASK", "chars": 10267}
+{"ts": "2026-12-01T18:27:28", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:27:29", "kind": "llm_request", "task": "TASK", "chars": 10334}
+{"ts": "2026-12-01T18:28:06", "kind": "patch_check", "stage": "fix", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:28:06", "kind": "done", "status": "no_fix", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 124.7}

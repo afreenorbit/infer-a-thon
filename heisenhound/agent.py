@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import patcher
-from .codectx import frame_context, test_context
+from .codectx import frame_context, referenced_source, test_context
 from .config import REPRO_TAG, STATE_DIR
 from .gitutil import ancestors, current_branch, git, is_clean
 from .history import FixIndex, Hit
@@ -279,7 +279,7 @@ class FlakeAgent:
         diff = extract_diff(answer)
         if not diff:
             return Attempt(stage, n, "no_diff", "the answer contained no ```diff block"), None
-        verdict = check_patch(diff, protect_repro=protect_repro)
+        verdict = check_patch(diff, protect_repro=protect_repro, additive_only=(stage == "repro"))
         self._event("patch_check", stage=stage, attempt=n, allowed=verdict.allowed, reasons=verdict.reasons)
         if not verdict.allowed:
             report.blocked.append({"stage": stage, "attempt": n, "reasons": verdict.reasons, "diff": diff})
@@ -291,7 +291,12 @@ class FlakeAgent:
             files = patcher.apply(self.repo, diff)
         except patcher.PatchError as e:
             patcher.restore(self.repo, before)
-            return Attempt(stage, n, "apply_failed", str(e)[:600], diff), None
+            detail = str(e)[:600]
+            real = referenced_source(self.repo, diff)
+            if real:
+                detail += ("\nYour hunks did not match the real code. Here is the ACTUAL current source of "
+                           "what you tried to edit - copy context lines from it exactly:\n" + real)
+            return Attempt(stage, n, "apply_failed", detail, diff), None
         self._touched.update(files)
         self._before = before
         return Attempt(stage, n, "applied", "", diff), files
@@ -299,7 +304,10 @@ class FlakeAgent:
     def _reproduce(self, context: str, failure: Failure, report: Report):
         feedback = ""
         for n in range(1, self.max_attempts + 1):
-            prompt = context + "\n" + REPRODUCER_TASK + "\n" + section("Feedback from your previous attempt", feedback)
+            target = (f"\nThe reproduced failure MUST be `{failure.exception}` as in CI: "
+                      f"{(failure.error_lines or [failure.summary])[0][:200]}\n" if failure.exception else "\n")
+            prompt = (context + "\n" + REPRODUCER_TASK + target
+                      + section("Feedback from your previous attempt", feedback))
             try:
                 answer = self._ask(REPRODUCER_TASK, prompt)
             except LLMError as e:

@@ -87,3 +87,23 @@ def test_best_match_empty_and_picks_best():
                    error_lines=["AssertionError: job not finished in time"])
     bad = Failure(nodeid="test_toy.py::test_flaky", exception="KeyError")
     assert best_match(ci_failure(), [bad, good], FakeSIE()).local is good
+
+
+def test_fuzzy_apply_strips_copied_line_number_gutter(toy_repo):
+    diff = """--- a/test_toy.py
++++ b/test_toy.py
+@@
+   15 | def test_flaky():
++   15.1|     job = None  # heisenhound-repro
+   16 |     job = run_job()
+"""
+    patcher.apply(toy_repo, diff)
+    assert "    job = None  # heisenhound-repro\n    job = run_job()" in (toy_repo / "test_toy.py").read_text()
+
+
+def test_referenced_source_grounds_failed_hunks(toy_repo):
+    from heisenhound.codectx import referenced_source
+    diff = "--- a/toy/jobs.py\n+++ b/toy/jobs.py\n@@\n def run_job(hallucinated):\n-    return 1\n+    return 2\n"
+    src = referenced_source(toy_repo, diff)
+    assert "def run_job() -> Job:" in src and "TOY_DELAY" in src
+    assert "FILE DOES NOT EXIST" in referenced_source(toy_repo, diff.replace("toy/jobs.py", "nope.py"))
