@@ -139,3 +139,10 @@ def test_bare_fragment_becomes_unnamed_failure():
     (f,) = parse_log(read("real_fragment.log"))
     assert f.nodeid == "" and f.exception == "AssertionError"
     assert "HeapSet" in f.error_lines[0]
+
+
+def test_explicit_nodeid_wins_over_short_section_title():
+    from heisenhound.agent import FlakeAgent
+    raw = "____ test_comp ____\nt.py:3: in test_comp\nE   assert 2 == 1\n"
+    f = FlakeAgent._pick_failure(parse_log(raw), "distributed/tests/test_client.py::test_comp")
+    assert f.nodeid == "distributed/tests/test_client.py::test_comp" and f.exception == "AssertionError"

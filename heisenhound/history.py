@@ -73,6 +73,10 @@ def mine_fixes(repo: str | Path, grep: str = "flak", before: str | None = None,
     return fixes
 
 
+class IndexMismatchError(ValueError):
+    pass
+
+
 @dataclass
 class Hit:
     fix: Fix
@@ -104,6 +108,10 @@ class FixIndex:
             return []
         excluded = set(exclude)
         q = sie.embed([query])[0]
+        if q.shape[0] != self.vectors.shape[1]:
+            raise IndexMismatchError(
+                f"index has {self.vectors.shape[1]}-dim vectors but the current SIE embeds to {q.shape[0]} dims; "
+                "rebuild it with `heisenhound index` using the same SIE model")
         sims = self.vectors @ q
         order = [i for i in np.argsort(-sims)
                  if self.fixes[i].sha not in excluded and (allowed is None or self.fixes[i].sha in allowed)]

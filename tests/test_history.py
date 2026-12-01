@@ -62,3 +62,14 @@ def test_save_load_roundtrip(git_repo, tmp_path):
     loaded = FixIndex.load(tmp_path / "idx")
     assert loaded.fixes == index.fixes
     assert (loaded.vectors == index.vectors).all()
+
+
+def test_search_with_mismatched_embedding_model_raises_clearly(git_repo):
+    import numpy as np
+    import pytest
+    from heisenhound.history import IndexMismatchError
+    make_history(git_repo)
+    index = FixIndex.build(mine_fixes(git_repo), FakeSIE())
+    index.vectors = np.zeros((len(index), 384), dtype=np.float32)  # as if built by another model
+    with pytest.raises(IndexMismatchError, match="rebuild"):
+        index.search("port", FakeSIE())

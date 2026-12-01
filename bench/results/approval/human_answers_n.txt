@@ -1,0 +1,44 @@
+SIE: FakeSIE
+LLM: replaying 2 diff file(s)
+Past-fix index at .heisenhound/index was built with a different embedding model (384 dims) - skipping 
+retrieval. Rebuild with `heisenhound index`.
+TRIAGE cause=[{'cause': 'timing', 'score': 0.0}] similar=[]
+  confirm: 8/20 failed (5s)
+→ LLM TASK (2,799 chars of context)
+  repro #1: patch passed policy check
+  repro: 20/20 failed (5s)
+  ✓ signature match 1.00 — signature similarity 1.00 matches (0.75)
+→ LLM TASK (3,604 chars of context)
+  fix #1: patch passed policy check
+  fix_with_repro: 0/20 failed (7s)
+  fix_without_repro: 0/20 failed (4s)
+     Evidence for test_toy.py::test_flaky     
+┌────────────────────────┬───────────────────┐
+│ step                   │ result            │
+├────────────────────────┼───────────────────┤
+│ baseline               │ 8/20 failed (5s)  │
+│ with reproducer        │ 20/20 failed (5s) │
+│ signature vs CI        │ match (1.00)      │
+│ fix WITH reproducer    │ 0/20 failed (7s)  │
+│ fix without reproducer │ 0/20 failed (4s)  │
+└────────────────────────┴───────────────────┘
+diff --git a/test_toy.py b/test_toy.py
+index e36975e..c0271f0 100644
+--- a/test_toy.py
++++ b/test_toy.py
+@@ -13,5 +13,5 @@ def test_always_fails():
+ 
+ def test_flaky():
+     job = run_job()
+-    time.sleep(0.05)  # assumes the job is done within 50ms
++    assert job.wait(timeout=10), "job did not finish"  # wait for completion instead of sleeping
+     assert job.done, "job not finished in time"
+
+┌───────────────────────────────────────────── LLM explanation ─────────────────────────────────────────────┐
+│ (replayed from toy_fix.diff)                                                                              │
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+Commit this fix to a heisenhound/* work branch? [y/N]: ┌─────────────────────────────────────────────── Heisenhound ───────────────────────────────────────────────┐
+│ rejected — human rejected the fix; changes reverted                                                       │
+│ LLM tokens 2,181 ($0.00) · SIE calls 3 · 23s                                                              │
+│ report: .heisenhound/report-approval-n.json / .heisenhound\report-approval-n.md                           │
+└───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -50,11 +50,16 @@ def _sie(offline: bool):
     return sie
 
 
-def _load_index(path: str):
+def _load_index(path: str, sie=None):
     from .history import FixIndex
     p = Path(path)
     if (p / "fixes.jsonl").exists():
-        return FixIndex.load(p)
+        idx = FixIndex.load(p)
+        if sie is not None and len(idx) and sie.embed(["probe"]).shape[1] != idx.vectors.shape[1]:
+            console.print(f"[yellow]Past-fix index at {path} was built with a different embedding model "
+                          f"({idx.vectors.shape[1]} dims) - skipping retrieval. Rebuild with `heisenhound index`.[/yellow]")
+            return None
+        return idx
     console.print(f"[yellow]No past-fix index at {path} - run `heisenhound index <repo>` first.[/yellow]")
     return None
 
@@ -127,7 +132,7 @@ def triage(log: Path, test: Optional[str] = typer.Option(None, help="nodeid if t
     key = failure.key_lines()
     facts = sie.extract_facts(failure.section or key)
     causes = sie.classify_cause(key)
-    idx = _load_index(index_dir)
+    idx = _load_index(index_dir, sie)
     allowed = None  # only fixes that exist in the target checkout's history: no peeking at the future
     target = repo or _settings().target_repo
     if idx and Path(target, ".git").exists():
@@ -210,7 +215,7 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
         console.print(f"[yellow]LLM: replaying {len(replay)} diff file(s)[/yellow]")
     else:
         llm = make_llm(s)
-    agent = FlakeAgent(repo, the_sie, llm, runner, index=_load_index(index_dir) if sie else None,
+    agent = FlakeAgent(repo, the_sie, llm, runner, index=_load_index(index_dir, the_sie) if sie else None,
                        approver=auto_approve if yes else _interactive_approver, runs=runs,
                        confirm_runs=confirm_runs, max_attempts=max_attempts, use_sie=sie,
                        action_log=ActionLog(f"{STATE_DIR}/actions.jsonl"), on_event=_event_printer,

@@ -142,7 +142,8 @@ class FlakeAgent:
             nodeid = normalize_nodeid(nodeid)
             name = nodeid.split("::")[-1].split("[")[0]
             for f in failures:
-                if f.nodeid == nodeid or nodeid.endswith(f.nodeid) or f.nodeid.endswith(nodeid):
+                if f.nodeid and (f.nodeid == nodeid or nodeid.endswith(f.nodeid) or f.nodeid.endswith(nodeid)):
+                    f.nodeid = nodeid  # the caller's full nodeid wins over a short section title
                     return f
             for f in failures:
                 if f.test_name == name or not f.nodeid:  # unnamed = bare traceback fragment

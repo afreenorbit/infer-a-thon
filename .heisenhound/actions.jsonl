@@ -327,3 +327,52 @@
 {"ts": "2026-12-01T19:57:04", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 10.1, "summary": "0/30 failed (10s)"}
 {"ts": "2026-12-01T19:57:04", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
 {"ts": "2026-12-01T19:57:04", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 343.8}
+{"ts": "2026-12-01T20:58:28", "kind": "error", "message": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 512 is different from 384)"}
+{"ts": "2026-12-01T20:58:28", "kind": "done", "status": "error", "nodeid": "test_toy.py::test_flaky", "seconds": 0.4}
+{"ts": "2026-12-01T20:58:34", "kind": "error", "message": "ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 512 is different from 384)"}
+{"ts": "2026-12-01T20:58:34", "kind": "done", "status": "error", "nodeid": "test_toy.py::test_flaky", "seconds": 0.3}
+{"ts": "2026-12-01T21:00:12", "kind": "triage", "nodeid": "test_toy.py::test_flaky", "cause": [{"cause": "timing", "score": 0.0}], "similar": []}
+{"ts": "2026-12-01T21:00:12", "kind": "run_start", "stage": "confirm", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:18", "kind": "run", "stage": "confirm", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 8, "errors": 0, "passed": 12, "seconds": 5.4, "summary": "8/20 failed (5s)"}
+{"ts": "2026-12-01T21:00:18", "kind": "llm_request", "task": "TASK", "chars": 2799}
+{"ts": "2026-12-01T21:00:18", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T21:00:18", "kind": "run_start", "stage": "repro", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:23", "kind": "run", "stage": "repro", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 5.0, "summary": "20/20 failed (5s)"}
+{"ts": "2026-12-01T21:00:23", "kind": "signature", "attempt": 1, "same": true, "score": 1.0, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_flaky :: AssertionError :: AssertionError: job not finished in time | assert False | +  where False = <toy.jobs.Job object at 0x?>.done :: test_toy.py:test_flaky"}
+{"ts": "2026-12-01T21:00:24", "kind": "llm_request", "task": "TASK", "chars": 3604}
+{"ts": "2026-12-01T21:00:24", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T21:00:24", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:27", "kind": "triage", "nodeid": "test_computation_object_code_dask_compute", "cause": [{"cause": "test_order", "score": 0.801}], "similar": ["Fix flaky test_asyncprocess.py::test_simple (#8085)", "Fix flaky test_workspace_concurrency (#5690)", "Fix flaky test_worker_metrics (#8069)"]}
+{"ts": "2026-12-01T21:00:27", "kind": "run_start", "stage": "confirm", "nodeid": "test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T21:00:31", "kind": "run", "stage": "fix_with_repro", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 7.3, "summary": "0/20 failed (7s)"}
+{"ts": "2026-12-01T21:00:31", "kind": "repro_removed"}
+{"ts": "2026-12-01T21:00:31", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:34", "kind": "run", "stage": "confirm", "nodeid": "test_computation_object_code_dask_compute", "count": 20, "failed": 0, "errors": 0, "passed": 0, "seconds": 6.1, "summary": "0/20 failed (6s)"}
+{"ts": "2026-12-01T21:00:34", "kind": "done", "status": "error", "nodeid": "test_computation_object_code_dask_compute", "seconds": 134.7}
+{"ts": "2026-12-01T21:00:35", "kind": "run", "stage": "fix_without_repro", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 3.7, "summary": "0/20 failed (4s)"}
+{"ts": "2026-12-01T21:00:35", "kind": "approval", "nodeid": "test_toy.py::test_flaky", "approved": false}
+{"ts": "2026-12-01T21:00:35", "kind": "done", "status": "rejected", "nodeid": "test_toy.py::test_flaky", "seconds": 23.2}
+{"ts": "2026-12-01T21:00:39", "kind": "triage", "nodeid": "test_toy.py::test_flaky", "cause": [{"cause": "timing", "score": 0.0}], "similar": []}
+{"ts": "2026-12-01T21:00:39", "kind": "run_start", "stage": "confirm", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:43", "kind": "run", "stage": "confirm", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 8, "errors": 0, "passed": 12, "seconds": 3.6, "summary": "8/20 failed (4s)"}
+{"ts": "2026-12-01T21:00:43", "kind": "llm_request", "task": "TASK", "chars": 2799}
+{"ts": "2026-12-01T21:00:43", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T21:00:43", "kind": "run_start", "stage": "repro", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:47", "kind": "run", "stage": "repro", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 3.6, "summary": "20/20 failed (4s)"}
+{"ts": "2026-12-01T21:00:47", "kind": "signature", "attempt": 1, "same": true, "score": 1.0, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_flaky :: AssertionError :: AssertionError: job not finished in time | assert False | +  where False = <toy.jobs.Job object at 0x?>.done :: test_toy.py:test_flaky"}
+{"ts": "2026-12-01T21:00:47", "kind": "llm_request", "task": "TASK", "chars": 3604}
+{"ts": "2026-12-01T21:00:47", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T21:00:47", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:54", "kind": "run", "stage": "fix_with_repro", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 6.1, "summary": "0/20 failed (6s)"}
+{"ts": "2026-12-01T21:00:54", "kind": "repro_removed"}
+{"ts": "2026-12-01T21:00:54", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "test_toy.py::test_flaky", "count": 20}
+{"ts": "2026-12-01T21:00:57", "kind": "run", "stage": "fix_without_repro", "nodeid": "test_toy.py::test_flaky", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 3.8, "summary": "0/20 failed (4s)"}
+{"ts": "2026-12-01T21:00:58", "kind": "approval", "nodeid": "test_toy.py::test_flaky", "approved": true}
+{"ts": "2026-12-01T21:00:59", "kind": "commit", "branch": "heisenhound/test_flaky", "sha": "97cc423e406097ac3125bf497b8a0330e31053f3"}
+{"ts": "2026-12-01T21:00:59", "kind": "done", "status": "approved", "nodeid": "test_toy.py::test_flaky", "seconds": 19.5}
+{"ts": "2026-12-01T21:01:38", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "cause": [{"cause": "test_order", "score": 0.801}], "similar": ["Fix flaky test_asyncprocess.py::test_simple (#8085)", "Fix flaky test_workspace_concurrency (#5690)", "Fix flaky test_worker_metrics (#8069)"]}
+{"ts": "2026-12-01T21:01:38", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
+{"ts": "2026-12-01T22:41:57", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 6022.3, "summary": "0/20 failed (6022s) TIMEOUT"}
+{"ts": "2026-12-01T22:41:57", "kind": "llm_request", "task": "TASK", "chars": 10227}
+{"ts": "2026-12-01T22:42:14", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T22:42:15", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "count": 20}
