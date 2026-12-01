@@ -101,7 +101,9 @@ CHEAT_ADDED = [
     (re.compile(r"\breruns\s*=|--reruns\b|@flaky\b|\bflaky\s*\("), "adds automatic reruns"),
     (re.compile(r"^\s*assert\s+(True|1)\s*(,|$)"), "adds a vacuous assert"),
 ]
-TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)")
+# Reproducers that manufacture a different bug instead of forcing the race.
+DESTRUCTIVE_RE = re.compile(r"\.(close|cancel|kill|terminate|shutdown|retire_workers)\s*\(|^\s*del\s|^\s*raise\b|os\._exit|sys\.exit")
+TEST_DEF_RE =re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)")
 ASSERT_RE = re.compile(r"^\s*assert\b")
 
 
@@ -129,6 +131,11 @@ def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHA
     real_removed = [l for l in removed if l.strip()]
     if additive_only and real_removed:
         reasons.append(f"a reproducer may only insert lines; it changes/removes {len(real_removed)} existing line(s)")
+    if additive_only:
+        destructive = [l.strip() for l in added if DESTRUCTIVE_RE.search(l.split("#")[0])]
+        if destructive:
+            reasons.append("a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): "
+                           + destructive[0][:80])
     for line in added:
         for rx, why in CHEAT_ADDED:
             if rx.search(line) and why not in reasons:

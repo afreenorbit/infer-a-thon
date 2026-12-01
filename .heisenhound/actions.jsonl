@@ -73,3 +73,23 @@
 {"ts": "2026-12-01T18:27:29", "kind": "llm_request", "task": "TASK", "chars": 10334}
 {"ts": "2026-12-01T18:28:06", "kind": "patch_check", "stage": "fix", "attempt": 3, "allowed": true, "reasons": []}
 {"ts": "2026-12-01T18:28:06", "kind": "done", "status": "no_fix", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 124.7}
+{"ts": "2026-12-01T18:31:35", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.54}], "similar": ["Fix `distributed` pre-release's `distributed-impl` constraint (#5867)", "Fix flaky test_close_gracefully and test_lifetime (#5677)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)"]}
+{"ts": "2026-12-01T18:31:35", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:31:45", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 9, "errors": 0, "passed": 21, "seconds": 10.5, "summary": "9/30 failed (10s)"}
+{"ts": "2026-12-01T18:31:45", "kind": "llm_request", "task": "TASK", "chars": 8244}
+{"ts": "2026-12-01T18:31:53", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)"]}
+{"ts": "2026-12-01T18:31:53", "kind": "blocked", "stage": "repro", "attempt": 1, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)"]}
+{"ts": "2026-12-01T18:31:53", "kind": "llm_request", "task": "TASK", "chars": 8391}
+{"ts": "2026-12-01T18:31:59", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:31:59", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:32:16", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 16.8, "summary": "30/30 failed (17s)"}
+{"ts": "2026-12-01T18:32:20", "kind": "signature", "attempt": 2, "same": true, "score": 0.998, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-3424d5dc7b006768a2e09a451d5ee35d cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-01T18:32:20", "kind": "llm_request", "task": "TASK", "chars": 9430}
+{"ts": "2026-12-01T18:32:46", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:32:46", "kind": "llm_request", "task": "TASK", "chars": 12079}
+{"ts": "2026-12-01T18:32:48", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:32:48", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:33:04", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 16.1, "summary": "30/30 failed (16s)"}
+{"ts": "2026-12-01T18:33:04", "kind": "llm_request", "task": "TASK", "chars": 11107}
+{"ts": "2026-12-01T18:33:33", "kind": "patch_check", "stage": "fix", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:33:33", "kind": "done", "status": "no_fix", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 118.9}

@@ -85,3 +85,11 @@ def test_reproducer_must_be_additive():
     assert check_patch(P.REPRO, additive_only=True).allowed
     v = check_patch(P.CHEAT_REMOVE_ASSERT, additive_only=True)  # removes an existing line
     assert not v.allowed and "may only insert lines" in v.reason
+
+
+def test_reproducer_may_not_destroy_state():
+    diff = "+++ b/t.py\n+        await c1.close()  # heisenhound-repro\n"
+    v = check_patch(diff, additive_only=True)
+    assert not v.allowed and "not destroy state" in v.reason
+    ok = "+++ b/t.py\n+        await asyncio.sleep(0.3)  # heisenhound-repro: close the window\n"
+    assert check_patch(ok, additive_only=True).allowed

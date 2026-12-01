@@ -65,7 +65,7 @@ WRONG_SIGNATURE_REPRO = '''\
 +++ b/test_toy.py
 @@ -14,3 +14,4 @@ def test_always_fails():
  def test_flaky():
-+    raise KeyError("unrelated")  # heisenhound-repro
++    {}["unrelated"]  # heisenhound-repro: a different bug (KeyError)
      job = run_job()
      time.sleep(0.05)  # assumes the job is done within 50ms
 '''
