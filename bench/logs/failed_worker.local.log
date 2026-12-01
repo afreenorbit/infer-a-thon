@@ -1,0 +1,80 @@
+# source: local run of pre-fix 8e28688f58 (1/30 failed (23s))
+           ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\utils.py", line 1927, in wait_for
+    async with asyncio.timeout(timeout):
+               ~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\ADMIN\AppData\Local\Programs\Python\Python314\Lib\asyncio\timeouts.py", line 114, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\core.py", line 834, in _handle_comm
+    result = await result
+             ^^^^^^^^^^^^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\scheduler.py", line 6787, in proxy
+    d = await self.broadcast(msg=msg, workers=[worker], serializers=serializers)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\scheduler.py", line 6777, in broadcast
+    results = await All([send_message(address) for address in addresses])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\utils.py", line 274, in All
+    result = await tasks.next()
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\scheduler.py", line 6752, in send_message
+    comm = await self.rpc.connect(addr)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\core.py", line 1485, in connect
+    return await self._connect(addr=addr, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\core.py", line 1429, in _connect
+    comm = await connect(
+           ^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "C:\Users\ADMIN\heisenhound-work\wt\failed_worker\distributed\comm\core.py", line 368, in connect
+    raise OSError(
+        f"Timed out trying to connect to {addr} after {timeout} s"
+    ) from active_exception
+OSError: Timed out trying to connect to tcp://127.0.0.1:60520 after 1 s
+INFO     distributed.scheduler:scheduler.py:5999 Remove client Client-b8b6371d-ed84-11f1-ad68-841b778f144d
+INFO     distributed.core:core.py:908 Received 'close-stream' from tcp://127.0.0.1:60526; closing.
+INFO     distributed.scheduler:scheduler.py:5999 Remove client Client-b8b6371d-ed84-11f1-ad68-841b778f144d
+INFO     distributed.scheduler:scheduler.py:5991 Close client connection: Client-b8b6371d-ed84-11f1-ad68-841b778f144d
+INFO     distributed.worker:worker.py:1567 Stopping worker at tcp://127.0.0.1:60523. Reason: worker-close
+INFO     distributed.worker:worker.py:1909 Removing Worker plugin shuffle
+INFO     distributed.core:core.py:908 Received 'close-stream' from tcp://127.0.0.1:60525; closing.
+INFO     distributed.scheduler:scheduler.py:5631 Remove worker addr: tcp://127.0.0.1:60523 name: 1 (stimulus_id='handle-worker-cleanup-1796128973.9329982')
+INFO     distributed.scheduler:scheduler.py:5769 Lost all workers
+INFO     distributed.core:core.py:893 Connection to tcp://127.0.0.1:60519 has been closed.
+INFO     distributed.scheduler:scheduler.py:4522 Closing scheduler. Reason: unknown
+INFO     distributed.scheduler:scheduler.py:4550 Scheduler closing all comms
+============================ slowest 20 durations =============================
+2.56s call     distributed/tests/test_actor.py::test_failed_worker[17-30]
+0.96s call     distributed/tests/test_actor.py::test_failed_worker[1-30]
+0.64s call     distributed/tests/test_actor.py::test_failed_worker[30-30]
+0.58s call     distributed/tests/test_actor.py::test_failed_worker[20-30]
+0.55s call     distributed/tests/test_actor.py::test_failed_worker[19-30]
+0.52s call     distributed/tests/test_actor.py::test_failed_worker[27-30]
+0.45s call     distributed/tests/test_actor.py::test_failed_worker[5-30]
+0.44s call     distributed/tests/test_actor.py::test_failed_worker[11-30]
+0.41s call     distributed/tests/test_actor.py::test_failed_worker[26-30]
+0.41s call     distributed/tests/test_actor.py::test_failed_worker[13-30]
+0.40s call     distributed/tests/test_actor.py::test_failed_worker[8-30]
+0.40s call     distributed/tests/test_actor.py::test_failed_worker[7-30]
+0.40s call     distributed/tests/test_actor.py::test_failed_worker[6-30]
+0.39s call     distributed/tests/test_actor.py::test_failed_worker[25-30]
+0.39s call     distributed/tests/test_actor.py::test_failed_worker[4-30]
+0.39s call     distributed/tests/test_actor.py::test_failed_worker[29-30]
+0.38s call     distributed/tests/test_actor.py::test_failed_worker[3-30]
+0.37s call     distributed/tests/test_actor.py::test_failed_worker[15-30]
+0.37s call     distributed/tests/test_actor.py::test_failed_worker[14-30]
+0.37s call     distributed/tests/test_actor.py::test_failed_worker[23-30]
+=========================== short test summary info ===========================
+FAILED distributed/tests/test_actor.py::test_failed_worker[17-30] - OSError: ...
+======================== 1 failed, 29 passed in 15.97s ========================

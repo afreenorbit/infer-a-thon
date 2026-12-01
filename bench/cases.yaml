@@ -7,6 +7,8 @@
   cause: environment
   failure_log: logs/memory.log
   failure_source: https://github.com/dask/distributed/pull/9404
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Reduce flakiness in `test_memory` (#9404)
 - id: local_cluster_redundant_kwarg
   pr: 9327
@@ -14,6 +16,8 @@
   parent_sha: 90e1a84600b8b5a5a7224d8a872cbc49443a49fe
   nodeid: distributed/deploy/tests/test_local.py::test_local_cluster_redundant_kwarg
   cause: concurrency
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Don't lose worker startup exception when its process exit is observed first (flaky `test_local_cluster_redundant_kwarg`)
     (#9327)
 - id: chaos_rechunk
@@ -29,6 +33,8 @@
   parent_sha: e9f2418ad6e509d9630f17522c5b4046e55097fb
   nodeid: distributed/tests/test_spans.py::test_collections_metadata
   cause: nondeterminism
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: 'Fix flaky test_collections_metadata: don''t dedupe span metadata by id() (#9316)'
 - id: many_Progress
   pr: 9326
@@ -36,6 +42,8 @@
   parent_sha: cfdd13a42dec1cf890e2ab87f549dcedd06223c6
   nodeid: distributed/diagnostics/tests/test_progress.py::test_many_Progress
   cause: concurrency
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Fix flaky `test_many_Progress` (#9326)
 - id: failure_during_worker_initialization
   pr: 9313
@@ -43,6 +51,8 @@
   parent_sha: 4db4e05c033fd1a4b40430ff639b1e6a51cfaeb9
   nodeid: distributed/tests/test_nanny.py::test_failure_during_worker_initialization
   cause: concurrency
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Fix Nanny race conditions when worker fails to start (flaky `test_failure_during_worker_initialization`) (#9313)
 - id: RetireWorker_stress
   pr: 9315
@@ -59,6 +69,8 @@
   cause: environment
   failure_log: logs/steal_twice.log
   failure_source: https://github.com/dask/distributed/issues/4957
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Fix flaky `test_steal_twice` and `test_steal_when_more_tasks` (#9288)
 - id: call_stack_future
   pr: 9277
@@ -66,6 +78,8 @@
   parent_sha: 6f721b8b7704c41003a700b2e767dd22da6944b2
   nodeid: distributed/tests/test_client.py::test_call_stack_future
   cause: timing
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Fix flaky `test_call_stack_future` (#9277)
 - id: mixing_clients_same_scheduler
   pr: 9229
@@ -73,6 +87,8 @@
   parent_sha: e20dcb7a02832c94903160ea9405fa97cd9e4db2
   nodeid: distributed/tests/test_client.py::test_mixing_clients_same_scheduler
   cause: concurrency
+  reproducible_here: false
+  notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Fix flaky `test_mixing_clients_same_scheduler` (#9229)
 - id: failed_worker
   pr: 9227
@@ -80,6 +96,10 @@
   parent_sha: 8e28688f58a2226646b065fd656daca01c56ef48
   nodeid: distributed/tests/test_actor.py::test_failed_worker
   cause: timing
+  failure_log: logs/failed_worker.local.log
+  failure_source: local run of pre-fix 8e28688f58 (1/30 failed (23s))
+  reproducible_here: true
+  notes: 'scout: 1/30 failed pre-fix on this machine'
   subject: Fix flaky `test_actor.py::test_failed_worker` (#9227)
 - id: server_comms_mark_active_handlers
   pr: 8927
