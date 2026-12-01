@@ -103,5 +103,20 @@
     "fail_rate": 0.0,
     "timed_out": false,
     "failures": []
+  },
+  "6902": {
+    "issue": "https://github.com/dask/distributed/issues/6902",
+    "title": "Flaky tests: `nanny worker(s) did not shut down within 20s` during `client.restart()`",
+    "nodeid": "distributed/tests/test_failed_workers.py::test_forgotten_futures_dont_clean_up_new_futures",
+    "ci_exception": "Failed",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 151.8,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
   }
 }

@@ -50,10 +50,18 @@ Built for the **Infer-a-Thon (Superlinked × GeekRoom) — Track 2: Agentic Engi
 
 A real run on dask/distributed's `test_failed_worker` (pre-fix of upstream PR #9227), unedited CLI output:
 
-| | |
-|---|---|
-| ![heisenhound run on test_failed_worker](docs/img/run-failed-worker.svg) | ![heisenhound run on test_mixing_clients_same_scheduler](docs/img/run-mixing-clients.svg) |
-| **`test_failed_worker`.** Flaky 4/30 as-is → reproducer forces it **30/30** (same error as CI, 0.87) → fix: **0/30** with the reproducer, **0/30** without. $0.15. | **`test_mixing_clients_same_scheduler`.** One fix attempt failed to apply and was fed back; the next passed **0/30 + 0/30**. $0.17. |
+![heisenhound run on test_failed_worker](docs/img/run-failed-worker.svg)
+
+**`test_failed_worker`.** Flaky 4/30 as-is → the reproducer forces it **30/30** (same error as CI,
+similarity 0.87) → the fix: **0/30 with the reproducer still applied**, **0/30 without**. $0.15 of LLM.
+
+<details><summary>Second real run: <code>test_mixing_clients_same_scheduler</code> (one bad fix fed back, then 0/30 + 0/30, $0.17)</summary>
+
+![heisenhound run on test_mixing_clients_same_scheduler](docs/img/run-mixing-clients.svg)
+
+</details>
+
+The five steps:
 
 1. **Triage (SIE).** Parse the log; extract facts; classify the cause; retrieve the 3 most similar past
    flaky fixes *from this repo's history* (only commits older than the checkout — no peeking at the future).
@@ -67,7 +75,7 @@ A real run on dask/distributed's `test_failed_worker` (pre-fix of upstream PR #9
    `heisenhound/<test>` branch. Never `main`, never a push, never a PR — it prints the command for you.
 
 ```mermaid
-flowchart LR
+flowchart TD
   A[CI log] --> B[SIE: facts · cause · similar past fixes]
   B --> C{Confirm: run N×}
   C -- fails N/N --> X[not flaky: stop]

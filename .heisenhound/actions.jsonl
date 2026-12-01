@@ -388,3 +388,5 @@
 {"ts": "2026-12-01T22:48:48", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "approved": true}
 {"ts": "2026-12-01T22:48:49", "kind": "commit", "branch": "heisenhound/test_computation_object_code_dask_compute", "sha": "ba1c9a8210c07c883fd36b8621dee21af2de4f44"}
 {"ts": "2026-12-01T22:48:49", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_computation_object_code_dask_compute", "seconds": 6435.6}
+{"ts": "2026-12-01T23:13:55", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [{"cause": "network", "score": 0.988}], "similar": ["Fix flaky `test_mixing_clients_same_scheduler` (#9229)", "Fix flaky `test_call_stack_future` (#9277)", "Fix flaky test_Future_release_sync (#8562)"]}
+{"ts": "2026-12-01T23:13:55", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
