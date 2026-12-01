@@ -73,18 +73,40 @@ and `SIE_BASE_URL=http://localhost:8090` (8080 was taken).
 
 | Phase | What | Status |
 |---|---|---|
-| 0 | Setup, config, SIE smoke script | done |
-| 1 | `logparse.py` + tests | done |
-| 2 | `sie_layer.py` | todo |
-| 3 | `history.py` | todo |
-| 4 | `runner.py` + toy repo | todo |
-| 5 | `signature.py` | todo |
-| 6 | `policy.py`, `patcher.py` | todo |
-| 7 | `llm.py` | todo |
-| 8 | `agent.py` | todo |
-| 9 | `cli.py` | todo |
-| 10 | benchmark | todo |
-| 11 | demo + submission | todo |
+| 0 | Setup, config, SIE smoke script | done — real self-hosted SIE verified (all 4 models) |
+| 1 | `logparse.py` + tests | done — also handles bare traceback fragments from issues |
+| 2 | `sie_layer.py` | done — RealSIE has an sqlite disk cache (`.heisenhound/cache/`) |
+| 3 | `history.py` | done — 93 real flaky fixes mined from distributed (flake8 noise removed) |
+| 4 | `runner.py` + toy repo | done |
+| 5 | `signature.py` | done |
+| 6 | `policy.py`, `patcher.py` | done — + 3-way reproducer removal, fuzzy patch apply |
+| 7 | `llm.py` | done |
+| 8 | `agent.py` | done — 8 e2e scenarios on the toy repo |
+| 9 | `cli.py` | done — + `--replay` (diff files instead of an LLM), `check-patch`, `check-cmd` |
+| 10 | benchmark | harness done; dataset of 59 labelled cases; numbers being produced |
+| 11 | demo + submission | in progress |
+
+### Lessons learned (read before touching the pipeline)
+
+- **Reverse-applying the reproducer after the fix fails** whenever the fix's hunks are near the repro's
+  context. We snapshot file contents instead and remove the repro with a 3-way `git merge-file`
+  (`patcher.remove_layer`). Fixes must keep ≥1 unchanged line between their hunks and repro lines.
+- **LLM hunk headers are unreliable** → `patcher.apply` falls back to `fuzzy_apply` (content-addressed).
+- **Windows**: the distributed clone must be LF (`git config core.autocrlf false`, re-checkout), the CLI
+  forces UTF-8 stdout, and pre-2026 distributed commits need `pytest-cov` installed (their `addopts`).
+- **Old cases need old dask**: pre-2025 distributed code doesn't import with dask 2026. E2E cases come
+  from 2025–2026 (or build a version-matched venv per era).
+- Upstream human fixes sometimes **delete asserts or rewrite tests** (e.g. #9229 removed
+  `assert not s.tasks`, #9277 rewrote the test) — Heisenhound's policy refuses those, by design.
+- bge-m3 on the CPU SIE image is slow (minutes for the first 32 docs); the disk cache makes it a one-off.
+
+### Not done yet / next steps
+
+1. Run `heisenhound run` with a **real LLM** (needs `LLM_API_KEY`) on the scouted 2026 cases.
+2. `heisenhound bench bench/cases.yaml --mode all --llm-baseline` and paste SUMMARY into README.
+3. `scripts/fetch_failures.py` again after the GitHub rate limit resets (more failure logs).
+4. Optional: torture-test workflow on a fork (`.github/workflows/torture-test.yaml`, runs=100).
+5. Record the 3–4 min demo (3 live cases, numbers, blocked cheat).
 
 ## Conventions
 

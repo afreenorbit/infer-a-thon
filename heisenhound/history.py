@@ -38,7 +38,8 @@ class Fix:
 
     def doc_text(self) -> str:
         files = ", ".join(self.files[:10])
-        return f"{self.subject}\n{self.body.strip()[:800]}\nFiles: {files}\n{self.diff[:2500]}"
+        # ~2k chars keeps bge-m3 fast on CPU while covering subject, rationale and the core of the diff
+        return f"{self.subject}\n{self.body.strip()[:600]}\nFiles: {files}\n{self.diff[:1500]}"
 
     def short(self) -> str:
         pr = f" (#{self.pr})" if self.pr and f"#{self.pr}" not in self.subject else ""

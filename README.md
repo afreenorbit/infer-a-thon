@@ -8,4 +8,114 @@
 > *A Heisenbug disappears the moment you look at it. Heisenhound pins it down, makes it fail on
 > demand, fixes it, and brings back the numbers.*
 
-🚧 Work in progress — see [AGENTS.md](AGENTS.md) for the current status of each phase.
+Built for the **Infer-a-Thon (Superlinked × GeekRoom) — Track 2: Agentic Engineering**.
+Target codebase: [`dask/distributed`](https://github.com/dask/distributed) (~139k LOC).
+
+---
+
+## How it works
+
+```
+CI log ──► logparse (regex) ──► SIE extract ──► SIE classify ──► SIE embed + rerank over the repo's
+                                (GLiNER2)       (GLiClass)       own past flaky fixes (bge-m3 + bge-reranker)
+                                                                          │
+                                        ┌─────────────────────────────────┘
+                                        ▼
+                          CONFIRM: run the test N×  (fails N/N? → "not flaky": a real bug, stop)
+                                        ▼
+           ┌──► REPRODUCE: LLM writes a forcing patch ─► policy check ─► apply ─► run N×
+           │      accept only if ≥90% fail AND SIE signature matches the CI failure
+           ▼
+           FIX: LLM writes a fix ─► policy check ─► apply ─► run N× WITH reproducer (0 fails)
+                                                   ─► 3-way-remove reproducer ─► run N× (0 fails)
+                                        ▼
+                     APPROVE (human sees numbers + diff) ─► commit on heisenhound/<test> branch
+                                        ▼
+                          report.json + report.md (draft-PR body) + actions.jsonl
+```
+
+| Part | Role | Where |
+|---|---|---|
+| **Frontier LLM** (any OpenAI-compatible endpoint) | the brain — writes the reproducer and the fix | `llm.py` |
+| **SIE** (Superlinked Inference Engine) | the eyes and memory — facts, cause, past fixes, "is this the same failure as CI?" | `sie_layer.py`, `history.py`, `signature.py` |
+| **Runner + policy** | the judge and the guardrails — every decision is made by *running the test*; cheats are refused in code | `runner.py`, `policy.py`, `patcher.py` |
+
+### What we add over the closest existing thing
+
+dask/distributed ships an AI skill, `.agents/skills/shakedown-flaky-test/SKILL.md` (PR #9319): a
+prompt-only recipe (reproduce with `--count`, fix, verify, don't open PRs). Heisenhound adds:
+
+1. **CI-vs-local signature matching with SIE** — the skill tells a human to judge whether a local repro is
+   "even plausibly the same bug"; we compute it (exception type + SIE embedding similarity) and reject
+   false reproductions automatically.
+2. **Cause classification + memory** of the repo's own **93 past flaky-test fixes** (mined from git,
+   `flake8` noise filtered out), retrieved with SIE dense search + cross-encoder rerank.
+3. **A deterministic reproducer**, and the fix must pass **with the reproducer still applied**.
+4. **Measurement** — benchmark with vs without SIE (`bench/results/SUMMARY.md`).
+5. **Safety in code, not in a prompt** — skip/xfail/flaky markers, reruns, deleted tests, removed asserts,
+   edits to the reproducer, pushes, PRs, `reset --hard`, `rm` … are all blocked and logged.
+
+---
+
+## Quickstart
+
+```bash
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest -q                                                 # 90+ offline tests (no network)
+cp .env.example .env                                      # fill in SIE + LLM + target repo
+```
+
+**SIE** — either Serverless (`SIE_API_KEY` from console.superlinked.com) or self-hosted:
+
+```bash
+docker run -d --name sie -p 8090:8080 ghcr.io/superlinked/sie-server:latest-cpu-default
+echo "SIE_BASE_URL=http://localhost:8090" >> .env
+python scripts/sie_smoke.py           # lists models, runs extract / classify / encode / score
+```
+
+**Target repo** (dask/distributed):
+
+```bash
+git clone https://github.com/dask/distributed ../distributed
+cd ../distributed && python -m venv .venv && .venv/bin/pip install -e . pytest pytest-repeat pytest-timeout pytest-rerunfailures pytest-cov
+git config core.autocrlf false        # Windows: keep LF so patches apply
+```
+
+### Commands
+
+```bash
+heisenhound index                                       # mine + embed past flaky fixes (once)
+heisenhound triage ci.log                               # facts, cause, similar past fixes  (seconds)
+heisenhound run ci.log --test <nodeid> --runs 30        # full loop, asks you before committing
+heisenhound run ci.log --no-sie                         # baseline: raw log only, no SIE
+heisenhound run ci.log --replay repro.diff --replay fix.diff   # replay diffs instead of calling an LLM
+heisenhound check-patch some.diff                       # what would the anti-cheat policy say?
+heisenhound check-cmd "git push origin main"            # what would the command policy say?
+heisenhound bench bench/cases.yaml --mode all           # the measured numbers
+heisenhound report .heisenhound/report.json             # → report.md
+```
+
+---
+
+## Results
+
+See [`bench/results/SUMMARY.md`](bench/results/SUMMARY.md) for the latest numbers and
+[`bench/README.md`](bench/README.md) for how the dataset was built.
+
+*(Filled in as the benchmark runs complete — see "Status" in [AGENTS.md](AGENTS.md).)*
+
+---
+
+## Repo layout
+
+```
+heisenhound/   config · logparse · sie_layer · history · runner · signature · policy · patcher
+               codectx · llm · agent · report · bench · cli · gitutil
+scripts/       sie_smoke · mine_cases · fetch_failures · scout_repro · build_cases
+bench/         cases.yaml (59 hand-labelled dask/distributed cases) · logs/ · replay/ · results/
+tests/         unit + end-to-end tests (toy repo with a seeded flaky test), all offline
+```
+
+For contributors and AI agents: start with **[AGENTS.md](AGENTS.md)**. The original plan is in
+[BUILD_PLAN.md](BUILD_PLAN.md).

@@ -1,0 +1,29 @@
+{"ts": "2026-12-01T18:01:29", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "concurrency", "score": 0.667}], "similar": []}
+{"ts": "2026-12-01T18:01:29", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:02:00", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 30.1, "summary": "0/30 failed (30s)"}
+{"ts": "2026-12-01T18:02:00", "kind": "llm_request", "task": "TASK", "chars": 3991}
+{"ts": "2026-12-01T18:02:00", "kind": "error", "message": "UnicodeEncodeError: 'charmap' codec can't encode character '\\u2192' in position 0: character maps to <undefined>"}
+{"ts": "2026-12-01T18:02:00", "kind": "done", "status": "error", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 30.7}
+{"ts": "2026-12-01T18:02:22", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "concurrency", "score": 0.667}], "similar": []}
+{"ts": "2026-12-01T18:02:22", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:02:45", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 23.5, "summary": "0/30 failed (23s)"}
+{"ts": "2026-12-01T18:02:45", "kind": "llm_request", "task": "TASK", "chars": 3991}
+{"ts": "2026-12-01T18:02:45", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:02:46", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:03:30", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 44.6, "summary": "30/30 failed (45s)"}
+{"ts": "2026-12-01T18:03:30", "kind": "signature", "attempt": 1, "same": true, "score": 0.977, "reason": "signature similarity 0.98 matches (0.75)", "local_signature": "test_mixing_clients_same_scheduler :: AssertionError :: AssertionError: assert not {'inc-79bd6ad8fddafb0a73473b9d4cf597a2': <TaskState 'inc-79bd6ad8fddafb0a73473b9d4cf597a2' memory>} | +  where {'inc-79bd6ad8fddafb0a73473b9d4cf597a2': <TaskState 'inc-79bd6ad8fddafb0a73473b9d4cf597a2' memory>} = <Scheduler 'tcp://127.0.0.1:61981', workers: 2, cores: 3, tasks: 1>.tasks :: test_client.py:test_mixing_clients_same_scheduler"}
+{"ts": "2026-12-01T18:03:31", "kind": "llm_request", "task": "TASK", "chars": 6129}
+{"ts": "2026-12-01T18:03:31", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": false, "reasons": ["removes 1 assert(s)"]}
+{"ts": "2026-12-01T18:03:31", "kind": "blocked", "stage": "fix", "attempt": 1, "reasons": ["removes 1 assert(s)"]}
+{"ts": "2026-12-01T18:03:31", "kind": "llm_request", "task": "TASK", "chars": 6222}
+{"ts": "2026-12-01T18:03:31", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:03:32", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:04:21", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 48.9, "summary": "30/30 failed (49s)"}
+{"ts": "2026-12-01T18:04:22", "kind": "llm_request", "task": "TASK", "chars": 7401}
+{"ts": "2026-12-01T18:04:22", "kind": "done", "status": "no_fix", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 120.3}
+{"ts": "2026-12-01T18:06:28", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "concurrency", "score": 0.667}], "similar": []}
+{"ts": "2026-12-01T18:06:28", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-01T18:06:51", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 22.3, "summary": "0/30 failed (22s)"}
+{"ts": "2026-12-01T18:06:51", "kind": "llm_request", "task": "TASK", "chars": 3991}
+{"ts": "2026-12-01T18:06:51", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-01T18:06:51", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}

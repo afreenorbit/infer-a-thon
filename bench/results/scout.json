@@ -1,0 +1,50 @@
+{
+  "memory": {
+    "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+    "parent_sha": "b17f15df5a9935ff89f00c7bbe22b12c9ed52d65",
+    "count": 30,
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 504.85,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "local_cluster_redundant_kwarg": {
+    "nodeid": "distributed/deploy/tests/test_local.py::test_local_cluster_redundant_kwarg",
+    "parent_sha": "90e1a84600b8b5a5a7224d8a872cbc49443a49fe",
+    "count": 30,
+    "passed": 60,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 143.48,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "collections_metadata": {
+    "nodeid": "distributed/tests/test_spans.py::test_collections_metadata",
+    "parent_sha": "e9f2418ad6e509d9630f17522c5b4046e55097fb",
+    "count": 30,
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 20.08,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "many_Progress": {
+    "nodeid": "distributed/diagnostics/tests/test_progress.py::test_many_Progress",
+    "parent_sha": "cfdd13a42dec1cf890e2ab87f549dcedd06223c6",
+    "count": 30,
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "seconds": 180.69,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  }
+}

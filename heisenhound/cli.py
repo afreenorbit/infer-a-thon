@@ -27,6 +27,12 @@ from rich.table import Table
 from . import config
 from .config import STATE_DIR, Settings
 
+for _stream in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 app = typer.Typer(add_completion=False, no_args_is_help=True,
                   help="Heisenhound: hunts flaky tests (Heisenbugs) with SIE and proves fixes with numbers.")
 console = Console()
@@ -179,10 +185,13 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
         sie: bool = typer.Option(True, "--sie/--no-sie", help="--no-sie = baseline mode"),
         offline: bool = typer.Option(False, help="FakeSIE instead of real SIE"),
         yes: bool = typer.Option(False, "--yes", help="auto-approve (benchmarks only)"),
+        replay: Optional[list[Path]] = typer.Option(
+            None, help="replay these diff files as the LLM's answers, in order (no LLM key needed)"),
+        no_commit: bool = typer.Option(False, "--no-commit", help="verify only; leave the repo clean"),
         index_dir: str = INDEX_DIR, out: str = f"{STATE_DIR}/report.json"):
     """Full loop: triage → confirm → reproduce → fix → approve."""
     from .agent import FlakeAgent, auto_approve
-    from .llm import make_llm
+    from .llm import ScriptedLLM, make_llm
     from .policy import ActionLog
     from .report import render_file
     from .runner import PytestRunner
@@ -190,10 +199,16 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
     repo = repo or s.target_repo
     runner = PytestRunner(repo, python or s.target_python, s.pytest_extra_args)
     the_sie = _sie(offline)
-    agent = FlakeAgent(repo, the_sie, make_llm(s), runner, index=_load_index(index_dir) if sie else None,
+    if replay:
+        llm = ScriptedLLM([f"```diff\n{p.read_text(encoding='utf-8')}```\n(replayed from {p.name})" for p in replay])
+        console.print(f"[yellow]LLM: replaying {len(replay)} diff file(s)[/yellow]")
+    else:
+        llm = make_llm(s)
+    agent = FlakeAgent(repo, the_sie, llm, runner, index=_load_index(index_dir) if sie else None,
                        approver=auto_approve if yes else _interactive_approver, runs=runs,
                        confirm_runs=confirm_runs, max_attempts=max_attempts, use_sie=sie,
-                       action_log=ActionLog(f"{STATE_DIR}/actions.jsonl"), on_event=_event_printer)
+                       action_log=ActionLog(f"{STATE_DIR}/actions.jsonl"), on_event=_event_printer,
+                       commit=not no_commit)
     report = agent.run(log.read_text(encoding="utf-8", errors="replace"), test)
     report.save(out)
     md = render_file(out)
@@ -231,7 +246,7 @@ def report(path: Path = Path(f"{STATE_DIR}/report.json")):
 
 
 @app.command()
-def bench(cases: Path = Path("bench/cases.yaml"), mode: str = "triage", out: str = "bench/results",
+def bench(cases: Path = typer.Argument(Path("bench/cases.yaml")), mode: str = "triage", out: str = "bench/results",
           offline: bool = False, index_dir: str = INDEX_DIR, repo: Optional[str] = None,
           only: Optional[str] = None, runs: int = 30, llm_baseline: bool = False):
     """Benchmark. mode: triage | retrieval | e2e | all."""

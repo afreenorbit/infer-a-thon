@@ -26,6 +26,7 @@ MAX_EXTRACT_CHARS = 2000   # GLiNER/GLiClass context is small; keep the tail (er
 MAX_EMBED_CHARS = 6000
 MAX_RERANK_CHARS = 3000
 MIN_ENTITY_SCORE = 0.4
+EMBED_BATCH = 8         # small batches: bge-m3 on a CPU-only SIE is slow per batch
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,7 @@ class RealSIE:
 
     def __init__(self, base_url: str | None = None, api_key: str | None = None,
                  cache_path: str | Path | None = f"{config.STATE_DIR}/cache/sie.sqlite",
-                 timeout_s: float = 600, client=None):
+                 timeout_s: float = 1800, client=None):
         if client is None:
             from sie_sdk import SIEClient
             client = SIEClient(base_url=base_url or None, api_key=api_key or None, timeout_s=timeout_s)
@@ -160,8 +161,8 @@ class RealSIE:
                 self.cache_hits += 1
             else:
                 missing.append(i)
-        for start in range(0, len(missing), 32):
-            idx = missing[start:start + 32]
+        for start in range(0, len(missing), EMBED_BATCH):
+            idx = missing[start:start + EMBED_BATCH]
             t = time.perf_counter()
             res = self.client.encode(config.EMBED_MODEL, [self._item(texts[i]) for i in idx])
             self.seconds += time.perf_counter() - t

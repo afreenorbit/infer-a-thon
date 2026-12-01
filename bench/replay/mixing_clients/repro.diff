@@ -1,0 +1,10 @@
+--- a/distributed/tests/test_client.py
++++ b/distributed/tests/test_client.py
+@@ -6034,6 +6034,7 @@ async def test_mixing_clients_same_scheduler(s, a, b):
+         Client(s.address, asynchronous=True) as c1,
+         Client(s.address, asynchronous=True) as c2,
+     ):
++        c1.scheduler_comm.interval = 0.5  # heisenhound-repro: c1's update-graph now reaches the scheduler after c2's
+         future = c1.submit(inc, 1)
+         assert await c2.submit(inc, future) == 3
+     assert not s.tasks
