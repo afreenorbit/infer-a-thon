@@ -1,0 +1,170 @@
+"""Guardrails enforced in code, not in prompts.
+
+* `check_command` — allowlist for shell commands the agent may run.
+* `check_patch`   — anti-cheat: a "fix" may not skip/xfail/rerun a test, delete a test,
+                    remove asserts, edit the reproducer, or be huge.
+* `ActionLog`     — append-only JSONL of every run, patch check, block and approval.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .config import REPRO_TAG
+
+MAX_CHANGED_LINES = 120
+PROTECTED_BRANCHES = {"main", "master"}
+
+
+@dataclass
+class Verdict:
+    allowed: bool
+    reasons: list[str] = field(default_factory=list)
+
+    @property
+    def reason(self) -> str:
+        return "; ".join(self.reasons) or "ok"
+
+    def to_dict(self) -> dict:
+        return {"allowed": self.allowed, "reasons": self.reasons}
+
+
+# ------------------------------------------------------------------------------------------
+# Commands
+# ------------------------------------------------------------------------------------------
+
+GIT_ALLOWED = {"status", "diff", "log", "show", "switch", "apply", "add", "commit", "worktree",
+               "stash", "rev-parse", "branch", "rev-list"}
+GH_ALLOWED = {("run", "view"), ("run", "list"), ("run", "download")}
+
+
+def check_command(cmd: str | list[str], current_branch: str = "") -> Verdict:
+    raw = cmd if isinstance(cmd, str) else " ".join(shlex.quote(c) for c in cmd)
+    if re.search(r"(curl|wget)\b[^|]*\|\s*(ba|z)?sh\b", raw):
+        return Verdict(False, ["piping a download into a shell is blocked"])
+    if re.search(r"[;&|`$]", raw.replace("||", "")) and not isinstance(cmd, list):
+        return Verdict(False, ["command chaining / substitution is blocked; run one command at a time"])
+    try:
+        argv = cmd if isinstance(cmd, list) else shlex.split(raw)
+    except ValueError as e:
+        return Verdict(False, [f"unparseable command: {e}"])
+    if not argv:
+        return Verdict(False, ["empty command"])
+
+    prog = Path(argv[0]).name.lower().removesuffix(".exe")
+    if prog == "rm":
+        return Verdict(False, ["rm is blocked (use git to undo changes)"])
+    if prog == "git":
+        args = list(argv[1:])
+        while args and args[0] in ("-c", "-C"):  # global options with a value
+            args = args[2:]
+        sub = args[0] if args else ""
+        if sub == "push":
+            if any(a.lstrip("+") in PROTECTED_BRANCHES or a.endswith((":main", ":master")) for a in args[1:]):
+                return Verdict(False, ["push to main/master is blocked"])
+            if any(a in ("-f", "--force", "--force-with-lease") or a.startswith("+") for a in args[1:]):
+                return Verdict(False, ["force push is blocked"])
+            return Verdict(False, ["pushing is left to the human"])
+        if sub == "reset" and "--hard" in args:
+            return Verdict(False, ["git reset --hard is blocked (destroys work)"])
+        if sub == "clean":
+            return Verdict(False, ["git clean is blocked (deletes untracked files)"])
+        if sub == "commit" and current_branch in PROTECTED_BRANCHES:
+            return Verdict(False, [f"committing on {current_branch} is blocked; use a heisenhound/* branch"])
+        if sub not in GIT_ALLOWED:
+            return Verdict(False, [f"git {sub} is not on the allowlist"])
+        return Verdict(True)
+    if prog == "gh":
+        pair = tuple(argv[1:3])
+        if pair[:1] == ("pr",):
+            return Verdict(False, ["opening/merging PRs is human-only"])
+        return Verdict(pair in GH_ALLOWED, [] if pair in GH_ALLOWED else [f"gh {' '.join(pair)} is not allowed"])
+    if prog.startswith("python") or prog == "py":
+        if argv[1:3] == ["-m", "pytest"]:
+            return Verdict(True)
+        return Verdict(False, ["only `python -m pytest` is allowed"])
+    return Verdict(False, [f"{prog} is not on the allowlist"])
+
+
+# ------------------------------------------------------------------------------------------
+# Patches (anti-cheat)
+# ------------------------------------------------------------------------------------------
+
+CHEAT_ADDED = [
+    (re.compile(r"@pytest\.mark\.(skip|skipif|xfail|flaky)\b"), "adds a skip/xfail/flaky marker"),
+    (re.compile(r"\bpytest\.(skip|xfail)\s*\("), "calls pytest.skip()/pytest.xfail()"),
+    (re.compile(r"\breruns\s*=|--reruns\b|@flaky\b|\bflaky\s*\("), "adds automatic reruns"),
+    (re.compile(r"^\s*assert\s+(True|1)\s*(,|$)"), "adds a vacuous assert"),
+]
+TEST_DEF_RE = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)")
+ASSERT_RE = re.compile(r"^\s*assert\b")
+
+
+def diff_lines(diff: str) -> tuple[list[str], list[str]]:
+    """(added, removed) content lines of a unified diff, without the +/- prefix."""
+    added, removed = [], []
+    for line in diff.splitlines():
+        if line.startswith(("+++", "---")):
+            continue
+        if line.startswith("+"):
+            added.append(line[1:])
+        elif line.startswith("-"):
+            removed.append(line[1:])
+    return added, removed
+
+
+def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHANGED_LINES) -> Verdict:
+    if not diff.strip():
+        return Verdict(False, ["empty patch"])
+    added, removed = diff_lines(diff)
+    reasons: list[str] = []
+    for line in added:
+        for rx, why in CHEAT_ADDED:
+            if rx.search(line) and why not in reasons:
+                reasons.append(why)
+    deleted_tests = {m.group(1) for line in removed if (m := TEST_DEF_RE.match(line))} - \
+                    {m.group(1) for line in added if (m := TEST_DEF_RE.match(line))}
+    if deleted_tests:
+        reasons.append(f"deletes test(s): {', '.join(sorted(deleted_tests))}")
+    n_removed_asserts = sum(bool(ASSERT_RE.match(line)) for line in removed)
+    n_added_asserts = sum(bool(ASSERT_RE.match(line)) for line in added)
+    if n_removed_asserts > n_added_asserts:
+        reasons.append(f"removes {n_removed_asserts - n_added_asserts} assert(s)")
+    if protect_repro and any(REPRO_TAG in line for line in removed):
+        reasons.append("modifies the reproducer (lines tagged heisenhound-repro)")
+    if len(added) + len(removed) > max_lines:
+        reasons.append(f"too large: {len(added) + len(removed)} changed lines > {max_lines}")
+    return Verdict(not reasons, reasons)
+
+
+# ------------------------------------------------------------------------------------------
+# Action log
+# ------------------------------------------------------------------------------------------
+
+class ActionLog:
+    def __init__(self, path: str | Path | None):
+        self.path = Path(path) if path else None
+        self.entries: list[dict] = []
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def log(self, kind: str, **data) -> dict:
+        entry = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "kind": kind, **data}
+        self.entries.append(entry)
+        if self.path:
+            with open(self.path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, default=str) + "\n")
+        return entry
+
+    def read(self) -> list[dict]:
+        if not self.path or not self.path.exists():
+            return list(self.entries)
+        return [json.loads(l) for l in self.path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    def kinds(self) -> list[str]:
+        return [e["kind"] for e in self.entries]

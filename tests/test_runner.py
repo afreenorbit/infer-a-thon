@@ -1,0 +1,41 @@
+import pytest
+
+from heisenhound.runner import PytestRunner, RunStats, build_command, calibrate_count, run_repeated
+
+pytestmark = pytest.mark.slow
+
+
+def test_always_fails(toy_repo, python_exe):
+    s = run_repeated(toy_repo, "test_toy.py::test_always_fails", 5, python_exe)
+    assert (s.failed, s.passed) == (5, 0)
+    assert s.fail_rate == 1.0
+    assert s.failures and s.failures[0].exception == "ValueError"
+    assert s.failures[0].nodeid == "test_toy.py::test_always_fails"
+    assert s.short().startswith("5/5 failed")
+
+
+def test_always_passes(toy_repo, python_exe):
+    s = run_repeated(toy_repo, "test_toy.py::test_always_passes", 5, python_exe)
+    assert (s.failed, s.passed, s.fail_rate) == (0, 5, 0.0)
+    assert s.failures == []
+
+
+def test_flaky_is_flaky_and_forced_by_env(toy_repo, python_exe):
+    natural = run_repeated(toy_repo, "test_toy.py::test_flaky", 20, python_exe)
+    assert 0 < natural.failed < 20
+    assert natural.failures[0].exception == "AssertionError"
+    forced = PytestRunner(toy_repo, python_exe, env={"TOY_DELAY": "1"}).run("test_toy.py::test_flaky", 5)
+    assert forced.failed == 5
+
+
+def test_build_command_and_calibrate():
+    cmd = build_command("py", "a.py::t", 7, ["--runslow"])
+    assert cmd[:4] == ["py", "-m", "pytest", "a.py::t"] and "--count=7" in cmd and cmd[-1] == "--runslow"
+    assert calibrate_count(4.0, budget_s=300) == 75
+    assert calibrate_count(60.0, budget_s=300) == 30
+    assert calibrate_count(0.01, budget_s=300) == 200
+
+
+def test_runstats_dict():
+    s = RunStats("x", 10, passed=7, failed=3)
+    assert s.to_dict()["fail_rate"] == 0.3

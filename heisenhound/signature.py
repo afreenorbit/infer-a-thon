@@ -1,0 +1,48 @@
+"""Is the failure we reproduced locally the *same* failure CI saw?
+
+The shakedown-flaky-test skill in dask/distributed leaves this judgement to a human. We
+automate it: different exception types are never the same bug; otherwise compare SIE
+embeddings of the line-number-free `Failure.signature_text()`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Sequence
+
+from .logparse import Failure
+from .sie_layer import SIEService
+
+DEFAULT_THRESHOLD = 0.75
+
+
+@dataclass
+class Match:
+    same: bool
+    score: float
+    reason: str
+    local: Failure | None = None
+
+    def to_dict(self) -> dict:
+        return {"same": self.same, "score": round(self.score, 3), "reason": self.reason,
+                "local_signature": self.local.signature_text() if self.local else None}
+
+
+def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEFAULT_THRESHOLD) -> Match:
+    if ci.exception and local.exception and ci.exception != local.exception:
+        return Match(False, 0.0, f"different exception: CI {ci.exception} vs local {local.exception}", local)
+    if ci.test_name and local.test_name and ci.test_name != local.test_name:
+        return Match(False, 0.0, f"different test: CI {ci.test_name} vs local {local.test_name}", local)
+    vecs = sie.embed([ci.signature_text(), local.signature_text()])
+    score = float(vecs[0] @ vecs[1])
+    same = score >= threshold
+    verdict = "matches" if same else "below threshold"
+    return Match(same, score, f"signature similarity {score:.2f} {verdict} ({threshold:.2f})", local)
+
+
+def best_match(ci: Failure, local_failures: Sequence[Failure], sie: SIEService,
+               threshold: float = DEFAULT_THRESHOLD) -> Match:
+    if not local_failures:
+        return Match(False, 0.0, "no local failures to compare")
+    matches = [compare(ci, lf, sie, threshold) for lf in local_failures]
+    return max(matches, key=lambda m: (m.same, m.score))

@@ -1,0 +1,161 @@
+"""Apply / revert unified diffs and manage the work branch — every git command goes
+through `policy.check_command` first."""
+
+from __future__ import annotations
+
+import re
+import tempfile
+from pathlib import Path
+
+from .config import BRANCH_PREFIX
+from .gitutil import GitError, current_branch, git
+from .policy import PROTECTED_BRANCHES, check_command
+
+
+class PatchError(RuntimeError):
+    pass
+
+
+class PolicyError(RuntimeError):
+    pass
+
+
+def _guarded_git(repo: str | Path, *args: str, identity: bool = False) -> str:
+    verdict = check_command(["git", *args], current_branch(repo))
+    if not verdict.allowed:
+        raise PolicyError(verdict.reason)
+    return git(repo, *args, identity=identity)
+
+
+def branch_name(test_name: str) -> str:
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "-", test_name).strip("-") or "test"
+    return f"{BRANCH_PREFIX}{slug}"
+
+
+def ensure_work_branch(repo: str | Path, name: str) -> str:
+    if name in PROTECTED_BRANCHES:
+        raise PolicyError(f"refusing to work on {name}")
+    if current_branch(repo) == name:
+        return name
+    exists = git(repo, "branch", "--list", name).strip()
+    _guarded_git(repo, "switch", *([] if exists else ["-c"]), name)
+    return name
+
+
+def files_in_diff(diff: str) -> list[str]:
+    files = re.findall(r"^\+\+\+ b/(\S+)", diff, re.M)
+    return sorted(set(files))
+
+
+def _normalize(diff: str) -> str:
+    diff = diff.replace("\r\n", "\n")
+    return diff if diff.endswith("\n") else diff + "\n"
+
+
+def _git_apply(repo: str | Path, diff: str, reverse: bool = False) -> None:
+    with tempfile.NamedTemporaryFile("w", suffix=".diff", delete=False, encoding="utf-8", newline="\n") as fh:
+        fh.write(_normalize(diff))
+        path = fh.name
+    flags = ["--recount", "--whitespace=nowarn"] + (["-R"] if reverse else [])
+    try:
+        _guarded_git(repo, "apply", "--check", *flags, path)
+        _guarded_git(repo, "apply", *flags, path)
+    except GitError as e:
+        raise PatchError(str(e)) from e
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+
+def apply(repo: str | Path, diff: str) -> list[str]:
+    """Apply a unified diff; returns the touched files. Raises PatchError if it doesn't apply."""
+    if not diff.strip():
+        raise PatchError("empty diff")
+    _git_apply(repo, diff)
+    return files_in_diff(diff)
+
+
+def revert(repo: str | Path, diff: str) -> None:
+    _git_apply(repo, diff, reverse=True)
+
+
+# ------------------------------------------------------------------------------------------
+# Snapshots: robust "undo" without reverse-applying diffs whose context may have moved
+# ------------------------------------------------------------------------------------------
+
+Snapshot = dict[str, "str | None"]  # path -> content (None = file absent)
+
+
+def snapshot(repo: str | Path, files: list[str]) -> Snapshot:
+    snap: Snapshot = {}
+    for f in files:
+        p = Path(repo) / f
+        snap[f] = p.read_text(encoding="utf-8") if p.exists() else None
+    return snap
+
+
+def head_snapshot(repo: str | Path, files: list[str]) -> Snapshot:
+    snap: Snapshot = {}
+    for f in files:
+        try:
+            snap[f] = git(repo, "show", f"HEAD:{f}")
+        except GitError:
+            snap[f] = None
+    return snap
+
+
+def restore(repo: str | Path, snap: Snapshot) -> None:
+    for f, content in snap.items():
+        p = Path(repo) / f
+        if content is None:
+            p.unlink(missing_ok=True)
+        else:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(content, encoding="utf-8", newline="")
+
+
+def _merge_file(current: str, base: str, other: str) -> tuple[str, int]:
+    """3-way merge: apply the change base→other onto current (git merge-file)."""
+    import subprocess
+    with tempfile.TemporaryDirectory() as d:
+        paths = []
+        for name, text in (("current", current), ("base", base), ("other", other)):
+            p = Path(d) / name
+            p.write_text(text, encoding="utf-8", newline="")
+            paths.append(str(p))
+        proc = subprocess.run(["git", "merge-file", "-p", *paths], capture_output=True)
+    return proc.stdout.decode("utf-8", "replace"), proc.returncode
+
+
+def remove_layer(repo: str | Path, clean: Snapshot, layered: Snapshot) -> None:
+    """Remove the change clean→layered (e.g. the reproducer) from the working tree while keeping
+    everything added on top of it (e.g. the fix), using a 3-way merge per file."""
+    for f, layer_content in layered.items():
+        p = Path(repo) / f
+        now = p.read_text(encoding="utf-8") if p.exists() else None
+        base = clean.get(f)
+        if now == layer_content:          # nothing on top: plain restore
+            restore(repo, {f: base})
+            continue
+        if base is None or layer_content is None or now is None:
+            raise PatchError(f"cannot separate reproducer from fix in {f} (file added/removed)")
+        merged, conflicts = _merge_file(base, layer_content, now)
+        if conflicts:
+            raise PatchError(f"fix and reproducer overlap in {f}; keep the fix away from repro lines")
+        restore(repo, {f: merged})
+
+
+def working_diff(repo: str | Path) -> str:
+    return git(repo, "diff", "--no-color")
+
+
+def has_identity(repo: str | Path) -> bool:
+    return bool(git(repo, "config", "user.name", check=False).strip())
+
+
+def commit(repo: str | Path, message: str, files: list[str] | None = None) -> str:
+    branch = current_branch(repo)
+    if branch in PROTECTED_BRANCHES:
+        raise PolicyError(f"committing on {branch} is blocked")
+    _guarded_git(repo, "add", *(files or ["-A"]))
+    _guarded_git(repo, "commit", "-q", "-m", message, identity=not has_identity(repo))
+    return git(repo, "rev-parse", "HEAD").strip()
