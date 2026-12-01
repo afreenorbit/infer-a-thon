@@ -71,6 +71,72 @@ class OpenAICompatLLM:
         raise last or LLMError("LLM call failed")
 
 
+# $ per 1M tokens: (input, output, cache read, cache write 5m)
+CLAUDE_PRICES = {
+    "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
+    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+}
+
+
+@dataclass
+class AnthropicLLM:
+    """Claude via the official `anthropic` SDK (Messages API).
+
+    Adaptive thinking is always on for Opus 5.5; depth is set with `effort`. A hard `max_usd` budget
+    stops the agent before it can overspend, and the stable system prompt is cached."""
+    api_key: str
+    model: str = "claude-opus-5-5"
+    effort: str = "medium"
+    max_usd: float = 10.0
+    max_tokens: int = 16000
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    calls: int = 0
+    cost_usd: float = 0.0
+    retry_boost: int = 0  # accepted for interface parity; Claude Opus 5.5 has no temperature knob
+
+    def __post_init__(self):
+        import anthropic
+        # base_url pinned: an ANTHROPIC_BASE_URL in the environment (e.g. from a dev tool) must not
+        # silently reroute benchmark traffic.
+        self._client = anthropic.Anthropic(api_key=self.api_key, base_url="https://api.anthropic.com",
+                                           max_retries=4, timeout=600)
+
+    def complete(self, system: str, user: str) -> str:
+        import anthropic
+        if self.cost_usd >= self.max_usd:
+            raise LLMError(f"Claude budget exhausted: ${self.cost_usd:.2f} >= HH_MAX_USD=${self.max_usd:.2f}")
+        try:
+            resp = self._client.beta.messages.create(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                messages=[{"role": "user", "content": user}],
+                output_config={"effort": self.effort},
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",  # on a safety decline, re-run on Anthropic's recommended model
+            )
+        except anthropic.RateLimitError as e:
+            raise LLMError(f"Claude rate limited: {e.message}") from e
+        except anthropic.APIStatusError as e:
+            raise LLMError(f"Claude API error {e.status_code}: {e.message}") from e
+        except anthropic.APIConnectionError as e:
+            raise LLMError(f"Claude connection error: {e}") from e
+        u = resp.usage
+        cache_read = getattr(u, "cache_read_input_tokens", 0) or 0
+        cache_write = getattr(u, "cache_creation_input_tokens", 0) or 0
+        self.prompt_tokens += u.input_tokens + cache_read + cache_write
+        self.completion_tokens += u.output_tokens
+        self.calls += 1
+        p_in, p_out, p_cr, p_cw = CLAUDE_PRICES.get(self.model, CLAUDE_PRICES["claude-opus-5-5"])
+        self.cost_usd += (u.input_tokens * p_in + u.output_tokens * p_out
+                          + cache_read * p_cr + cache_write * p_cw) / 1e6
+        if resp.stop_reason == "refusal":
+            raise LLMError("Claude declined the request (refusal)")
+        return "".join(b.text for b in resp.content if b.type == "text")
+
+
 @dataclass
 class ScriptedLLM:
     """Returns canned answers in order; records every prompt. For tests and replays."""
@@ -97,7 +163,10 @@ def estimate_tokens(text: str) -> int:
 
 def make_llm(settings) -> LLM:
     if not settings.has_llm:
-        raise LLMError("No LLM configured: set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL in .env")
+        raise LLMError("No LLM configured: set CLAUDE_API_KEY, or LLM_BASE_URL/LLM_API_KEY/LLM_MODEL, in .env")
+    if getattr(settings, "claude_api_key", ""):
+        return AnthropicLLM(settings.claude_api_key, model=settings.claude_model,
+                            effort=settings.claude_effort, max_usd=settings.max_usd)
     return OpenAICompatLLM(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
 
 

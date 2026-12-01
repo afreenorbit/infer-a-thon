@@ -61,6 +61,7 @@ class Report:
     attempts: list[Attempt] = field(default_factory=list)
     llm_calls: int = 0
     llm_tokens: int = 0
+    llm_cost_usd: float = 0.0
     sie_calls: int = 0
     seconds: float = 0.0
     branch: str = ""
@@ -177,6 +178,7 @@ class FlakeAgent:
             report.seconds = round(time.perf_counter() - t0, 1)
             report.llm_calls = self.llm.calls
             report.llm_tokens = self.llm.prompt_tokens + self.llm.completion_tokens
+            report.llm_cost_usd = round(getattr(self.llm, "cost_usd", 0.0), 4)
             report.sie_calls = getattr(self.sie, "calls", 0) - sie_calls0
             self._event("done", status=report.status, nodeid=report.nodeid, seconds=report.seconds)
         return report

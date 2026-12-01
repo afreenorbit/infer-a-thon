@@ -55,7 +55,7 @@ def render(r: dict) -> str:
             detail = (a.get("detail") or "").replace("\n", " ").replace("|", "\\|")[:140]
             out.append(f"| {a['stage']} | {a['n']} | {a['outcome']} | {detail} |")
         out.append("")
-    out += ["## Cost", "", f"- LLM calls: {r['llm_calls']}, tokens: {r['llm_tokens']:,}",
+    out += ["## Cost", "", f"- LLM calls: {r['llm_calls']}, tokens: {r['llm_tokens']:,}, cost: ${r.get('llm_cost_usd', 0):.2f}",
             f"- SIE calls: {r['sie_calls']}", f"- wall clock: {r['seconds']:.0f}s",
             f"- SIE used: {'yes' if r.get('use_sie') else 'no (baseline mode)'}", ""]
     if r.get("commit"):

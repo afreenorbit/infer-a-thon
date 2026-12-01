@@ -220,7 +220,7 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
     md = render_file(out)
     color = "green" if report.status == "approved" else "yellow"
     console.print(Panel(f"[bold {color}]{report.status}[/] — {report.message}\n"
-                        f"LLM tokens {report.llm_tokens:,} · SIE calls {report.sie_calls} · {report.seconds:.0f}s\n"
+                        f"LLM tokens {report.llm_tokens:,} (${report.llm_cost_usd:.2f}) · SIE calls {report.sie_calls} · {report.seconds:.0f}s\n"
                         f"report: {out} / {md}", title="Heisenhound"))
     if report.pr_command:
         console.print(f"Next (human): [bold]{report.pr_command}[/bold]")

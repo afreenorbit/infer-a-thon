@@ -71,6 +71,10 @@ class Settings:
     target_repo: str = "../distributed"
     target_python: str = "python"
     pytest_extra_args: list[str] = field(default_factory=lambda: ["--runslow"])
+    claude_api_key: str = ""
+    claude_model: str = "claude-opus-5-5"
+    claude_effort: str = "medium"
+    max_usd: float = 10.0
 
     @property
     def has_sie(self) -> bool:
@@ -78,7 +82,7 @@ class Settings:
 
     @property
     def has_llm(self) -> bool:
-        return bool(self.llm_api_key and self.llm_base_url)
+        return bool(self.claude_api_key or (self.llm_api_key and self.llm_base_url))
 
     @classmethod
     def from_env(cls, dotenv: str | Path | None = ".env") -> "Settings":
@@ -99,4 +103,10 @@ class Settings:
             target_repo=e("TARGET_REPO", "../distributed"),
             target_python=e("TARGET_PYTHON", "python"),
             pytest_extra_args=shlex.split(e("PYTEST_EXTRA_ARGS", "--runslow")),
+            # Claude (official anthropic SDK) wins over the OpenAI-compatible endpoint when set.
+            # LLM_PROVIDER=openai forces the other one.
+            claude_api_key="" if e("LLM_PROVIDER") == "openai" else e("CLAUDE_API_KEY", ""),
+            claude_model=e("CLAUDE_MODEL", "claude-opus-5-5"),
+            claude_effort=e("CLAUDE_EFFORT", "medium"),
+            max_usd=float(e("HH_MAX_USD", "10")),
         )
