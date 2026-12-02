@@ -92,3 +92,35 @@ def test_knn_classifier_leave_one_out(tmp_path):
     ranked = clf(cases[0].query_text())
     assert ranked[0] in {"network", "concurrency"}  # never its own label via itself
     assert len(ranked) == 7
+
+
+def test_fused_classifier_combines_ranks():
+    from heisenhound.bench import fused_classifier
+    a = lambda t: ["timing", "network", "environment"]
+    b = lambda t: ["network", "environment", "timing"]
+    assert fused_classifier(a, b)("x")[0] == "network"
+    assert fused_classifier(a, b, weights=(3.0, 1.0))("x")[0] == "timing"
+
+
+def test_llm_rank_causes_keeps_answer_order_and_fills_the_rest():
+    from heisenhound.agent import llm_rank_causes
+    from heisenhound.config import CAUSE_LABELS
+    llm = ScriptedLLM(["network, timing, concurrency"])
+    ranked = llm_rank_causes(llm, "E   OSError: [Errno 98] Address already in use\nTEST SOURCE:\nasync def test_x(): ...")
+    assert ranked[:3] == ["network", "timing", "concurrency"]
+    assert sorted(ranked) == sorted(CAUSE_LABELS)
+    assert "three most likely keys" in llm.prompts[0][1] and "TEST SOURCE" in llm.prompts[0][1]
+
+
+def test_test_source_comes_from_the_pre_fix_commit(toy_repo):
+    from heisenhound.bench import source_at
+    from heisenhound.gitutil import git
+    sha = head_sha(toy_repo)
+    src = source_at(toy_repo, sha, "test_toy.py", "test_flaky")
+    assert src.lstrip().startswith(("def test_flaky", "@")) and "test_flaky" in src
+    (Path(toy_repo) / "test_toy.py").write_text("def test_flaky():\n    assert 'the fix'\n")
+    git(toy_repo, "commit", "-qam", "fix")
+    assert "the fix" not in source_at(toy_repo, sha, "test_toy.py", "test_flaky")  # never leaks the fix
+    case = Case(id="t", nodeid="test_toy.py::test_flaky", cause="timing", parent_sha=sha)
+    assert case.test_source(toy_repo) == src
+    assert source_at(toy_repo, sha, "nope.py", "test_flaky") == ""

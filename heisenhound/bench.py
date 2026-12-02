@@ -52,6 +52,34 @@ class Case:
                 return f.key_lines()
         return fails[0].key_lines() if fails else tail(raw, 60)
 
+    def test_source(self, repo: str | Path | None) -> str:
+        """Source of the failing test at the pre-fix commit (what a maintainer reads next to the log).
+        Never the fix: `parent_sha` is the commit *before* the fix."""
+        if not repo or not self.parent_sha or "::" not in self.nodeid:
+            return ""
+        return source_at(repo, self.parent_sha, self.nodeid.split("::")[0],
+                         self.nodeid.split("::")[-1].split("[")[0])
+
+    def context_text(self, repo: str | Path | None, max_src: int = 2500) -> str:
+        src = self.test_source(repo)
+        return self.query_text() + ("\n\nTEST SOURCE:\n" + src[:max_src] if src else "")
+
+
+def source_at(repo: str | Path, sha: str, path: str, func: str) -> str:
+    """`func`'s source (with decorators) in `path` at commit `sha`, via `git show`; '' if missing."""
+    import ast
+    from .gitutil import git
+    try:
+        text = git(repo, "show", f"{sha}:{path}")
+        tree = ast.parse(text)
+    except Exception:
+        return ""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == func:
+            start = min([d.lineno for d in node.decorator_list] + [node.lineno])
+            return "\n".join(text.splitlines()[start - 1:node.end_lineno or node.lineno])
+    return ""
+
 
 def load_cases(path: str | Path) -> list[Case]:
     path = Path(path)
@@ -71,25 +99,49 @@ def sie_classifier(sie) -> Classifier:
     return lambda text: [c.cause for c in sie.classify_cause(text)]
 
 
-def knn_classifier(sie, cases: list[Case], k: int = 5) -> Classifier:
+def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None
+                   ) -> Classifier:
     """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures
     (leave-one-out: a text never votes for itself). Learns the repo's own failure vocabulary instead
     of relying on zero-shot label descriptions."""
     import numpy as np
     labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
-    texts = [c.query_text() for c in labelled]
+    text_of = text_of or Case.query_text
+    texts = [text_of(c) for c in labelled]
+    keys = [c.query_text() for c in labelled]  # eval_triage passes query_text; map it to our text
     vecs = sie.embed(texts) if texts else np.zeros((0, 1))
 
     def classify(text: str) -> list[str]:
-        q = sie.embed([text])[0]
+        own = keys.index(text) if text in keys else -1
+        q = vecs[own] if own >= 0 else sie.embed([text])[0]
         sims = vecs @ q
-        order = [i for i in np.argsort(-sims) if texts[i] != text][:k]  # leave one out
+        order = [i for i in np.argsort(-sims) if i != own and texts[i] != text][:k]  # leave one out
         votes: dict[str, float] = {}
         for i in order:
             votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0)
         ranked = sorted(votes, key=lambda c: -votes[c])
         return ranked + [c for c in CAUSE_LABELS if c not in ranked]
     return classify
+
+
+def fused_classifier(*classifiers: Classifier, weights: tuple[float, ...] | None = None) -> Classifier:
+    """Reciprocal-rank fusion of several ranked classifiers."""
+    weights = weights or (1.0,) * len(classifiers)
+
+    def classify(text: str) -> list[str]:
+        score: dict[str, float] = {}
+        for fn, w in zip(classifiers, weights):
+            for r, c in enumerate(fn(text)):
+                score[c] = score.get(c, 0.0) + w / (r + 2)
+        return sorted(score, key=lambda c: -score[c])
+    return classify
+
+
+def llm_context_classifier(llm, cases: list[Case], repo) -> Classifier:
+    """LLM sees the failure *and* the test source, and ranks three causes."""
+    from .agent import llm_rank_causes
+    by_key = {c.query_text(): c for c in cases}
+    return lambda text: llm_rank_causes(llm, by_key[text].context_text(repo) if text in by_key else text)
 
 
 def llm_classifier(llm) -> Classifier:
@@ -288,10 +340,17 @@ def main(cases_path, mode="triage", out="bench/results", offline=False, index_di
         classifiers = {f"SIE ({type(sie).__name__})": (sie_classifier(sie), None),
                        f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
                        "keyword baseline": (sie_classifier(FakeSIE()), None)}
+        ctx = (lambda c: c.context_text(repo))
+        knn_ctx = knn_classifier(sie, cases, text_of=ctx)
+        classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
+        classifiers["SIE kNN log+source + keywords (fusion)"] = (
+            fused_classifier(knn_ctx, sie_classifier(FakeSIE())), None)
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
             llm = make_llm(settings)
             classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (llm_classifier(llm), llm)
+            classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
+                llm_context_classifier(llm, cases, repo), llm)
         results["triage"] = eval_triage(cases, classifiers)
         say(results["triage"]["summary"])
     if mode in ("retrieval", "all"):

@@ -436,3 +436,18 @@ def llm_classify(llm: LLM, log_text: str) -> str:
         if key in answer:
             return key
     return answer.split()[0] if answer else "?"
+
+
+def llm_rank_causes(llm: LLM, text: str) -> list[str]:
+    """Ask the LLM for the three most likely causes, best first (log + test source)."""
+    from .config import CAUSE_LABELS
+    prompt = (CLASSIFY_TASK.format(keys=", ".join(CAUSE_LABELS),
+                                   descriptions="\n".join(f"- {k}: {v}" for k, v in CAUSE_LABELS.items()),
+                                   log=text[-8000:])
+              .replace("Answer with exactly one key\nfrom this list and nothing else",
+                       "Answer with the three most likely keys, best first, comma-separated,\n"
+                       "from this list and nothing else"))
+    answer = llm.complete("You are a precise classifier. Answer with three comma-separated keys.", prompt).lower()
+    found = sorted({k: answer.find(k) for k in CAUSE_LABELS if k in answer}.items(), key=lambda kv: kv[1])
+    ranked = [k for k, _ in found]
+    return ranked + [k for k in CAUSE_LABELS if k not in ranked]
