@@ -217,7 +217,7 @@ def parse_log(raw: str, dedupe: bool = True) -> list[Failure]:
 
     failures: list[Failure] = []
     used_sections: set[int] = set()
-    for line in lines:
+    for li, line in enumerate(lines):
         m = SUMMARY_LINE_RE.match(line.strip())
         if not m or "::" not in m.group(2):
             continue
@@ -237,6 +237,14 @@ def parse_log(raw: str, dedupe: bool = True) -> list[Failure]:
                 break
         if not f.exception:
             f.exception = _exc_from_summary(summary)
+        if not f.error_lines and summary:
+            # no traceback: keep the summary message and its continuation lines (multi-line messages)
+            more = []
+            for nxt in lines[li + 1:li + 30]:
+                if not nxt.strip() or SUMMARY_LINE_RE.match(nxt.strip()) or BIG_HEADER_RE.match(nxt):
+                    break
+                more.append(nxt.strip())
+            f.error_lines = [summary] + more
         failures.append(f)
 
     # Logs without a summary block (e.g. -rN): fall back to sections alone.

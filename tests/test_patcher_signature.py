@@ -160,3 +160,24 @@ def test_timeouts_compare_where_the_test_was_stuck_not_the_shared_raise_line():
     assert "different failing line" in compare(ci, elsewhere, FakeSIE()).reason
     repro = parse_log(TIMEOUT_TMPL.format(line=1180, code="await asyncio.sleep(60)  # heisenhound-repro"))[0]
     assert "reproducer's own code" in compare(ci, repro, FakeSIE()).reason
+
+
+MEM_TMPL = ("FAILED distributed/tests/test_scheduler.py::test_memory - AssertionError: Expected 150 MiB <= "
+            "unmanaged_recent <= 170 MiB; got:\nProcess memory (RSS)  : 323.94 MiB\n"
+            "  - unmanaged (recent): {v}\nSpilled to disk       : 0 B\n")
+
+
+def test_value_off_on_the_other_side_is_a_different_failure():
+    """dask/distributed#9404: CI read 171.70 MiB (> 170, noise); a reproducer read 0 B (< 150,
+    a timing bug). Same message, opposite side - not the same failure."""
+    from heisenhound.signature import off_side
+    ci = parse_log(MEM_TMPL.format(v="171.70 MiB"))[0]
+    assert off_side(ci) == "above"
+    low = parse_log(MEM_TMPL.format(v="0 B"))[0]
+    assert off_side(low) == "below"
+    m = compare(ci, low, FakeSIE())
+    assert not m.same and "other side" in m.reason
+    assert "other side" not in compare(ci, parse_log(MEM_TMPL.format(v="190 MiB"))[0], FakeSIE()).reason
+    eq = lambda a, b: parse_log(f"____ test_x ____\nt.py:7: in test_x\n    assert len(d) == 10\nE   assert {a} == {b}\n")[0]
+    assert off_side(eq(9, 10)) == "below" and off_side(eq(11, 10)) == "above"
+    assert "other side" in compare(eq(9, 10), eq(11, 10), FakeSIE()).reason

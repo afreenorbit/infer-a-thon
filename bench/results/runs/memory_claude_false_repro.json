@@ -1,0 +1,232 @@
+{
+  "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+  "status": "approved",
+  "use_sie": true,
+  "message": "verified fix approved",
+  "cause": [
+    {
+      "cause": "environment",
+      "score": 0.842
+    },
+    {
+      "cause": "test_order",
+      "score": 0.149
+    },
+    {
+      "cause": "resource_leak",
+      "score": 0.005
+    }
+  ],
+  "facts": {
+    "file path": [
+      "/tests/test_scheduler.py"
+    ],
+    "error message": [
+      "AssertionError"
+    ],
+    "timeout value": [
+      "150 MiB",
+      "unmanaged_recent",
+      "170 MiB"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "d0a93e950d",
+      "pr": 5753,
+      "subject": "Fix flaky test_robust_to_bad_sizeof_estimates (#5753)",
+      "score": 0.293
+    },
+    {
+      "sha": "0f6a4dfe6f",
+      "pr": 5677,
+      "subject": "Fix flaky test_close_gracefully and test_lifetime (#5677)",
+      "score": 0.154
+    },
+    {
+      "sha": "ef59142518",
+      "pr": 8154,
+      "subject": "Fix flaky test_worker_metrics (#8154)",
+      "score": 0.031
+    }
+  ],
+  "ci_signature": "test_memory :: AssertionError :: AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got: :: ",
+  "baseline": {
+    "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 262.54,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": {
+    "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+    "count": 20,
+    "passed": 0,
+    "failed": 20,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 240.09,
+    "fail_rate": 1.0,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+        "kind": "failed",
+        "summary": "AssertionErro...",
+        "exception": "AssertionError",
+        "error_lines": [
+          "AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got:",
+          "Process memory (RSS)  : 242.07 MiB",
+          "- managed by Dask   : 50.00 MiB",
+          "- unmanaged (old)   : 192.07 MiB",
+          "- unmanaged (recent): 0 B",
+          "Spilled to disk       : 0 B"
+        ],
+        "frames": [
+          [
+            "distributed\\tests\\test_scheduler.py",
+            3597,
+            "test_memory"
+          ],
+          [
+            "distributed\\tests\\test_scheduler.py",
+            3540,
+            "assert_memory"
+          ]
+        ],
+        "section": "distributed\\tests\\test_scheduler.py:3597: in test_memory\n    await asyncio.gather(\ndistributed\\tests\\test_scheduler.py:3540: in assert_memory\n    raise AssertionError(\nE   AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got:\nE   Process memory (RSS)  : 242.07 MiB\nE     - managed by Dask   : 50.00 MiB\nE     - unmanaged (old)   : 192.07 MiB\nE     - unmanaged (recent): 0 B\nE   Spilled to disk       : 0 B\n---------------------------- Captured stdout call -----------------------------\n\n==== Starting memory ====\n---- a ----\nProcess memory (RSS)  : 85.34 MiB\n  - managed by Dask   : 0 B\n  - unmanaged (old)   : 85.20 MiB\n  - unmanaged (recent): 140.00 kiB\nSpilled to disk       : 0 B\n\n---- b ----\nProcess memory (RSS)  : 85.00 MiB\n  - managed by Dask   : 0 B\n  - unmanaged (old)   : 84.92 MiB\n  - unmanaged (recent): 84.00 kiB\nSpilled to disk       : 0 B\n\n---- s ----\nProcess memory (RSS)  : 170.34 MiB\n  - managed by Dask   : 0 B\n  - unmanaged (old)   : 170.12 MiB\n  - unmanaged (recent): 224.00 kiB\nSpilled to disk       : 0 B\n\n---------------------------- Captured stderr call -----------------------------\n2026-12-03 02:19:42,709 - distributed.http.proxy - INFO - To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\n\n2026-12-03 02:19:42,712 - distributed.scheduler - INFO - State start\n\n2026-12-03 02:19:42,738 - distributed.scheduler - INFO -   Scheduler at:     tcp://127.0.0.1:52573\n\n2026-12-03 02:19:42,738 - distributed.scheduler - INFO -   dashboard at:  http://127.0.0.1:52572/status\n\n2026-12-03 02:19:42,739 - distributed.scheduler - INFO - Registering Worker plugin shuffle\n\n2026-12-03 02:19:42,774 - distributed.nanny - INFO -         Start Nanny at: 'tcp://127.0.0.1:52574'\n\n2026-12-03 02:19:42,779 - distributed.nanny - INFO -         Start Nanny at: 'tcp://127.0.0.1:52576'\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:52582\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:52582\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -           Worker name:                          0\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -          dashboard at:            127.0.0.1:52584\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -                Memory:                 700.00 MiB\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-9mrog69g\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,299 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:52583\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:52583\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -           Worker name:                          1\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -          dashboard at:            127.0.0.1:52586\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -               Threads:                          2\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -                Memory:                 700.00 MiB\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-qp_x9ceq\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,405 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:52583 name: 1\n\n2026-12-03 02:19:44,509 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:52583\n\n2026-12-03 02:19:44,509 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52587\n\n2026-12-03 02:19:44,510 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-03 02:19:44,510 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:52582 name: 0\n\n2026-12-03 02:19:44,510 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:52582\n\n2026-12-03 02:19:44,510 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52585\n\n2026-12-03 02:19:44,510 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,510 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,511 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,511 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-03 02:19:44,512 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,512 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,513 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,573 - distributed.scheduler - INFO - Receive client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:44,574 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52590\n\n2026-12-03 02:19:53,867 - distributed.scheduler - INFO - Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:53,868 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:52590; closing.\n\n2026-12-03 02:19:53,868 - distributed.scheduler - INFO - Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:53,869 - distributed.scheduler - INFO - Close client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:53,870 - distributed.nanny - INFO - Closing Nanny at 'tcp://127.0.0.1:52574'. Reason: nanny-close\n\n2026-12-03 02:19:53,871 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-close\n\n2026-12-03 02:19:53,871 - distributed.nanny - INFO - Closing Nanny at 'tcp://127.0.0.1:52576'. Reason: nanny-close\n\n2026-12-03 02:19:53,871 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-close\n\n2026-12-03 02:19:53,873 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52583. Reason: nanny-close\n\n2026-12-03 02:19:53,873 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52583. Reason: nanny-close\n\n2026-12-03 02:19:53,873 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52583. Reason: nanny-close\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52582. Reason: nanny-close\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52582. Reason: nanny-close\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52582. Reason: nanny-close\n\n2026-12-03 02:19:53,875 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,875 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,875 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:52587; closing.\n\n2026-12-03 02:19:53,876 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:52583 name: 1 (stimulus_id='handle-worker-cleanup-1796244593.876477')\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:52585; closing.\n\n2026-12-03 02:19:53,878 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:52582 name: 0 (stimulus_id='handle-worker-cleanup-1796244593.8783526')\n\n2026-12-03 02:19:53,878 - distributed.scheduler - INFO - Lost all workers\n\n2026-12-03 02:19:53,879 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,879 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,879 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,880 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,880 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,880 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:54,128 - distributed.nanny - INFO - Nanny at 'tcp://127.0.0.1:52576' closed.\n\n2026-12-03 02:19:54,132 - distributed.nanny - INFO - Nanny at 'tcp://127.0.0.1:52574' closed.\n\n2026-12-03 02:19:54,133 - distributed.scheduler - INFO - Closing scheduler. Reason: unknown\n\n2026-12-03 02:19:54,134 - distributed.scheduler - INFO - Scheduler closing all comms\n\n------------------------------ Captured log call ------------------------------\nINFO     distributed.http.proxy:proxy.py:86 To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\nINFO     distributed.scheduler:scheduler.py:1734 State start\nINFO     distributed.scheduler:scheduler.py:4437   Scheduler at:     tcp://127.0.0.1:52573\nINFO     distributed.scheduler:scheduler.py:4452   dashboard at:  http://127.0.0.1:52572/status\nINFO     distributed.scheduler:scheduler.py:8137 Registering Worker plugin shuffle\nINFO     distributed.nanny:nanny.py:350         Start Nanny at: 'tcp://127.0.0.1:52574'\nINFO     distributed.nanny:nanny.py:350         Start Nanny at: 'tcp://127.0.0.1:52576'\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:52583 name: 1\nINFO     distributed.scheduler:scheduler.py:6182 Starting worker compute stream, tcp://127.0.0.1:52583\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:52587\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:52582 name: 0\nINFO     distributed.scheduler:scheduler.py:6182 Starting worker compute stream, tcp://127.0.0.1:52582\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:52585\nINFO     distributed.scheduler:scheduler.py:5917 Receive client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:52590\nINFO     distributed.scheduler:scheduler.py:5962 Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:52590; closing.\nINFO     distributed.scheduler:scheduler.py:5962 Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.scheduler:scheduler.py:5954 Close client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.nanny:nanny.py:587 Closing Nanny at 'tcp://127.0.0.1:52574'. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:587 Closing Nanny at 'tcp://127.0.0.1:52576'. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-close\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:52587; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:52583 name: 1 (stimulus_id='handle-worker-cleanup-1796244593.876477')\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:52585; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:52582 name: 0 (stimulus_id='handle-worker-cleanup-1796244593.8783526')\nINFO     distributed.scheduler:scheduler.py:5730 Lost all workers\nINFO     distributed.nanny:nanny.py:606 Nanny at 'tcp://127.0.0.1:52576' closed.\nINFO     distributed.nanny:nanny.py:606 Nanny at 'tcp://127.0.0.1:52574' closed.\nINFO     distributed.scheduler:scheduler.py:4494 Closing scheduler. Reason: unknown\nINFO     distributed.scheduler:scheduler.py:4522 Scheduler closing all comms"
+      }
+    ]
+  },
+  "signature": {
+    "same": true,
+    "score": 0.919,
+    "reason": "signature similarity 0.92 matches (0.75)",
+    "local_signature": "test_memory :: AssertionError :: AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got: | Process memory (RSS)  : 242.07 MiB | - managed by Dask   : 50.00 MiB :: test_scheduler.py:test_memory <- test_scheduler.py:assert_memory"
+  },
+  "fix_with_repro": {
+    "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 582.73,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "fix_without_repro": {
+    "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 581.25,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro_diff": "diff --git a/distributed/tests/test_scheduler.py b/distributed/tests/test_scheduler.py\nindex b1bfd5be..3a053e54 100644\n--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@ -3592,6 +3592,8 @@ async def test_memory(c, s, *nannies):\n     f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n     f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n \n+    # Simulate a slow CI event loop: the first poll happens only after the 2s task has finished  # heisenhound-repro\n+    await asyncio.sleep(3.5)  # heisenhound-repro\n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n",
+  "fix_diff": "diff --git a/distributed/tests/test_scheduler.py b/distributed/tests/test_scheduler.py\nindex b1bfd5be..e32d421a 100644\n--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@ -3548,7 +3548,7 @@ async def assert_memory(\n     client=True,\n     Worker=Nanny,\n     config={\n-        \"distributed.worker.memory.recent-to-old-time\": \"4s\",\n+        \"distributed.worker.memory.recent-to-old-time\": \"10s\",\n         \"distributed.worker.memory.spill\": 0.7,\n         \"distributed.worker.memory.spill-compression\": \"zlib\",\n     },\n@@ -3579,18 +3579,20 @@ async def test_memory(c, s, *nannies):\n     # Wait for the memory readings to stabilize after workers go online\n     await asyncio.sleep(2)\n     await asyncio.gather(\n-        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=10),\n-        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=10),\n-        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=10.1),\n+        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=15),\n+        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=15),\n+        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=15.1),\n     )\n \n     print()\n     print_memory_info(\"Starting memory\")\n \n     # 50 MiB heap + 100 MiB leak\n-    # Note that runtime=2s is less than recent-to-old-time=4s\n-    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n-    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    # Note that runtime=6s is less than recent-to-old-time=10s. The task must still\n+    # be running (heap still unmanaged) when the assertion below polls, even if the\n+    # event loop is sluggish.\n+    f1 = c.submit(leaking, 50, 100, 6, key=\"f1\", workers=[a.name])\n+    f2 = c.submit(leaking, 50, 100, 6, key=\"f2\", workers=[b.name])\n \n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n@@ -3653,12 +3655,12 @@ async def test_memory(c, s, *nannies):\n \n     print_memory_info(\"After clearing spilled keys\")\n \n-    # Wait until 4s have passed since the spill to observe unmanaged_recent\n+    # Wait until 10s have passed since the spill to observe unmanaged_recent\n     # transition into unmanaged_old\n     await asyncio.gather(\n-        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=4.5),\n-        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=4.5),\n-        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=4.6),\n+        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=10.5),\n+        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=10.5),\n+        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=10.6),\n     )\n \n     # When the leaked memory is cleared, unmanaged and unmanaged_old drop.\n",
+  "fix_explanation": "The `150\u2013170 MiB` check only holds while `leaking` is still running, because its 50 MiB heap counts as unmanaged until the task returns. The task ran for just 2s, so if the event loop was slow to reach the first poll (simulated by the 3.5s sleep), the result was already managed and the reading was about 100 MiB.\n\nThe fix makes the task run for 6s and raises `recent-to-old-time` to 10s, so it still covers the whole leak window. I scaled the timeouts that wait for memory to age from recent to old by the same amount. No asserts were changed or weakened.",
+  "blocked": [],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@ -3586,6 +3586,8 @@ async def test_memory(c, s, *nannies):\n     f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n     f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n \n+    # Simulate a slow CI event loop: the first poll happens only after the 2s task has finished  # heisenhound-repro\n+    await asyncio.sleep(3.5)  # heisenhound-repro\n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+          "count": 20,
+          "passed": 0,
+          "failed": 20,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 240.09,
+          "fail_rate": 1.0,
+          "timed_out": false,
+          "failures": [
+            {
+              "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+              "kind": "failed",
+              "summary": "AssertionErro...",
+              "exception": "AssertionError",
+              "error_lines": [
+                "AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got:",
+                "Process memory (RSS)  : 242.07 MiB",
+                "- managed by Dask   : 50.00 MiB",
+                "- unmanaged (old)   : 192.07 MiB",
+                "- unmanaged (recent): 0 B",
+                "Spilled to disk       : 0 B"
+              ],
+              "frames": [
+                [
+                  "distributed\\tests\\test_scheduler.py",
+                  3597,
+                  "test_memory"
+                ],
+                [
+                  "distributed\\tests\\test_scheduler.py",
+                  3540,
+                  "assert_memory"
+                ]
+              ],
+              "section": "distributed\\tests\\test_scheduler.py:3597: in test_memory\n    await asyncio.gather(\ndistributed\\tests\\test_scheduler.py:3540: in assert_memory\n    raise AssertionError(\nE   AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got:\nE   Process memory (RSS)  : 242.07 MiB\nE     - managed by Dask   : 50.00 MiB\nE     - unmanaged (old)   : 192.07 MiB\nE     - unmanaged (recent): 0 B\nE   Spilled to disk       : 0 B\n---------------------------- Captured stdout call -----------------------------\n\n==== Starting memory ====\n---- a ----\nProcess memory (RSS)  : 85.34 MiB\n  - managed by Dask   : 0 B\n  - unmanaged (old)   : 85.20 MiB\n  - unmanaged (recent): 140.00 kiB\nSpilled to disk       : 0 B\n\n---- b ----\nProcess memory (RSS)  : 85.00 MiB\n  - managed by Dask   : 0 B\n  - unmanaged (old)   : 84.92 MiB\n  - unmanaged (recent): 84.00 kiB\nSpilled to disk       : 0 B\n\n---- s ----\nProcess memory (RSS)  : 170.34 MiB\n  - managed by Dask   : 0 B\n  - unmanaged (old)   : 170.12 MiB\n  - unmanaged (recent): 224.00 kiB\nSpilled to disk       : 0 B\n\n---------------------------- Captured stderr call -----------------------------\n2026-12-03 02:19:42,709 - distributed.http.proxy - INFO - To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\n\n2026-12-03 02:19:42,712 - distributed.scheduler - INFO - State start\n\n2026-12-03 02:19:42,738 - distributed.scheduler - INFO -   Scheduler at:     tcp://127.0.0.1:52573\n\n2026-12-03 02:19:42,738 - distributed.scheduler - INFO -   dashboard at:  http://127.0.0.1:52572/status\n\n2026-12-03 02:19:42,739 - distributed.scheduler - INFO - Registering Worker plugin shuffle\n\n2026-12-03 02:19:42,774 - distributed.nanny - INFO -         Start Nanny at: 'tcp://127.0.0.1:52574'\n\n2026-12-03 02:19:42,779 - distributed.nanny - INFO -         Start Nanny at: 'tcp://127.0.0.1:52576'\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:52582\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:52582\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -           Worker name:                          0\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -          dashboard at:            127.0.0.1:52584\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -                Memory:                 700.00 MiB\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-9mrog69g\n\n2026-12-03 02:19:44,295 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,299 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:52583\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:52583\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -           Worker name:                          1\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -          dashboard at:            127.0.0.1:52586\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -               Threads:                          2\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -                Memory:                 700.00 MiB\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-qp_x9ceq\n\n2026-12-03 02:19:44,300 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,405 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:52583 name: 1\n\n2026-12-03 02:19:44,509 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:52583\n\n2026-12-03 02:19:44,509 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52587\n\n2026-12-03 02:19:44,510 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-03 02:19:44,510 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:52582 name: 0\n\n2026-12-03 02:19:44,510 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:52582\n\n2026-12-03 02:19:44,510 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52585\n\n2026-12-03 02:19:44,510 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,510 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,511 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,511 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-03 02:19:44,512 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,512 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-03 02:19:44,513 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52573\n\n2026-12-03 02:19:44,573 - distributed.scheduler - INFO - Receive client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:44,574 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:52590\n\n2026-12-03 02:19:53,867 - distributed.scheduler - INFO - Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:53,868 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:52590; closing.\n\n2026-12-03 02:19:53,868 - distributed.scheduler - INFO - Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:53,869 - distributed.scheduler - INFO - Close client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\n\n2026-12-03 02:19:53,870 - distributed.nanny - INFO - Closing Nanny at 'tcp://127.0.0.1:52574'. Reason: nanny-close\n\n2026-12-03 02:19:53,871 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-close\n\n2026-12-03 02:19:53,871 - distributed.nanny - INFO - Closing Nanny at 'tcp://127.0.0.1:52576'. Reason: nanny-close\n\n2026-12-03 02:19:53,871 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-close\n\n2026-12-03 02:19:53,873 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52583. Reason: nanny-close\n\n2026-12-03 02:19:53,873 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52583. Reason: nanny-close\n\n2026-12-03 02:19:53,873 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52583. Reason: nanny-close\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52582. Reason: nanny-close\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52582. Reason: nanny-close\n\n2026-12-03 02:19:53,874 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:52582. Reason: nanny-close\n\n2026-12-03 02:19:53,875 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,875 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,875 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,876 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:52587; closing.\n\n2026-12-03 02:19:53,876 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:52583 name: 1 (stimulus_id='handle-worker-cleanup-1796244593.876477')\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Connection to tcp://127.0.0.1:52573 has been closed.\n\n2026-12-03 02:19:53,877 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:52585; closing.\n\n2026-12-03 02:19:53,878 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:52582 name: 0 (stimulus_id='handle-worker-cleanup-1796244593.8783526')\n\n2026-12-03 02:19:53,878 - distributed.scheduler - INFO - Lost all workers\n\n2026-12-03 02:19:53,879 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,879 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,879 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,880 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,880 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:53,880 - distributed.nanny - INFO - Worker closed\n\n2026-12-03 02:19:54,128 - distributed.nanny - INFO - Nanny at 'tcp://127.0.0.1:52576' closed.\n\n2026-12-03 02:19:54,132 - distributed.nanny - INFO - Nanny at 'tcp://127.0.0.1:52574' closed.\n\n2026-12-03 02:19:54,133 - distributed.scheduler - INFO - Closing scheduler. Reason: unknown\n\n2026-12-03 02:19:54,134 - distributed.scheduler - INFO - Scheduler closing all comms\n\n------------------------------ Captured log call ------------------------------\nINFO     distributed.http.proxy:proxy.py:86 To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\nINFO     distributed.scheduler:scheduler.py:1734 State start\nINFO     distributed.scheduler:scheduler.py:4437   Scheduler at:     tcp://127.0.0.1:52573\nINFO     distributed.scheduler:scheduler.py:4452   dashboard at:  http://127.0.0.1:52572/status\nINFO     distributed.scheduler:scheduler.py:8137 Registering Worker plugin shuffle\nINFO     distributed.nanny:nanny.py:350         Start Nanny at: 'tcp://127.0.0.1:52574'\nINFO     distributed.nanny:nanny.py:350         Start Nanny at: 'tcp://127.0.0.1:52576'\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:52583 name: 1\nINFO     distributed.scheduler:scheduler.py:6182 Starting worker compute stream, tcp://127.0.0.1:52583\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:52587\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:52582 name: 0\nINFO     distributed.scheduler:scheduler.py:6182 Starting worker compute stream, tcp://127.0.0.1:52582\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:52585\nINFO     distributed.scheduler:scheduler.py:5917 Receive client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:52590\nINFO     distributed.scheduler:scheduler.py:5962 Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:52590; closing.\nINFO     distributed.scheduler:scheduler.py:5962 Remove client Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.scheduler:scheduler.py:5954 Close client connection: Client-e76ec2b9-ee91-11f1-8348-841b778f144d\nINFO     distributed.nanny:nanny.py:587 Closing Nanny at 'tcp://127.0.0.1:52574'. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:587 Closing Nanny at 'tcp://127.0.0.1:52576'. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-close\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:52587; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:52583 name: 1 (stimulus_id='handle-worker-cleanup-1796244593.876477')\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:52585; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:52582 name: 0 (stimulus_id='handle-worker-cleanup-1796244593.8783526')\nINFO     distributed.scheduler:scheduler.py:5730 Lost all workers\nINFO     distributed.nanny:nanny.py:606 Nanny at 'tcp://127.0.0.1:52576' closed.\nINFO     distributed.nanny:nanny.py:606 Nanny at 'tcp://127.0.0.1:52574' closed.\nINFO     distributed.scheduler:scheduler.py:4494 Closing scheduler. Reason: unknown\nINFO     distributed.scheduler:scheduler.py:4522 Scheduler closing all comms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "fix",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@ -3547,7 +3547,7 @@\n @gen_cluster(\n     client=True,\n     Worker=Nanny,\n     config={\n-        \"distributed.worker.memory.recent-to-old-time\": \"4s\",\n+        \"distributed.worker.memory.recent-to-old-time\": \"10s\",\n         \"distributed.worker.memory.spill\": 0.7,\n         \"distributed.worker.memory.spill-compression\": \"zlib\",\n     },\n@@ -3581,18 +3581,20 @@\n     # Wait for the memory readings to stabilize after workers go online\n     await asyncio.sleep(2)\n     await asyncio.gather(\n-        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=10),\n-        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=10),\n-        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=10.1),\n+        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=15),\n+        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=15),\n+        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=15.1),\n     )\n \n     print()\n     print_memory_info(\"Starting memory\")\n \n     # 50 MiB heap + 100 MiB leak\n-    # Note that runtime=2s is less than recent-to-old-time=4s\n-    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n-    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    # Note that runtime=6s is less than recent-to-old-time=10s. The task must still\n+    # be running (heap still unmanaged) when the assertion below polls, even if the\n+    # event loop is sluggish.\n+    f1 = c.submit(leaking, 50, 100, 6, key=\"f1\", workers=[a.name])\n+    f2 = c.submit(leaking, 50, 100, 6, key=\"f2\", workers=[b.name])\n \n@@ -3663,12 +3665,12 @@\n \n     print_memory_info(\"After clearing spilled keys\")\n \n-    # Wait until 4s have passed since the spill to observe unmanaged_recent\n+    # Wait until 10s have passed since the spill to observe unmanaged_recent\n     # transition into unmanaged_old\n     await asyncio.gather(\n-        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=4.5),\n-        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=4.5),\n-        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=4.6),\n+        assert_memory(a, \"unmanaged_recent\", 0, 5, timeout=10.5),\n+        assert_memory(b, \"unmanaged_recent\", 0, 5, timeout=10.5),\n+        assert_memory(s, \"unmanaged_recent\", 0, 10, timeout=10.6),\n     )\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 582.73,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        },
+        {
+          "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 581.25,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 2,
+  "llm_tokens": 24489,
+  "llm_cost_usd": 0.2013,
+  "sie_calls": 4,
+  "seconds": 1759.6,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

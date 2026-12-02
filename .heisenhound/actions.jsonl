@@ -463,3 +463,20 @@
 {"ts": "2026-12-03T02:12:32", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 8.8, "summary": "0/20 failed (9s)"}
 {"ts": "2026-12-03T02:12:32", "kind": "approval", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "approved": true}
 {"ts": "2026-12-03T02:12:32", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 878.2}
+{"ts": "2026-12-03T02:15:07", "kind": "triage", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "cause": [{"cause": "environment", "score": 0.842}], "similar": ["Fix flaky test_robust_to_bad_sizeof_estimates (#5753)", "Fix flaky test_close_gracefully and test_lifetime (#5677)", "Fix flaky test_worker_metrics (#8154)"]}
+{"ts": "2026-12-03T02:15:07", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T02:19:30", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 262.5, "summary": "0/20 failed (263s)"}
+{"ts": "2026-12-03T02:19:30", "kind": "llm_request", "task": "TASK", "chars": 17656}
+{"ts": "2026-12-03T02:19:39", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T02:19:39", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T02:23:40", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 240.1, "summary": "20/20 failed (240s)"}
+{"ts": "2026-12-03T02:23:40", "kind": "signature", "attempt": 1, "same": true, "score": 0.919, "reason": "signature similarity 0.92 matches (0.75)", "local_signature": "test_memory :: AssertionError :: AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got: | Process memory (RSS)  : 242.07 MiB | - managed by Dask   : 50.00 MiB :: test_scheduler.py:test_memory <- test_scheduler.py:assert_memory"}
+{"ts": "2026-12-03T02:23:40", "kind": "llm_request", "task": "TASK", "chars": 24116}
+{"ts": "2026-12-03T02:24:36", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T02:24:37", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T02:34:19", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 582.7, "summary": "0/20 failed (583s)"}
+{"ts": "2026-12-03T02:34:19", "kind": "repro_removed"}
+{"ts": "2026-12-03T02:34:19", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T02:44:01", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 581.2, "summary": "0/20 failed (581s)"}
+{"ts": "2026-12-03T02:44:01", "kind": "approval", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "approved": true}
+{"ts": "2026-12-03T02:44:01", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "seconds": 1759.6}

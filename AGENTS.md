@@ -8,6 +8,34 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ---
 
+## 0. Session handoff (2026-12-03, resume here)
+
+Done this session (all pushed):
+- **Case 4 verified — open issue #6999** `test_steal_reschedule_reset_in_flight_occupancy`: 0/20 → repro 20/20
+  (sig 0.96, matched on the line the timed-out test was stuck on) → fix 0/20 + 0/20, $0.38.
+  `bench/results/runs/issue6999_claude.*`. Fix pins extra blocked tasks to w0 so one always waits in `ready`.
+- `logparse.Failure.suspended_line`: gen_cluster timeouts compare the line the *test* was stuck on.
+- `policy.repro_triggers`: only the last attribute of a chain (`w0.state.nthreads` → `nthreads`); #6999 fix
+  attempts 1–2 were false positives of the old rule.
+- **False reproduction caught — `test_memory` (pre #9404)**: agent "verified" 20/20 → 0/20, but CI read
+  171.7 MiB (> 170 cap, noise — upstream widened bounds) while the reproducer read 0 B (< 150, a timing bug).
+  New `signature.off_side` check rejects "same message, value off on the other side"; summary-only CI logs
+  now keep their continuation lines. Evidence: `runs/memory_claude_false_repro.*` (NOT a verified case).
+- Triage bench: new classifiers reading the test source at the pre-fix commit (SIE kNN log+source,
+  kNN+keyword fusion, LLM ranked top-3). Offline (FakeSIE) top-3 58% → 73–77%. **Real-SIE run not done yet.**
+
+Next, in order:
+1. Re-run `test_memory` with the new side check (worktree `wt/memory`, log `bench/logs/memory.log`) —
+   expect `no_repro` or an "above"-side reproducer; report either honestly.
+2. Real triage bench: `python -m heisenhound.cli bench bench/cases.yaml --mode triage --llm-baseline`.
+3. With vs without SIE: cases 1–3 (+#6999) × 3 runs × both modes, one at a time (CPU load changes flakiness).
+4. Retrieval with bge-m3 / bge-reranker-v2-m3 (works on local CPU SIE now, slow; or `SIE_API_KEY`).
+5. Update README / SUBMISSION tables with case 4 and the #9404 caught false reproduction.
+Skipped open issues (reasons): #6820 test rewritten upstream; #6843 xfail on Windows + needs bokeh;
+#6953 gen_test timeout raises from a different line on py3.14; #8795 test rewritten; #6902/#6838 300 s timeouts.
+Docker note: if Docker Desktop fails with "file cannot be accessed" on `run\dockerInference` or
+`docker-secrets-engine\engine.sock`, rename those folders aside and restart it.
+
 ## 1. What this project is
 
 **Heisenhound** — Infer-a-Thon (Superlinked × GeekRoom), Track 2: Agentic Engineering.
