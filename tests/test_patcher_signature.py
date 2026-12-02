@@ -134,3 +134,29 @@ def test_failure_raised_by_reproducer_code_never_matches():
     local = parse_log("____ test_x ____\nt.py:5: in test_x\n    assert len(code) == 1  # heisenhound-repro\nE   assert 2 == 1\n")[0]
     m = compare(ci, local, FakeSIE())
     assert not m.same and "reproducer's own code" in m.reason
+
+
+TIMEOUT_TMPL = """____ test_x ____
+
+>                   raise asyncio.TimeoutError(
+E                   asyncio.exceptions.TimeoutError: Test timeout after 30s.
+E                   ========== Test stack trace starts here ==========
+E                   Stack for <Task pending name='Task-1' coro=<test_x() running at /r/t.py:9>> (most recent call last):
+E                     File "/r/t.py", line {line}, in test_x
+E                       {code}
+
+distributed/utils_test.py:1018: TimeoutError
+"""
+
+
+def test_timeouts_compare_where_the_test_was_stuck_not_the_shared_raise_line():
+    """dask/distributed#6999: every gen_cluster timeout raises from the same helper line; the useful
+    signal is the line the suspended test coroutine was waiting on."""
+    ci = parse_log(TIMEOUT_TMPL.format(line=1105, code="await asyncio.sleep(0.01)"))[0]
+    assert ci.failing_line == "await asyncio.sleep(0.01)"
+    moved = parse_log(TIMEOUT_TMPL.format(line=1182, code="await asyncio.sleep(0.01)"))[0]
+    assert compare(ci, moved, FakeSIE()).same  # line numbers drift between CI and local checkout
+    elsewhere = parse_log(TIMEOUT_TMPL.format(line=1190, code="await c.gather(futs1)"))[0]
+    assert "different failing line" in compare(ci, elsewhere, FakeSIE()).reason
+    repro = parse_log(TIMEOUT_TMPL.format(line=1180, code="await asyncio.sleep(60)  # heisenhound-repro"))[0]
+    assert "reproducer's own code" in compare(ci, repro, FakeSIE()).reason

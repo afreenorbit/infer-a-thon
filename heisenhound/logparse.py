@@ -24,6 +24,8 @@ FRAME_RE = re.compile(r"^(\S+?\.py):(\d+): (?:in (\S+)|(\S+))\s*$")
 E_LINE_RE = re.compile(r"^E\s{1,}(.*)$")
 EXC_RE = re.compile(r"^((?:[A-Za-z_][\w]*\.)*[A-Z]\w*(?:Error|Exception|Exit|Interrupt|Closed\w*|Timeout\w*|Failed|Warning))\b(?::\s*(.*))?$")
 REPEAT_SUFFIX_RE = re.compile(r"\[(?:(.+)-)?\d+-\d+\]$")
+STACK_MARKER = "Test stack trace starts here"
+STACK_FILE_RE = re.compile(r'^File "[^"]+", line \d+, in \S+$')
 HEX_RE = re.compile(r"0x[0-9a-fA-F]{4,}")
 COUNT_RE = re.compile(r"(\d+) (passed|failed|errors?|skipped|xfailed|xpassed|deselected|rerun)\b")
 
@@ -73,11 +75,30 @@ class Failure:
         return self.nodeid.split("::")[0] if "::" in self.nodeid else ""
 
     @property
+    def suspended_line(self) -> str:
+        """For test timeouts that print the suspended coroutine's stack (dask's `gen_cluster`:
+        "Test stack trace starts here"), the source line the *test* was stuck on. The raising line
+        itself is the shared timeout helper, identical for every timeout, so it tells us nothing."""
+        try:
+            start = next(i for i, e in enumerate(self.error_lines) if STACK_MARKER in e)
+        except StopIteration:
+            return ""
+        code = ""
+        rest = self.error_lines[start + 1:]
+        for i, e in enumerate(rest):
+            if STACK_FILE_RE.match(e) and i + 1 < len(rest) and not STACK_FILE_RE.match(rest[i + 1]):
+                code = rest[i + 1]
+        return " ".join(code.split())
+
+    @property
     def failing_line(self) -> str:
         """The source line that raised: the last `>` line (long tb) or the code line under the last
         frame (short tb). Whitespace-normalised; '' if unknown."""
+        suspended = self.suspended_line
+        if suspended:
+            return suspended
         lines = self.section.splitlines()
-        marked = [l[1:].strip() for l in lines if l.startswith(">")]
+        marked =[l[1:].strip() for l in lines if l.startswith(">")]
         if marked:
             return " ".join(marked[-1].split())
         for i in range(len(lines) - 1, -1, -1):
