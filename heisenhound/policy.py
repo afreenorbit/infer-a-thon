@@ -186,7 +186,9 @@ def repro_triggers(repro_diff: str) -> set[str]:
     for line in added:
         code = line.split("#")[0]
         tokens |= set(re.findall(r"[\"']([A-Za-z_][\w.\-]{2,})[\"']", code))
-        tokens |= set(re.findall(r"\.([A-Za-z_]\w{3,})\b", code))
+        # only the last attribute of a chain: in `w0.state.nthreads = 100` the reproducer drives
+        # `nthreads`, not `state` (dask/distributed#6999: blocking `state` refused honest fixes)
+        tokens |= set(re.findall(r"\.([A-Za-z_]\w{3,})\b(?!\s*\.)", code))
     return {t for t in tokens if t not in _TOKEN_STOP}
 
 

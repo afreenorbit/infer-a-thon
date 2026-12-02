@@ -120,3 +120,17 @@ def test_reproducer_lines_must_be_tagged():
     v = check_patch(diff, additive_only=True)
     assert not v.allowed and "must carry" in v.reason
     assert check_patch("+++ b/t.py\n+    # just a comment\n+    time.sleep(1)  # heisenhound-repro\n", additive_only=True).allowed
+
+
+def test_intermediate_attributes_of_the_reproducer_are_not_triggers():
+    """dask/distributed#6999: the reproducer set `w0.state.nthreads = 100`; an honest fix that
+    rewrote `while not w0.state.ready:` was refused because `state` counted as a trigger."""
+    from heisenhound.policy import check_neutralizes_repro, repro_triggers
+    repro = ("--- a/t.py\n+++ b/t.py\n@@\n"
+             "+    w0.state.nthreads = 100  # heisenhound-repro: no task ever waits in ready\n")
+    assert repro_triggers(repro) == {"nthreads"}
+    honest = ("--- a/t.py\n+++ b/t.py\n@@\n-    while not w0.state.ready:\n"
+              "+    while not any(w.state.ready for w in workers):\n")
+    assert check_neutralizes_repro(honest, repro) == []
+    inert = "--- a/t.py\n+++ b/t.py\n@@\n-    slots = w0.state.nthreads\n+    slots = 1\n"
+    assert check_neutralizes_repro(inert, repro) == ["nthreads"]
