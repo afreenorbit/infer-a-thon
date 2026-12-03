@@ -24,13 +24,23 @@ Done this session (all pushed):
 - Triage bench: new classifiers reading the test source at the pre-fix commit (SIE kNN log+source,
   kNN+keyword fusion, LLM ranked top-3). Offline (FakeSIE) top-3 58% → 73–77%. **Real-SIE run not done yet.**
 
+Done 2026-12-03 (second session, not pushed):
+- `test_memory` re-run with the side check → **verified** on CI's side (186.96 MiB > 170, like CI's 171.7),
+  sig 0.98, 0/20 → 20/20 → 0/20 + 0/20, $0.22 (`runs/memory_claude_v2.*`). Reproducer is synthetic
+  (+30 MiB noise); fix waits one recent-to-old window then asserts a clean baseline (upstream widened bounds).
+- Real-SIE triage bench: SIE kNN log+source top-3 **88%** (log only 65%); Claude log+source ranked 42% / 92%.
+- With vs without SIE: 4 cases × 3 runs × 2 modes, one at a time → **12/12 vs 12/12, $0.20 vs $0.20**, `bench/results/sie_ab/SUMMARY.md`
+  (`scripts/sie_ab.sh`, `scripts/sie_ab_summary.py`, `scripts/sie_ab_posthoc_signature.py`).
+  One no-SIE run hit a Claude *connection error* and was reported as `no_repro` — kept as
+  `sie_ab/*_llm_connection_error.*` and re-run. **Bug to fix:** an `llm_error` on every attempt should end
+  as `error`, not `no_repro`.
+- bge-m3 / bge-reranker-v2-m3 retrieval: **not run** — no `SIE_API_KEY`; local CPU SIE is too slow and
+  would disturb the timing-sensitive test runs.
+
 Next, in order:
-1. Re-run `test_memory` with the new side check (worktree `wt/memory`, log `bench/logs/memory.log`) —
-   expect `no_repro` or an "above"-side reproducer; report either honestly.
-2. Real triage bench: `python -m heisenhound.cli bench bench/cases.yaml --mode triage --llm-baseline`.
-3. With vs without SIE: cases 1–3 (+#6999) × 3 runs × both modes, one at a time (CPU load changes flakiness).
-4. Retrieval with bge-m3 / bge-reranker-v2-m3 (works on local CPU SIE now, slow; or `SIE_API_KEY`).
-5. Update README / SUBMISSION tables with case 4 and the #9404 caught false reproduction.
+1. Agent: `llm_error` on all attempts → status `error` (with a test).
+2. Retrieval with bge-m3 / bge-reranker-v2-m3 on SIE Serverless (`SIE_API_KEY`).
+3. Regenerate `docs/img/evidence.png` etc. with 5 cases (`scripts/make_readme_images.py`).
 Skipped open issues (reasons): #6820 test rewritten upstream; #6843 xfail on Windows + needs bokeh;
 #6953 gen_test timeout raises from a different line on py3.14; #8795 test rewritten; #6902/#6838 300 s timeouts.
 Docker note: if Docker Desktop fails with "file cannot be accessed" on `run\dockerInference` or
@@ -150,12 +160,15 @@ python -m heisenhound.cli run bench/real/issue_6973/ci.log \
 | Real case 1 | `test_mixing_clients_same_scheduler` (pre #9229): 3/30 → repro 30/30 (1.00) → fix 0/30 + 0/30, $0.17. Same root cause as upstream; keeps the assert upstream deleted | `bench/results/runs/mixing_claude.*` |
 | Real case 2 | `test_failed_worker` (pre #9227): 4/30 → 30/30 (0.87) → 0/30 + 0/30, $0.15. **Essentially upstream's fix** | `runs/failedworker_claude.*` |
 | Real case 3 | `test_upload_directory`, **open issue #6973** on current main: 0/20 → 20/20 (1.00, same line) → 0/20 + 0/20, $0.33. Plausible, no upstream fix to compare | `runs/issue6973_claude.*` |
+| Real case 4 | `test_steal_reschedule_reset_in_flight_occupancy`, **open issue #6999**: 0/20 → 20/20 (0.96, line the test was stuck on) → 0/20 + 0/20, $0.38 | `runs/issue6999_claude.*` |
+| Real case 5 | `test_memory` (pre #9404), 2nd run: 0/20 → 20/20 (0.98, above the cap like CI) → 0/20 + 0/20, $0.22. Synthetic reproducer; differs from upstream's fix | `runs/memory_claude_v2.*` |
+| Caught false repro | `test_memory` 1st run: CI above the cap, reproducer below (0 B) → new `signature.off_side` rule | `runs/memory_claude_false_repro.*` |
 | "Not sure" | open issue #9053 with Claude: 4 reproducers rejected (wrong failing line) → `no_repro`; Groq on case 1 → `no_repro` | `runs/issue9053_claude_strict.*`, `runs/mixing_clients_groq.*` |
 | Human gate | `n` → reverted, repo untouched; `y` → commit on `heisenhound/*` only | `bench/results/approval/` |
 | Blocked actions | push/force push/reset --hard/clean/rm/gh pr/curl\|sh/chaining/commit on main | `bench/results/safety/blocked_actions.md` |
-| Benchmark | 26 real logs: retrieval Hit@3 31% → 42% with SIE rerank (0 leaks); top-1 cause 27–35% for every method vs 31% majority; SIE kNN top-3 65% (best) | `bench/results/SUMMARY.md` |
-| With vs without SIE | cases 1–2: 2/2 both ways, $0.32 vs $0.39 — no measurable difference with a strong model | README |
-| Spend so far | ≈ $2–2.50 of Claude credit: $1.78 in the saved run reports + benchmark LLM-baseline calls | `llm_cost_usd` in `bench/results/runs/*.json` |
+| Benchmark | 26 real logs: retrieval Hit@3 31% → 42% with SIE rerank (0 leaks); top-1 cause 27–42% for every method vs 31% majority; top-3 SIE kNN log 65% → log+test source 88%; Claude ranked 92% | `bench/results/SUMMARY.md` |
+| With vs without SIE | cases 1–4 × 3 runs: 12/12 both ways, $0.20 vs $0.20 per run, all no-SIE reproducers match CI post hoc — no measurable difference with a strong model | `bench/results/sie_ab/SUMMARY.md` |
+| Spend so far | ≈ $6.5 of Claude credit: ≈ $2.5 before 2026-12-03 + ≈ $4 on 2026-12-03 (with/without-SIE $3.30, test_memory $0.22, triage LLM baselines ~53k tokens) | `llm_cost_usd` in `bench/results/runs/*.json`, `bench/results/sie_ab/*.json` |
 
 ## 6. Problems we hit, and how each was fixed (read before changing the pipeline)
 

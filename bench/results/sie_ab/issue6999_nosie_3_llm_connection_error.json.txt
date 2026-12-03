@@ -1,0 +1,48 @@
+{
+  "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy",
+  "status": "no_repro",
+  "use_sie": false,
+  "message": "could not force the failure with a matching signature - not confident, stopping",
+  "cause": [],
+  "facts": {},
+  "similar_fixes": [],
+  "ci_signature": "test_steal_reschedule_reset_in_flight_occupancy :: TimeoutError :: asyncio.exceptions.TimeoutError: Test timeout after 30s. | ========== Test stack trace starts here ========== | Stack for <Task pending name='Task-109389' coro=<test_steal_reschedule_reset_in_flight_occupancy() running at /home/runner/work/distributed/distributed/distributed/tests/test_steal.py:1105> wait_for=<Future pending cb=[Task.task_wakeup()]>> (most recent call last): :: utils_test.py:async_fn_outer <- tasks.py:wait_for <- utils_test.py",
+  "baseline": {
+    "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 18.27,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": null,
+  "signature": null,
+  "fix_with_repro": null,
+  "fix_without_repro": null,
+  "repro_diff": "",
+  "fix_diff": "",
+  "fix_explanation": "",
+  "blocked": [],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "llm_error",
+      "detail": "Claude connection error: Connection error.",
+      "diff": "",
+      "stats": []
+    }
+  ],
+  "llm_calls": 0,
+  "llm_tokens": 0,
+  "llm_cost_usd": 0.0,
+  "sie_calls": 0,
+  "seconds": 1857.5,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

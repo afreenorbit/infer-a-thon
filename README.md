@@ -179,16 +179,21 @@ resolved it.
   **65%** (log only) to **88%** when it also embeds the failing test's source at the pre-fix commit —
   no LLM tokens, ~2 ms per case. Claude ranking top-3 from the same text: 92%, 35k tokens. Reported as-is.
 
-**With vs without SIE, end to end** (Claude, the two upstream-fixed cases, one run each — a small sample):
+**With vs without SIE, end to end** (Claude, 4 real cases × 3 runs × both modes, one run at a time —
+[details](bench/results/sie_ab/SUMMARY.md)):
 
 | | with SIE | without SIE |
 |---|---|---|
-| verified fixes | 2/2 | 2/2 |
-| reproducer matched CI | 2/2 (enforced) | 2/2 (checked afterwards, not enforced) |
-| LLM tokens / cost | 40.2k / $0.32 | 40.1k / $0.39 |
+| verified fixes | **12/12** | **12/12** |
+| reproducer matched CI | 12/12 (enforced) | 12/12 (checked afterwards with SIE, not enforced) |
+| LLM cost / run, mean (range) | $0.20 ($0.11–0.38) | $0.20 ($0.09–0.49) |
+| tokens / run | 23.4k | 22.0k |
+| reproducer / fix attempts | 1.1 / 1.6 | 1.2 / 1.5 |
 
-Honest reading: a strong model didn't need SIE on these two cases. SIE earned its place on the weaker
-model (it caught every false reproduction), on retrieval, and as the CI-vs-local judge.
+Honest reading: on these four cases a strong model didn't need SIE's triage context — same success, same
+cost. SIE earned its place as the CI-vs-local judge (it caught every false reproduction of the weaker
+model and #9053's wrong-line reproducers), on retrieval, and on cause triage (88% top-3 with test source).
+(One extra no-SIE run hit a Claude connection error and was re-run; the errored report is kept.)
 
 ## Built on SIE (Superlinked Inference Engine)
 

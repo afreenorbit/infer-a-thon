@@ -1,0 +1,14 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  confirm: 0/20 failed (18s)
+→ LLM TASK (12,127 chars of context)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 0 ($0.00) · SIE calls 0 · 1858s                                  │
+│ report: bench/results/sie_ab/issue6999_nosie_3.json /                       │
+│ bench\results\sie_ab\issue6999_nosie_3.md                                   │
+└─────────────────────────────────────────────────────────────────────────────┘

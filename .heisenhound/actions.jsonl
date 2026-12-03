@@ -480,3 +480,357 @@
 {"ts": "2026-12-03T02:44:01", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 581.2, "summary": "0/20 failed (581s)"}
 {"ts": "2026-12-03T02:44:01", "kind": "approval", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "approved": true}
 {"ts": "2026-12-03T02:44:01", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "seconds": 1759.6}
+{"ts": "2026-12-03T16:28:57", "kind": "triage", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "cause": [{"cause": "environment", "score": 0.472}], "similar": ["Fix flaky deadline_expiration (#7287)", "Fix flaky test_digests (#7454)", "Fix flaky `test_pause_while_spilling` (#7334)"]}
+{"ts": "2026-12-03T16:28:57", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T16:33:24", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 267.3, "summary": "0/20 failed (267s)"}
+{"ts": "2026-12-03T16:33:24", "kind": "llm_request", "task": "TASK", "chars": 17404}
+{"ts": "2026-12-03T16:33:40", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T16:33:40", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T16:38:14", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 273.5, "summary": "20/20 failed (274s)"}
+{"ts": "2026-12-03T16:38:19", "kind": "signature", "attempt": 1, "same": true, "score": 0.977, "reason": "signature similarity 0.98 matches (0.75)", "local_signature": "test_memory :: AssertionError :: AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got: | Process memory (RSS)  : 270.71 MiB | - managed by Dask   : 0 B :: test_scheduler.py:test_memory <- test_scheduler.py:assert_memory"}
+{"ts": "2026-12-03T16:38:21", "kind": "llm_request", "task": "TASK", "chars": 24161}
+{"ts": "2026-12-03T16:38:33", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T16:38:33", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T16:42:03", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 209.3, "summary": "20/20 failed (209s)"}
+{"ts": "2026-12-03T16:42:03", "kind": "llm_request", "task": "TASK", "chars": 25628}
+{"ts": "2026-12-03T16:42:27", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T16:42:27", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T16:48:44", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 376.9, "summary": "0/20 failed (377s)"}
+{"ts": "2026-12-03T16:48:44", "kind": "repro_removed"}
+{"ts": "2026-12-03T16:48:44", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20}
+{"ts": "2026-12-03T16:55:02", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 377.3, "summary": "0/20 failed (377s)"}
+{"ts": "2026-12-03T16:55:02", "kind": "approval", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "approved": true}
+{"ts": "2026-12-03T16:55:02", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_scheduler.py::test_memory", "seconds": 1656.8}
+{"ts": "2026-12-03T16:58:35", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [], "similar": []}
+{"ts": "2026-12-03T16:58:35", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:00:45", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 129.3, "summary": "0/20 failed (129s)"}
+{"ts": "2026-12-03T17:00:45", "kind": "llm_request", "task": "TASK", "chars": 14932}
+{"ts": "2026-12-03T17:01:11", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:01:11", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:02:00", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 48.8, "summary": "20/20 failed (49s)"}
+{"ts": "2026-12-03T17:02:00", "kind": "llm_request", "task": "TASK", "chars": 17538}
+{"ts": "2026-12-03T17:03:01", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:03:01", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:05:32", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 150.8, "summary": "0/20 failed (151s)"}
+{"ts": "2026-12-03T17:05:32", "kind": "llm_request", "task": "TASK", "chars": 17687}
+{"ts": "2026-12-03T17:06:17", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:06:17", "kind": "llm_request", "task": "TASK", "chars": 18907}
+{"ts": "2026-12-03T17:07:08", "kind": "patch_check", "stage": "fix", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:07:09", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:09:49", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 160.6, "summary": "0/20 failed (161s)"}
+{"ts": "2026-12-03T17:09:49", "kind": "repro_removed"}
+{"ts": "2026-12-03T17:09:49", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:12:28", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 158.5, "summary": "0/20 failed (159s)"}
+{"ts": "2026-12-03T17:12:28", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "approved": true}
+{"ts": "2026-12-03T17:12:28", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 833.0}
+{"ts": "2026-12-03T17:12:36", "kind": "triage", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "cause": [], "similar": []}
+{"ts": "2026-12-03T17:12:36", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T17:12:45", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 9.3, "summary": "0/20 failed (9s)"}
+{"ts": "2026-12-03T17:12:45", "kind": "llm_request", "task": "TASK", "chars": 12127}
+{"ts": "2026-12-03T17:13:02", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:13:02", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T17:13:12", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 9.7, "summary": "0/20 failed (10s)"}
+{"ts": "2026-12-03T17:13:12", "kind": "llm_request", "task": "TASK", "chars": 14438}
+{"ts": "2026-12-03T17:13:28", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:13:28", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T17:23:39", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 610.9, "summary": "20/20 failed (611s)"}
+{"ts": "2026-12-03T17:23:39", "kind": "llm_request", "task": "TASK", "chars": 14680}
+{"ts": "2026-12-03T17:23:50", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:23:50", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T17:24:10", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 19.8, "summary": "0/20 failed (20s)"}
+{"ts": "2026-12-03T17:24:10", "kind": "repro_removed"}
+{"ts": "2026-12-03T17:24:10", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T17:24:36", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 25.9, "summary": "0/20 failed (26s)"}
+{"ts": "2026-12-03T17:24:36", "kind": "approval", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "approved": true}
+{"ts": "2026-12-03T17:24:37", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 721.0}
+{"ts": "2026-12-03T17:25:04", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.54}], "similar": ["Fix `distributed` pre-release's `distributed-impl` constraint (#5867)", "Fix flaky test_close_gracefully and test_lifetime (#5677)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)"]}
+{"ts": "2026-12-03T17:25:04", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:25:33", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 1, "errors": 0, "passed": 29, "seconds": 28.9, "summary": "1/30 failed (29s)"}
+{"ts": "2026-12-03T17:25:33", "kind": "llm_request", "task": "TASK", "chars": 12632}
+{"ts": "2026-12-03T17:25:58", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:25:58", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:26:44", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 45.5, "summary": "30/30 failed (45s)"}
+{"ts": "2026-12-03T17:26:52", "kind": "signature", "attempt": 1, "same": true, "score": 0.999, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-5767ccb0d9692de6e7077d8c2125cf3b cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-03T17:26:52", "kind": "llm_request", "task": "TASK", "chars": 14283}
+{"ts": "2026-12-03T17:27:06", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:27:07", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:27:57", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 49.9, "summary": "30/30 failed (50s)"}
+{"ts": "2026-12-03T17:27:57", "kind": "llm_request", "task": "TASK", "chars": 15469}
+{"ts": "2026-12-03T17:28:20", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:28:20", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:28:56", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 35.9, "summary": "0/30 failed (36s)"}
+{"ts": "2026-12-03T17:28:56", "kind": "repro_removed"}
+{"ts": "2026-12-03T17:28:56", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:29:13", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 16.4, "summary": "0/30 failed (16s)"}
+{"ts": "2026-12-03T17:29:13", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
+{"ts": "2026-12-03T17:29:13", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 251.4}
+{"ts": "2026-12-03T17:29:27", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [], "similar": []}
+{"ts": "2026-12-03T17:29:27", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:29:48", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 21.8, "summary": "0/30 failed (22s)"}
+{"ts": "2026-12-03T17:29:48", "kind": "llm_request", "task": "TASK", "chars": 8106}
+{"ts": "2026-12-03T17:30:09", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:30:09", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:30:42", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 29, "errors": 0, "passed": 1, "seconds": 33.2, "summary": "29/30 failed (33s)"}
+{"ts": "2026-12-03T17:30:43", "kind": "llm_request", "task": "TASK", "chars": 9442}
+{"ts": "2026-12-03T17:30:54", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:30:54", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:40:41", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 18, "errors": 0, "passed": 12, "seconds": 586.9, "summary": "18/30 failed (587s)"}
+{"ts": "2026-12-03T17:40:42", "kind": "llm_request", "task": "TASK", "chars": 12934}
+{"ts": "2026-12-03T17:41:11", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:41:11", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:42:27", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 76.2, "summary": "0/30 failed (76s)"}
+{"ts": "2026-12-03T17:42:27", "kind": "repro_removed"}
+{"ts": "2026-12-03T17:42:27", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T17:42:47", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 19.6, "summary": "0/30 failed (20s)"}
+{"ts": "2026-12-03T17:42:47", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
+{"ts": "2026-12-03T17:42:47", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 802.0}
+{"ts": "2026-12-03T17:44:22", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [{"cause": "environment", "score": 0.814}], "similar": ["Fix flaky test_worker_time_to_live (#6061)", "Fix test_process_executor_kills_process flakyness (#5183)", "Fix flaky test_close_gracefully and test_lifetime (#5677)"]}
+{"ts": "2026-12-03T17:44:22", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:44:37", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 1, "errors": 0, "passed": 29, "seconds": 14.4, "summary": "1/30 failed (14s)"}
+{"ts": "2026-12-03T17:44:37", "kind": "llm_request", "task": "TASK", "chars": 13039}
+{"ts": "2026-12-03T17:44:57", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:44:57", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:45:45", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 48.4, "summary": "30/30 failed (48s)"}
+{"ts": "2026-12-03T17:45:45", "kind": "signature", "attempt": 1, "same": true, "score": 0.868, "reason": "signature similarity 0.87 matches (0.75)", "local_signature": "test_failed_worker :: OSError :: OSError: Unable to contact Actor's worker :: test_actor.py:test_failed_worker <- actor.py:_result <- actor.py:unwrap"}
+{"ts": "2026-12-03T17:45:46", "kind": "llm_request", "task": "TASK", "chars": 15255}
+{"ts": "2026-12-03T17:46:10", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:46:10", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:47:54", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 103.6, "summary": "0/30 failed (104s)"}
+{"ts": "2026-12-03T17:47:54", "kind": "repro_removed"}
+{"ts": "2026-12-03T17:47:54", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:48:04", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 10.3, "summary": "0/30 failed (10s)"}
+{"ts": "2026-12-03T17:48:04", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
+{"ts": "2026-12-03T17:48:04", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 299.6}
+{"ts": "2026-12-03T17:48:19", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [], "similar": []}
+{"ts": "2026-12-03T17:48:19", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:48:40", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 21.2, "summary": "0/30 failed (21s)"}
+{"ts": "2026-12-03T17:48:40", "kind": "llm_request", "task": "TASK", "chars": 12105}
+{"ts": "2026-12-03T17:49:07", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:49:07", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:49:54", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 46.7, "summary": "30/30 failed (47s)"}
+{"ts": "2026-12-03T17:49:54", "kind": "llm_request", "task": "TASK", "chars": 13807}
+{"ts": "2026-12-03T17:50:20", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:50:21", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:52:19", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 15, "errors": 0, "passed": 15, "seconds": 118.1, "summary": "15/30 failed (118s)"}
+{"ts": "2026-12-03T17:52:19", "kind": "llm_request", "task": "TASK", "chars": 14667}
+{"ts": "2026-12-03T17:52:50", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:52:50", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:52:51", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 0, "seconds": 1.2, "summary": "0/30 failed (1s)"}
+{"ts": "2026-12-03T17:52:51", "kind": "repro_removed"}
+{"ts": "2026-12-03T17:52:51", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T17:52:52", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 0, "seconds": 1.0, "summary": "0/30 failed (1s)"}
+{"ts": "2026-12-03T17:52:52", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
+{"ts": "2026-12-03T17:52:53", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 273.5}
+{"ts": "2026-12-03T17:53:06", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [{"cause": "network", "score": 0.988}], "similar": ["Fix flaky `test_mixing_clients_same_scheduler` (#9229)", "Fix flaky `test_call_stack_future` (#9277)", "Fix flaky test_Future_release_sync (#8562)"]}
+{"ts": "2026-12-03T17:53:06", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:56:16", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 189.8, "summary": "0/20 failed (190s)"}
+{"ts": "2026-12-03T17:56:16", "kind": "llm_request", "task": "TASK", "chars": 11758}
+{"ts": "2026-12-03T17:57:03", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:57:03", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T17:58:01", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 58.6, "summary": "20/20 failed (59s)"}
+{"ts": "2026-12-03T17:58:05", "kind": "signature", "attempt": 1, "same": true, "score": 0.996, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_upload_directory :: KeyError :: KeyError: 'tcp://127.0.0.1:60793' :: test_client.py:test_upload_directory"}
+{"ts": "2026-12-03T17:58:06", "kind": "llm_request", "task": "TASK", "chars": 14288}
+{"ts": "2026-12-03T17:58:51", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:58:52", "kind": "llm_request", "task": "TASK", "chars": 24391}
+{"ts": "2026-12-03T17:59:09", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T17:59:09", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T18:01:46", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 156.7, "summary": "0/20 failed (157s)"}
+{"ts": "2026-12-03T18:01:46", "kind": "repro_removed"}
+{"ts": "2026-12-03T18:01:46", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T18:04:21", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 154.9, "summary": "0/20 failed (155s)"}
+{"ts": "2026-12-03T18:04:21", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "approved": true}
+{"ts": "2026-12-03T18:04:21", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 676.4}
+{"ts": "2026-12-03T18:04:30", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [], "similar": []}
+{"ts": "2026-12-03T18:04:30", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T18:06:59", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 148.6, "summary": "0/20 failed (149s)"}
+{"ts": "2026-12-03T18:06:59", "kind": "llm_request", "task": "TASK", "chars": 14932}
+{"ts": "2026-12-03T18:07:37", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:07:37", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T18:09:44", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 126.3, "summary": "20/20 failed (126s)"}
+{"ts": "2026-12-03T18:09:44", "kind": "llm_request", "task": "TASK", "chars": 17989}
+{"ts": "2026-12-03T18:10:00", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:10:00", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T18:12:42", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 162.1, "summary": "0/20 failed (162s)"}
+{"ts": "2026-12-03T18:12:42", "kind": "repro_removed"}
+{"ts": "2026-12-03T18:12:42", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T18:15:40", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 178.1, "summary": "0/20 failed (178s)"}
+{"ts": "2026-12-03T18:15:41", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "approved": true}
+{"ts": "2026-12-03T18:15:41", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 670.8}
+{"ts": "2026-12-03T18:15:50", "kind": "triage", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "cause": [{"cause": "environment", "score": 0.653}], "similar": ["Fix flaky `test_async_task_group_call_later_executes_delayed_task_in_background` (#6744)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)", "Fix flaky test_in_flight_lost_after_resumed (#6372)"]}
+{"ts": "2026-12-03T18:15:50", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:16:02", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 12.0, "summary": "0/20 failed (12s)"}
+{"ts": "2026-12-03T18:16:02", "kind": "llm_request", "task": "TASK", "chars": 13919}
+{"ts": "2026-12-03T18:16:24", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:16:24", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:37:28", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 1264.2, "summary": "20/20 failed (1264s)"}
+{"ts": "2026-12-03T18:37:34", "kind": "signature", "attempt": 1, "same": true, "score": 0.959, "reason": "signature similarity 0.96 matches (0.75)", "local_signature": "test_steal_reschedule_reset_in_flight_occupancy :: TimeoutError :: TimeoutError: Test timeout (30) hit after 30.005391300000156s. | ========== Test stack trace starts here ========== | Stack for <Task pending name='Task-3342' coro=<test_steal_reschedule_reset_in_flight_occupancy() running at C:\\Users\\ADMIN\\heisenhound-work\\wt\\issue6999\\distributed\\tests\\test_steal.py:1185> wait_for=<Future pending cb=[Task.task_wakeup()]> cb=[shield.<locals>._clear_awaited_by_callback() at C:\\Users\\ADMIN\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\asyncio\\tasks.py:975, _log_on_exception() at C:\\Users\\ADMIN\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\asyncio\\tasks.py:911]> (most recent call last): :: utils_test.py:async_fn_outer <- utils.py:wait_for <- utils_test.py:async_fn"}
+{"ts": "2026-12-03T18:37:35", "kind": "llm_request", "task": "TASK", "chars": 16267}
+{"ts": "2026-12-03T18:37:49", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:37:49", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:38:02", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 12.5, "summary": "0/20 failed (13s)"}
+{"ts": "2026-12-03T18:38:02", "kind": "repro_removed"}
+{"ts": "2026-12-03T18:38:02", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:38:11", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 9.8, "summary": "0/20 failed (10s)"}
+{"ts": "2026-12-03T18:38:11", "kind": "approval", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "approved": true}
+{"ts": "2026-12-03T18:38:12", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 1342.2}
+{"ts": "2026-12-03T18:38:17", "kind": "triage", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "cause": [], "similar": []}
+{"ts": "2026-12-03T18:38:17", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:38:28", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 10.9, "summary": "0/20 failed (11s)"}
+{"ts": "2026-12-03T18:38:28", "kind": "llm_request", "task": "TASK", "chars": 12127}
+{"ts": "2026-12-03T18:38:49", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:38:49", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:51:33", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 19, "errors": 0, "passed": 1, "seconds": 763.4, "summary": "19/20 failed (763s)"}
+{"ts": "2026-12-03T18:51:33", "kind": "llm_request", "task": "TASK", "chars": 14468}
+{"ts": "2026-12-03T18:51:44", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:51:44", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:51:57", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 12.9, "summary": "0/20 failed (13s)"}
+{"ts": "2026-12-03T18:51:57", "kind": "repro_removed"}
+{"ts": "2026-12-03T18:51:57", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T18:52:09", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 11.2, "summary": "0/20 failed (11s)"}
+{"ts": "2026-12-03T18:52:09", "kind": "approval", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "approved": true}
+{"ts": "2026-12-03T18:52:09", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 831.6}
+{"ts": "2026-12-03T18:52:15", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.54}], "similar": ["Fix `distributed` pre-release's `distributed-impl` constraint (#5867)", "Fix flaky test_close_gracefully and test_lifetime (#5677)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)"]}
+{"ts": "2026-12-03T18:52:15", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:52:28", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 12.3, "summary": "4/30 failed (12s)"}
+{"ts": "2026-12-03T18:52:28", "kind": "llm_request", "task": "TASK", "chars": 12632}
+{"ts": "2026-12-03T18:52:47", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:52:47", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:53:18", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 30.1, "summary": "30/30 failed (30s)"}
+{"ts": "2026-12-03T18:53:23", "kind": "signature", "attempt": 1, "same": true, "score": 0.998, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_mixing_clients_same_scheduler :: FutureCancelledError :: distributed.client.FutureCancelledError: inc-36c17f57fd98c885b75fc4a8cb678627 cancelled for reason: lost dependencies. :: test_client.py:test_mixing_clients_same_scheduler <- client.py:_result"}
+{"ts": "2026-12-03T18:53:24", "kind": "llm_request", "task": "TASK", "chars": 14763}
+{"ts": "2026-12-03T18:53:48", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:53:48", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:54:18", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 30.5, "summary": "0/30 failed (31s)"}
+{"ts": "2026-12-03T18:54:19", "kind": "repro_removed"}
+{"ts": "2026-12-03T18:54:19", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:54:30", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 11.8, "summary": "0/30 failed (12s)"}
+{"ts": "2026-12-03T18:54:30", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
+{"ts": "2026-12-03T18:54:30", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 135.7}
+{"ts": "2026-12-03T18:54:36", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [], "similar": []}
+{"ts": "2026-12-03T18:54:36", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:54:46", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 1, "errors": 0, "passed": 29, "seconds": 9.9, "summary": "1/30 failed (10s)"}
+{"ts": "2026-12-03T18:54:46", "kind": "llm_request", "task": "TASK", "chars": 9178}
+{"ts": "2026-12-03T18:55:07", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:55:07", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:55:21", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 13.5, "summary": "4/30 failed (13s)"}
+{"ts": "2026-12-03T18:55:21", "kind": "llm_request", "task": "TASK", "chars": 10672}
+{"ts": "2026-12-03T18:55:37", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:55:38", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:55:59", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 21.3, "summary": "30/30 failed (21s)"}
+{"ts": "2026-12-03T18:55:59", "kind": "llm_request", "task": "TASK", "chars": 11234}
+{"ts": "2026-12-03T18:56:30", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:56:30", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:56:59", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 29.0, "summary": "0/30 failed (29s)"}
+{"ts": "2026-12-03T18:56:59", "kind": "repro_removed"}
+{"ts": "2026-12-03T18:56:59", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-03T18:57:09", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 10.4, "summary": "0/30 failed (10s)"}
+{"ts": "2026-12-03T18:57:10", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "approved": true}
+{"ts": "2026-12-03T18:57:10", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 153.5}
+{"ts": "2026-12-03T18:57:15", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [{"cause": "environment", "score": 0.814}], "similar": ["Fix flaky test_worker_time_to_live (#6061)", "Fix test_process_executor_kills_process flakyness (#5183)", "Fix flaky test_close_gracefully and test_lifetime (#5677)"]}
+{"ts": "2026-12-03T18:57:15", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T18:57:30", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 15.0, "summary": "4/30 failed (15s)"}
+{"ts": "2026-12-03T18:57:30", "kind": "llm_request", "task": "TASK", "chars": 12427}
+{"ts": "2026-12-03T18:57:54", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:57:54", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T18:58:40", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 45.3, "summary": "30/30 failed (45s)"}
+{"ts": "2026-12-03T18:58:40", "kind": "signature", "attempt": 1, "same": true, "score": 0.868, "reason": "signature similarity 0.87 matches (0.75)", "local_signature": "test_failed_worker :: OSError :: OSError: Unable to contact Actor's worker :: test_actor.py:test_failed_worker <- actor.py:_result <- actor.py:unwrap"}
+{"ts": "2026-12-03T18:58:40", "kind": "llm_request", "task": "TASK", "chars": 14298}
+{"ts": "2026-12-03T18:59:05", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T18:59:05", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:00:18", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 72.7, "summary": "0/30 failed (73s)"}
+{"ts": "2026-12-03T19:00:18", "kind": "repro_removed"}
+{"ts": "2026-12-03T19:00:18", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:00:29", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 11.0, "summary": "0/30 failed (11s)"}
+{"ts": "2026-12-03T19:00:29", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
+{"ts": "2026-12-03T19:00:29", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 193.9}
+{"ts": "2026-12-03T19:00:35", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [], "similar": []}
+{"ts": "2026-12-03T19:00:35", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:00:50", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 14.9, "summary": "4/30 failed (15s)"}
+{"ts": "2026-12-03T19:00:50", "kind": "llm_request", "task": "TASK", "chars": 12717}
+{"ts": "2026-12-03T19:01:27", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:01:27", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:01:56", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 28.6, "summary": "30/30 failed (29s)"}
+{"ts": "2026-12-03T19:01:56", "kind": "llm_request", "task": "TASK", "chars": 14850}
+{"ts": "2026-12-03T19:02:15", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:02:15", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:03:01", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 17, "errors": 0, "passed": 13, "seconds": 45.3, "summary": "17/30 failed (45s)"}
+{"ts": "2026-12-03T19:03:01", "kind": "llm_request", "task": "TASK", "chars": 15691}
+{"ts": "2026-12-03T19:03:31", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:03:31", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:03:59", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 27.7, "summary": "0/30 failed (28s)"}
+{"ts": "2026-12-03T19:03:59", "kind": "repro_removed"}
+{"ts": "2026-12-03T19:03:59", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-03T19:04:17", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 18.1, "summary": "0/30 failed (18s)"}
+{"ts": "2026-12-03T19:04:17", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
+{"ts": "2026-12-03T19:04:17", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 222.0}
+{"ts": "2026-12-03T19:04:24", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [{"cause": "network", "score": 0.988}], "similar": ["Fix flaky `test_mixing_clients_same_scheduler` (#9229)", "Fix flaky `test_call_stack_future` (#9277)", "Fix flaky test_Future_release_sync (#8562)"]}
+{"ts": "2026-12-03T19:04:24", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:06:40", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 135.9, "summary": "0/20 failed (136s)"}
+{"ts": "2026-12-03T19:06:40", "kind": "llm_request", "task": "TASK", "chars": 11758}
+{"ts": "2026-12-03T19:07:23", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:07:24", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:08:50", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 86.2, "summary": "20/20 failed (86s)"}
+{"ts": "2026-12-03T19:08:53", "kind": "signature", "attempt": 1, "same": true, "score": 0.996, "reason": "signature similarity 1.00 matches (0.75)", "local_signature": "test_upload_directory :: KeyError :: KeyError: 'tcp://127.0.0.1:50062' :: test_client.py:test_upload_directory"}
+{"ts": "2026-12-03T19:08:53", "kind": "llm_request", "task": "TASK", "chars": 15345}
+{"ts": "2026-12-03T19:09:17", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:09:17", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:12:24", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 187.5, "summary": "0/20 failed (187s)"}
+{"ts": "2026-12-03T19:12:24", "kind": "repro_removed"}
+{"ts": "2026-12-03T19:12:24", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:14:42", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 137.6, "summary": "0/20 failed (138s)"}
+{"ts": "2026-12-03T19:14:42", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "approved": true}
+{"ts": "2026-12-03T19:14:42", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 618.3}
+{"ts": "2026-12-03T19:14:49", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [], "similar": []}
+{"ts": "2026-12-03T19:14:49", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:17:11", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 141.5, "summary": "0/20 failed (142s)"}
+{"ts": "2026-12-03T19:17:11", "kind": "llm_request", "task": "TASK", "chars": 14932}
+{"ts": "2026-12-03T19:17:44", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:17:45", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:19:24", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 99.0, "summary": "20/20 failed (99s)"}
+{"ts": "2026-12-03T19:19:24", "kind": "llm_request", "task": "TASK", "chars": 17075}
+{"ts": "2026-12-03T19:19:48", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:19:48", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:22:12", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 144.3, "summary": "0/20 failed (144s)"}
+{"ts": "2026-12-03T19:22:12", "kind": "repro_removed"}
+{"ts": "2026-12-03T19:22:12", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-03T19:24:34", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 141.7, "summary": "0/20 failed (142s)"}
+{"ts": "2026-12-03T19:24:34", "kind": "approval", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "approved": true}
+{"ts": "2026-12-03T19:24:34", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 585.6}
+{"ts": "2026-12-03T19:24:40", "kind": "triage", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "cause": [{"cause": "environment", "score": 0.653}], "similar": ["Fix flaky `test_async_task_group_call_later_executes_delayed_task_in_background` (#6744)", "Fix flaky `test_resources_reset_after_cancelled_task` (#8373)", "Fix flaky test_in_flight_lost_after_resumed (#6372)"]}
+{"ts": "2026-12-03T19:24:40", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T19:24:50", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 10.0, "summary": "0/20 failed (10s)"}
+{"ts": "2026-12-03T19:24:50", "kind": "llm_request", "task": "TASK", "chars": 13919}
+{"ts": "2026-12-03T19:25:06", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:25:06", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T19:35:22", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 615.2, "summary": "20/20 failed (615s)"}
+{"ts": "2026-12-03T19:35:29", "kind": "signature", "attempt": 1, "same": true, "score": 0.959, "reason": "signature similarity 0.96 matches (0.75)", "local_signature": "test_steal_reschedule_reset_in_flight_occupancy :: TimeoutError :: TimeoutError: Test timeout (30) hit after 30.004900400001134s. | ========== Test stack trace starts here ========== | Stack for <Task pending name='Task-11637' coro=<test_steal_reschedule_reset_in_flight_occupancy() running at C:\\Users\\ADMIN\\heisenhound-work\\wt\\issue6999\\distributed\\tests\\test_steal.py:1184> wait_for=<Future pending cb=[Task.task_wakeup()]> cb=[shield.<locals>._clear_awaited_by_callback() at C:\\Users\\ADMIN\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\asyncio\\tasks.py:975, _log_on_exception() at C:\\Users\\ADMIN\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\asyncio\\tasks.py:911]> (most recent call last): :: utils_test.py:async_fn_outer <- utils.py:wait_for <- utils_test.py:async_fn"}
+{"ts": "2026-12-03T19:35:30", "kind": "llm_request", "task": "TASK", "chars": 16072}
+{"ts": "2026-12-03T19:35:44", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T19:35:44", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T19:36:04", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 19.7, "summary": "0/20 failed (20s)"}
+{"ts": "2026-12-03T19:36:04", "kind": "repro_removed"}
+{"ts": "2026-12-03T19:36:04", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T19:36:22", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 18.2, "summary": "0/20 failed (18s)"}
+{"ts": "2026-12-03T19:36:23", "kind": "approval", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "approved": true}
+{"ts": "2026-12-03T19:36:23", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 702.4}
+{"ts": "2026-12-03T19:36:34", "kind": "triage", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "cause": [], "similar": []}
+{"ts": "2026-12-03T19:36:34", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T19:36:52", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 18.3, "summary": "0/20 failed (18s)"}
+{"ts": "2026-12-03T19:36:52", "kind": "llm_request", "task": "TASK", "chars": 12127}
+{"ts": "2026-12-03T20:07:31", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 1857.5}
+{"ts": "2026-12-03T21:55:29", "kind": "triage", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "cause": [], "similar": []}
+{"ts": "2026-12-03T21:55:29", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T21:55:48", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 19.6, "summary": "0/20 failed (20s)"}
+{"ts": "2026-12-03T21:55:48", "kind": "llm_request", "task": "TASK", "chars": 12127}
+{"ts": "2026-12-03T21:56:02", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T21:56:03", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T22:06:12", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 609.8, "summary": "20/20 failed (610s)"}
+{"ts": "2026-12-03T22:06:13", "kind": "llm_request", "task": "TASK", "chars": 14060}
+{"ts": "2026-12-03T22:06:24", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-03T22:06:24", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T22:06:34", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 9.6, "summary": "0/20 failed (10s)"}
+{"ts": "2026-12-03T22:06:34", "kind": "repro_removed"}
+{"ts": "2026-12-03T22:06:34", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20}
+{"ts": "2026-12-03T22:06:43", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 9.4, "summary": "0/20 failed (9s)"}
+{"ts": "2026-12-03T22:06:44", "kind": "approval", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "approved": true}
+{"ts": "2026-12-03T22:06:44", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupancy", "seconds": 675.2}

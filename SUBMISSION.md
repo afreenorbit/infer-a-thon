@@ -65,9 +65,11 @@ code never count).
   failure as CI, then 0 failures with and without the reproducer), two of them open upstream issues; a 6th (#9053) ended honestly in `no_repro`;
   2/3 that have an upstream fix match its root cause (case 5 fixes the test differently). ~$0.25 per case.
   One false reproduction (test_memory, first run) was caught by our audit and is now refused in code.
-- **With vs without SIE** (cases 1–2, Claude): 2/2 verified both ways; tokens 40.2k vs 40.1k,
-  cost $0.32 vs $0.39. With the weaker Groq gpt-oss-120b, the SIE signature check rejected **every**
-  wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
+- **With vs without SIE** (cases 1–4, Claude, 3 runs each per mode, one at a time,
+  [SUMMARY](bench/results/sie_ab/SUMMARY.md)): **12/12 verified both ways**; mean cost $0.20 vs $0.20,
+  tokens 23.4k vs 22.0k; every no-SIE reproducer also matched CI when checked afterwards. No measurable
+  difference with a strong model. With the weaker Groq gpt-oss-120b, the SIE signature check rejected
+  **every** wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
 - **Triage benchmark** (real distributed failures, hand labels from the fix diffs,
   [SUMMARY](bench/results/SUMMARY.md), 26 cases): past-fix retrieval Hit@3 **31% → 42%** with the SIE
   reranker (0 leaks). Cause classification (real SIE, re-run 2026-12-03): top-1 is weak for every

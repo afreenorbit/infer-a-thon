@@ -1,0 +1,98 @@
+[
+ {
+  "case": "mixing",
+  "file": "bench/results/runs/mixing_claude_nosie.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.998,
+  "reason": "signature similarity 1.00 matches (0.75)"
+ },
+ {
+  "case": "mixing",
+  "file": "bench/results/sie_ab/mixing_nosie_2.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.997,
+  "reason": "signature similarity 1.00 matches (0.75)"
+ },
+ {
+  "case": "mixing",
+  "file": "bench/results/sie_ab/mixing_nosie_3.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.997,
+  "reason": "signature similarity 1.00 matches (0.75)"
+ },
+ {
+  "case": "failedworker",
+  "file": "bench/results/runs/failedworker_claude_nosie.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.868,
+  "reason": "signature similarity 0.87 matches (0.75)"
+ },
+ {
+  "case": "failedworker",
+  "file": "bench/results/sie_ab/failedworker_nosie_2.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.868,
+  "reason": "signature similarity 0.87 matches (0.75)"
+ },
+ {
+  "case": "failedworker",
+  "file": "bench/results/sie_ab/failedworker_nosie_3.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.868,
+  "reason": "signature similarity 0.87 matches (0.75)"
+ },
+ {
+  "case": "issue6973",
+  "file": "bench/results/sie_ab/issue6973_nosie_1.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.996,
+  "reason": "signature similarity 1.00 matches (0.75)"
+ },
+ {
+  "case": "issue6973",
+  "file": "bench/results/sie_ab/issue6973_nosie_2.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.995,
+  "reason": "signature similarity 1.00 matches (0.75)"
+ },
+ {
+  "case": "issue6973",
+  "file": "bench/results/sie_ab/issue6973_nosie_3.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.996,
+  "reason": "signature similarity 1.00 matches (0.75)"
+ },
+ {
+  "case": "issue6999",
+  "file": "bench/results/sie_ab/issue6999_nosie_1.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.957,
+  "reason": "signature similarity 0.96 matches (0.75)"
+ },
+ {
+  "case": "issue6999",
+  "file": "bench/results/sie_ab/issue6999_nosie_2.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.957,
+  "reason": "signature similarity 0.96 matches (0.75)"
+ },
+ {
+  "case": "issue6999",
+  "file": "bench/results/sie_ab/issue6999_nosie_3.json",
+  "status": "approved",
+  "same": true,
+  "score": 0.954,
+  "reason": "signature similarity 0.95 matches (0.75)"
+ }
+]
