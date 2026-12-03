@@ -1,0 +1,27 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 30x distributed/tests/test_actor.py::test_failed_worker...
+  confirm: 0/30 failed (21s)
+→ LLM TASK (12,105 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x distributed/tests/test_actor.py::test_failed_worker...
+  repro: 30/30 failed (47s)
+→ LLM TASK (13,807 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_actor.py::test_failed_worker...
+  fix_with_repro: 15/30 failed (118s)
+→ LLM TASK (14,667 chars of context)
+  fix #2: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_actor.py::test_failed_worker...
+  fix_with_repro: 0/30 failed (1s)
+  running fix_without_repro: 30x 
+distributed/tests/test_actor.py::test_failed_worker...
+  fix_without_repro: 0/30 failed (1s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 25,957 ($0.24) · SIE calls 0 · 274s                              │
+│ report: bench/results/sie_ab/failedworker_nosie_2.json /                    │
+│ bench\results\sie_ab\failedworker_nosie_2.md                                │
+└─────────────────────────────────────────────────────────────────────────────┘

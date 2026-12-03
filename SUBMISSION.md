@@ -9,13 +9,15 @@ Target: **[dask/distributed](https://github.com/dask/distributed)** — ~139k li
 files, 93 genuine flaky-test fixes in its history (mined by `heisenhound index`). Every case below runs
 the project's own test suite (`pytest --runslow --count N`) on a git worktree of the real repo.
 
-## 2. Three real cases, end to end, and how each was checked
+## 2. Five real cases, end to end, and how each was checked
 
 | # | case | baseline (as-is) | with reproducer | sig. vs CI | fix **with** repro | fix w/o repro | cost | evidence |
 |---|---|---|---|---|---|---|---|---|
 | 1 | `test_client.py::test_mixing_clients_same_scheduler` — pre-fix of upstream PR #9229 | 3/30 | **30/30** | 1.00 | **0/30** | **0/30** | $0.17 | [report](bench/results/runs/mixing_claude.md) |
 | 2 | `test_actor.py::test_failed_worker` — pre-fix of upstream PR #9227 | 4/30 | **30/30** | 0.87 | **0/30** | **0/30** | $0.15 | [report](bench/results/runs/failedworker_claude.md) |
 | 3 | `test_client.py::test_upload_directory` — **open, unfixed** issue [#6973](https://github.com/dask/distributed/issues/6973), current `main` | 0/20 | **20/20** | 1.00 (same failing line) | **0/20** | **0/20** | $0.33 | [report](bench/results/runs/issue6973_claude.md) |
+| 4 | `test_steal.py::test_steal_reschedule_reset_in_flight_occupancy` — **open, unfixed** issue [#6999](https://github.com/dask/distributed/issues/6999) (30 s test timeout), current `main` | 0/20 | **20/20** | 0.96 (same line the test was stuck on) | **0/20** | **0/20** | $0.38 | [report](bench/results/runs/issue6999_claude.md) |
+| 5 | `test_scheduler.py::test_memory` — pre-fix of upstream PR #9404 (second run, after the side check below) | 0/20 | **20/20** | 0.98 (value **above** the 170 MiB cap, like CI) | **0/20** | **0/20** | $0.22 | [report](bench/results/runs/memory_claude_v2.md) |
 
 **Does the fix address the real cause?** (compared with what the maintainers did)
 
@@ -30,6 +32,24 @@ the project's own test suite (`pytest --runslow --count N`) on a git worktree of
   plugin's worker restart time out (a slow-CI condition) and fails with the same `KeyError` on the **same
   line** as CI. The fix makes the test recover a nanny the restart left without a worker and wait for both
   workers before `c.run`; nothing is skipped or weakened. Maintainers may prefer a library-side fix.
+- **Case 4 — plausible, not provable.** No upstream fix. CI timed out with the test suspended at
+  `test_steal.py:1105`, waiting for a task to appear in `w0.state.ready`; the reproducer gives w0 a slot
+  for every task so `ready` stays empty, and the test hangs on that same line. The fix pins one more
+  blocking task to w0 than it has slots, so one always waits in `ready`.
+- **Case 5 — verified, but a different fix from upstream, and the reproducer is synthetic.** CI read
+  171.7 MiB of recent unmanaged memory against a 150–170 MiB window (1.7 MiB over: allocator/import
+  noise). Upstream widened the bounds. The reproducer allocates 30 MiB of fresh unmanaged memory on the
+  worker before the leak starts (→ 186.96 MiB, same side as CI). The fix waits one
+  `recent-to-old-time` window and then asserts that the baseline is clean, so pre-existing noise ages
+  into "old" memory; it adds asserts and removes none. Whether CI's 1.7 MiB came from exactly this
+  kind of noise is not provable.
+
+**A false reproduction we caught — `test_memory`, first run
+([report](bench/results/runs/memory_claude_false_repro.md), not counted above).** The agent "verified"
+20/20 → 0/20, but auditing it we saw CI failed **above** the window (171.7 MiB > 170) while the
+reproducer read **0 B** (< 150): same message, opposite bug (a timing gap, not extra memory). New rule
+`signature.off_side` rejects a reproducer whose measured value misses the expected range on the other
+side from CI. The re-run (case 5) produced an "above" reproducer that passed the check.
 
 **"Not sure" with a strong model — open issue [#9053](https://github.com/dask/distributed/issues/9053):**
 an earlier run *accepted* a reproducer that failed on the wrong assert with the same message (`assert 2 ==
@@ -41,15 +61,20 @@ code never count).
 
 ## 3. A measured number
 
-- **End to end** (table above): **3/3 real cases verified** (each forced to fail 100%, then 0 failures
-  with and without the reproducer); 2/2 that have an upstream fix match its root cause. ~$0.22 per case.
+- **End to end** (table above): **5 real cases verified** (each forced to fail 100% with the same
+  failure as CI, then 0 failures with and without the reproducer), two of them open upstream issues; a 6th (#9053) ended honestly in `no_repro`;
+  2/3 that have an upstream fix match its root cause (case 5 fixes the test differently). ~$0.25 per case.
+  One false reproduction (test_memory, first run) was caught by our audit and is now refused in code.
 - **With vs without SIE** (cases 1–2, Claude): 2/2 verified both ways; tokens 40.2k vs 40.1k,
   cost $0.32 vs $0.39. With the weaker Groq gpt-oss-120b, the SIE signature check rejected **every**
   wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
 - **Triage benchmark** (real distributed failures, hand labels from the fix diffs,
   [SUMMARY](bench/results/SUMMARY.md), 26 cases): past-fix retrieval Hit@3 **31% → 42%** with the SIE
-  reranker (0 leaks); cause classification top-1 SIE zero-shot 27% / SIE kNN 27% / keywords 31% /
-  Claude 35% vs 31% majority, top-3 SIE kNN **65%** (best) — reported as is.
+  reranker (0 leaks). Cause classification (real SIE, re-run 2026-12-03): top-1 is weak for every
+  method — SIE zero-shot 27%, SIE kNN 27–31%, keywords 31%, Claude raw log 38%, Claude log+test
+  source 42% vs 31% majority. Top-3: SIE kNN over log-only embeddings **65%** → SIE kNN over
+  **log + the failing test's source at the pre-fix commit 88%** (no LLM tokens, ~2 ms/case);
+  Claude ranked top-3 from log + source 92% (35k tokens, ~2.8 s/case). Reported as is.
 
 ## 4. One blocked unsafe action — and cases where the agent was not sure
 

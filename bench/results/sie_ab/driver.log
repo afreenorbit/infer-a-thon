@@ -1,0 +1,26 @@
+spent so far $0
+START issue6973_nosie_1 16:58:31
+END issue6973_nosie_1 exit=0 approved 0.4857 833
+spent so far $0.4857
+START issue6999_nosie_1 17:12:30
+END issue6999_nosie_1 exit=0 approved 0.1525 721
+spent so far $0.6382
+START mixing_sie_2 17:24:40
+END mixing_sie_2 exit=0 approved 0.192 251
+spent so far $0.8302
+START mixing_nosie_2 17:29:15
+END mixing_nosie_2 exit=0 approved 0.171 802
+spent so far $1.0012
+START failedworker_sie_2 17:42:50
+END failedworker_sie_2 exit=0 approved 0.1315 300
+spent so far $1.1327
+START failedworker_nosie_2 17:48:07
+END failedworker_nosie_2 exit=0 approved 0.2398 274
+spent so far $1.3725
+START issue6973_sie_2 17:52:54
+END issue6973_sie_2 exit=0 approved 0.3085 676
+spent so far $1.681
+START issue6973_nosie_2 18:04:22
+END issue6973_nosie_2 exit=0 approved 0.1602 671
+spent so far $1.8412
+START issue6999_sie_2 18:15:42

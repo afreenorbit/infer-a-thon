@@ -1,0 +1,29 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  confirm: 0/30 failed (22s)
+→ LLM TASK (8,106 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  repro: 29/30 failed (33s)
+→ LLM TASK (9,442 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_with_repro: 18/30 failed (587s)
+→ LLM TASK (12,934 chars of context)
+  fix #2: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_with_repro: 0/30 failed (76s)
+  running fix_without_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_without_repro: 0/30 failed (20s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 18,514 ($0.17) · SIE calls 0 · 802s                              │
+│ report: bench/results/sie_ab/mixing_nosie_2.json /                          │
+│ bench\results\sie_ab\mixing_nosie_2.md                                      │
+└─────────────────────────────────────────────────────────────────────────────┘

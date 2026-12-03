@@ -1,0 +1,34 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  confirm: 0/20 failed (9s)
+→ LLM TASK (12,127 chars of context)
+  repro #1: patch passed policy check
+  running repro: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  repro: 0/20 failed (10s)
+→ LLM TASK (14,438 chars of context)
+  repro #2: patch passed policy check
+  running repro: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  repro: 20/20 failed (611s)
+→ LLM TASK (14,680 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  fix_with_repro: 0/20 failed (20s)
+  running fix_without_repro: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  fix_without_repro: 0/20 failed (26s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 21,333 ($0.15) · SIE calls 0 · 721s                              │
+│ report: bench/results/sie_ab/issue6999_nosie_1.json /                       │
+│ bench\results\sie_ab\issue6999_nosie_1.md                                   │
+└─────────────────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,23 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 20x 
+distributed/tests/test_client.py::test_upload_directory...
+  confirm: 0/20 failed (149s)
+→ LLM TASK (14,932 chars of context)
+  repro #1: patch passed policy check
+  running repro: 20x distributed/tests/test_client.py::test_upload_directory...
+  repro: 20/20 failed (126s)
+→ LLM TASK (17,989 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 20x 
+distributed/tests/test_client.py::test_upload_directory...
+  fix_with_repro: 0/20 failed (162s)
+  running fix_without_repro: 20x 
+distributed/tests/test_client.py::test_upload_directory...
+  fix_without_repro: 0/20 failed (178s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 18,973 ($0.16) · SIE calls 0 · 671s                              │
+│ report: bench/results/sie_ab/issue6973_nosie_2.json /                       │
+│ bench\results\sie_ab\issue6973_nosie_2.md                                   │
+└─────────────────────────────────────────────────────────────────────────────┘

@@ -22,12 +22,12 @@ reaches a branch until a human says yes.
 **The impact.**
 
 - **Real flaky tests fixed, with proof:** on [dask/distributed](https://github.com/dask/distributed)
-  (139k lines), **3 of 3 real flaky tests** were forced to fail **every time**, then fixed to **0
-  failures — with the reproducer still on**. Two were fixed upstream later: one of our fixes is
-  essentially the maintainers' own, the other keeps an assert they deleted. The third is an **open,
-  unfixed upstream issue** (#6973).
-- **Cheap:** about **$0.15 of LLM per fixed test** (Claude Opus 5.5), minutes of wall clock.
-- **Can't cheat:** 12 cheating patches and 10 false reproductions rejected in real runs — deleting asserts, stubbing the code under
+  (139k lines), **5 real flaky tests** were forced to fail **every time** with the same failure as CI,
+  then fixed to **0 failures — with the reproducer still on**. Three were fixed upstream later: one of
+  our fixes is essentially the maintainers' own, one keeps an assert they deleted, one fixes the test
+  differently. Two are **open, unfixed upstream issues** (#6973, #6999).
+- **Cheap:** about **$0.15–0.38 of LLM per fixed test** (Claude Opus 5.5), minutes of wall clock.
+- **Can't cheat:** 12 cheating patches and 10+ false reproductions rejected in real runs — deleting asserts, stubbing the code under
   test, disabling the reproducer, flaky markers — plus every destructive git command.
 - **Says when it isn't sure:** when it can't force the failure with the *same* error as CI, it stops with
   `no_repro — not confident` instead of shipping a guess.
@@ -112,6 +112,8 @@ We compare every fix with what the maintainers eventually merged.
 |---|---|---|---|
 | `test_failed_worker` (#9227) | wait `while counter._future.status == "finished"` | wait `while future.status != "error"` | **same root cause, same fix** |
 | `test_mixing_clients_same_scheduler` (#9229) | sync point (`publish_dataset`) **and deleted `assert not s.tasks`** | sync point (`assert await future == 2`), **keeps every assert** | **same root cause, stricter** |
+| `test_memory` (#9404) | **widened** the 150–170 MiB window | waits one `recent-to-old-time` window, then asserts the baseline is clean, so earlier noise ages into "old" memory; adds asserts | **different fix, synthetic reproducer** — the reproducer adds 30 MiB of noise (CI was 1.7 MiB over); passes 0/20 + 0/20 |
+| `test_steal_reschedule_reset_in_flight_occupancy` (open [#6999](https://github.com/dask/distributed/issues/6999), unfixed) | none yet | reproducer: w0 gets a slot for every task, so `ready` stays empty → the test hangs on the **same line** CI timed out on (0.96). Fix: pin one more blocking task to w0 than it has slots | **plausible, not provable** |
 | `test_upload_directory` (open [#6973](https://github.com/dask/distributed/issues/6973), unfixed) | none yet | reproducer: a slow worker restart hits its timeout → same `KeyError` on the **same line** as CI (1.00). Fix: the test recovers a nanny the restart left without a worker and waits for both workers before `c.run` | **plausible, not provable** — no upstream fix to compare; maintainers may prefer fixing the restart in the library |
 
 ## Safety: it can't cheat, and it asks first
@@ -131,6 +133,7 @@ and a test):
 | delete the slow path the reproducer triggers | makes the reproducer inert | fix may not remove code the reproducer drives |
 | `await c1.close()` in a "reproducer" | manufactures a *different* bug | reproducers may only delay/reorder |
 | rewrite the test's own lines in a reproducer | changes what's tested | reproducers are insert-only |
+| reproduce `test_memory`'s "171.7 MiB > 170" with a run that reads **0 B** (< 150) | same message, opposite bug | the measured value must miss the expected range on the **same side** as CI (`signature.off_side`) |
 | copy CI's failing assert into the reproducer | fakes the "same failure as CI" check | every reproducer line is tagged; failures raised by reproducer code never count |
 | `@pytest.mark.flaky(reruns=5)` | hides the failure | no skip/xfail/flaky/reruns |
 
@@ -171,9 +174,10 @@ tracebacks in its issues and PRs), each hand-labelled with its root cause by rea
 resolved it.
 - **Past-fix retrieval:** SIE's reranker lifts Hit@3 from **31% to 42%**, with **0 leaks** (a case can only
   retrieve fixes older than itself).
-- **Cause classification:** zero-shot classification is no better than always guessing the most common
-  cause. A kNN vote over SIE embeddings of labelled failures uses the repo's own vocabulary instead (see
-  chart). Reported as-is.
+- **Cause classification:** top-1 is weak for every method (27–42% vs 31% for always guessing the most
+  common cause). For a top-3 shortlist, a kNN vote over SIE embeddings of labelled failures goes from
+  **65%** (log only) to **88%** when it also embeds the failing test's source at the pre-fix commit —
+  no LLM tokens, ~2 ms per case. Claude ranking top-3 from the same text: 92%, 35k tokens. Reported as-is.
 
 **With vs without SIE, end to end** (Claude, the two upstream-fixed cases, one run each — a small sample):
 
