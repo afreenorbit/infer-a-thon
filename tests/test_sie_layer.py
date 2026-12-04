@@ -137,6 +137,120 @@ def test_realsie_classify_trailing_whitespace_tail_uses_real_content(tmp_path):
     assert seen and seen[0].strip() == "OSError: Address already in use"
 
 
+class ExplodingClient:
+    """Fails the test if RealSIE makes any SIE call."""
+
+    def __getattr__(self, name):
+        raise AssertionError(f"SIE.{name} must not be called")
+
+
+def test_realsie_extract_facts_blank_text_makes_no_call(tmp_path):
+    sie = RealSIE(client=ExplodingClient(), cache_path=tmp_path / "c.sqlite")
+    for text in ("", "   \n\t", None):
+        assert sie.extract_facts(text) == {}
+    assert sie.calls == 0
+
+
+def test_realsie_embed_blank_items_get_zero_rows_and_are_not_sent(tmp_path):
+    sent = []
+
+    class Rec(StubClient):
+        def encode(self, model, items):
+            sent.append([i["text"] for i in items])
+            return super().encode(model, items)
+
+    m = RealSIE(client=Rec(), cache_path=tmp_path / "c.sqlite").embed(["", "a", "  \n", "b"])
+    assert sent == [["a", "b"]]
+    assert m.shape == (4, 4)
+    assert np.allclose(m[0], 0) and np.allclose(m[2], 0)
+    assert np.allclose(np.linalg.norm(m[[1, 3]], axis=1), 1)
+
+
+def test_realsie_embed_only_blank_texts_raises(tmp_path):
+    sie = RealSIE(client=ExplodingClient(), cache_path=tmp_path / "c.sqlite")
+    with pytest.raises(ValueError, match="all 2 texts are empty"):
+        sie.embed(["", "  "])
+    assert sie.embed([]).shape == (0, 0)
+
+
+def test_realsie_embed_vector_count_mismatch_names_both_counts(tmp_path):
+    class Short(StubClient):
+        def encode(self, model, items):
+            return [{"dense": [1.0, 0.0]}]
+
+    with pytest.raises(ValueError, match="returned 1 vectors for 2 texts"):
+        RealSIE(client=Short(), cache_path=tmp_path / "c.sqlite").embed(["a", "b"])
+
+
+def test_realsie_rerank_blank_query_scores_zero_without_call(tmp_path):
+    sie = RealSIE(client=ExplodingClient(), cache_path=tmp_path / "c.sqlite")
+    assert sie.rerank("", ["d0", "d1"]) == [(0, 0.0), (1, 0.0)]
+    assert sie.rerank("  \n", ["d0"]) == [(0, 0.0)]
+    assert sie.rerank("", []) == []
+    assert sie.calls == 0
+
+
+def test_realsie_classify_missing_score_defaults_to_zero(tmp_path):
+    class NoScore(StubClient):
+        def extract(self, model, item, labels):
+            return {"classifications": [{"label": labels[4]}, {"label": labels[0], "score": 0.3}]}
+
+    ranked = RealSIE(client=NoScore(), cache_path=tmp_path / "c.sqlite").classify_cause("x")
+    assert [(c.cause, c.score) for c in ranked] == [("timing", 0.3), ("network", 0.0)]
+
+
+def test_fake_extract_facts_none_is_empty_text():
+    assert FakeSIE().extract_facts(None) == {}
+
+
+def test_realsie_rerank_does_not_send_blank_docs(tmp_path):
+    sent = []
+
+    class Rec(StubClient):
+        def score(self, model, query, items):
+            sent.append([(i["id"], i["text"]) for i in items])
+            return {"scores": [{"item_id": i["id"], "score": 0.7} for i in items]}
+
+    sie = RealSIE(client=Rec(), cache_path=tmp_path / "c.sqlite")
+    ranked = sie.rerank("port in use", ["", "pick a free port", None, "  "])
+    assert sent == [[("1", "pick a free port")]]  # original index kept as id
+    assert ranked == [(1, 0.7), (0, 0.0), (2, 0.0), (3, 0.0)]
+
+
+def test_realsie_rerank_only_blank_docs_makes_no_call(tmp_path):
+    sie = RealSIE(client=ExplodingClient(), cache_path=tmp_path / "c.sqlite")
+    assert sie.rerank("q", ["", " "]) == [(0, 0.0), (1, 0.0)]
+    assert sie.calls == 0
+
+
+def test_realsie_skips_malformed_sie_rows(tmp_path):
+    class Malformed(StubClient):
+        def extract(self, model, item, labels):
+            if "gliclass" in model:
+                return {"classifications": [{"score": 0.9}, {"label": labels[4], "score": 0.4}]}
+            return {"entities": [{"label": "exception type", "text": None},
+                                 {"text": "orphan"},
+                                 {"label": "exception type", "text": "OSError", "score": 0.9}]}
+
+    sie = RealSIE(client=Malformed(), cache_path=tmp_path / "c.sqlite")
+    assert sie.extract_facts("OSError") == {"exception type": ["OSError"]}
+    assert [(c.cause, c.score) for c in sie.classify_cause("x")] == [("network", 0.4)]
+
+
+def test_fake_embed_and_rerank_treat_none_as_empty():
+    m = FakeSIE().embed([None, "timeout"])
+    assert np.allclose(m[0], 0) and np.isclose(np.linalg.norm(m[1]), 1)
+    assert FakeSIE().rerank(None, ["a", None]) == [(0, 0.0), (1, 0.0)]
+
+
+def test_realsie_unreadable_cache_names_the_file(tmp_path):
+    import sqlite3
+    bad = tmp_path / "sie.sqlite"
+    bad.write_text("not a database")
+    with pytest.raises(sqlite3.DatabaseError, match=r"sie\.sqlite is unreadable.*Delete it"):
+        RealSIE(client=ExplodingClient(), cache_path=bad)
+
+
 @pytest.mark.live
 def test_live_real_sie_shapes():
     s = Settings.from_env()

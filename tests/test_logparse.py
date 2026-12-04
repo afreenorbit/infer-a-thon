@@ -146,3 +146,40 @@ def test_explicit_nodeid_wins_over_short_section_title():
     raw = "____ test_comp ____\nt.py:3: in test_comp\nE   assert 2 == 1\n"
     f = FlakeAgent._pick_failure(parse_log(raw), "distributed/tests/test_client.py::test_comp")
     assert f.nodeid == "distributed/tests/test_client.py::test_comp" and f.exception == "AssertionError"
+
+
+def test_none_and_empty_logs_parse_to_nothing():
+    from heisenhound.logparse import tail, traceback_clues
+    for raw in (None, ""):
+        assert clean_lines(raw) == []
+        assert parse_log(raw) == []
+        assert traceback_clues(raw) == []
+        assert tail(raw) == ""
+        assert summarize_counts(raw) == {"passed": 0, "failed": 0, "error": 0, "skipped": 0, "rerun": 0}
+
+
+def test_section_with_dotted_param_keeps_its_traceback():
+    log = ("___ test_x[0.5] ___\n>   assert f(0.5) == 2\nE   assert 9 == 2\n"
+           "=== short test summary info ===\nFAILED a.py::test_x[0.5] - assert 9 == 2\n")
+    (f,) = parse_log(log)
+    assert f.nodeid == "a.py::test_x[0.5]" and f.section  # traceback attached
+    assert f.error_lines == ["assert 9 == 2"]
+
+
+def test_class_method_section_titles_still_map_dots_to_colons():
+    log = ("___ TestA.test_y[p.q] ___\nE   assert 0\n"
+           "=== short test summary info ===\nFAILED a.py::TestA::test_y[p.q] - assert 0\n")
+    (f,) = parse_log(log)
+    assert f.section and f.error_lines == ["assert 0"]
+
+
+def test_leading_bom_is_stripped():
+    assert clean_lines("\ufeffFAILED a.py::test_x - boom") == ["FAILED a.py::test_x - boom"]
+    assert [f.nodeid for f in parse_log("\ufeffFAILED a.py::test_x - boom\n")] == ["a.py::test_x"]
+
+
+def test_repeat_suffix_collapse_known_limitation():
+    # documented: a two-integer parametrize id looks exactly like pytest-repeat's [i-n] suffix
+    assert normalize_nodeid("a.py::test_x[1-2]") == "a.py::test_x"
+    assert normalize_nodeid("a.py::test_x[fast-3-30]") == "a.py::test_x[fast]"
+    assert normalize_nodeid("a.py::test_x[0.5]") == "a.py::test_x[0.5]"

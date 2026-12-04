@@ -31,7 +31,11 @@ COUNT_RE = re.compile(r"(\d+) (passed|failed|errors?|skipped|xfailed|xpassed|des
 
 
 def clean_lines(raw: str) -> list[str]:
-    """Strip ANSI codes, GHA job/step prefixes and timestamps; return lines."""
+    """Strip a leading BOM, ANSI codes, GHA job/step prefixes and timestamps; return lines.
+    None/'' -> []."""
+    if not raw:
+        return []
+    raw = raw.removeprefix("\ufeff")  # Windows editors / PowerShell 5 `Set-Content` write one
     out = []
     for line in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         line = ANSI_RE.sub("", line)
@@ -42,7 +46,11 @@ def clean_lines(raw: str) -> list[str]:
 
 
 def normalize_nodeid(nodeid: str) -> str:
-    """`a.py::test_x[3-30]` -> `a.py::test_x`; `a.py::test_x[p-3-30]` -> `a.py::test_x[p]`."""
+    """`a.py::test_x[3-30]` -> `a.py::test_x`; `a.py::test_x[p-3-30]` -> `a.py::test_x[p]`.
+
+    Known limitation: pytest-repeat's `[<i>-<n>]` suffix has the same shape as a real parametrize id
+    made of two integers, so `test_x[1-2]` (a genuine param) also collapses to `test_x`. The two can't
+    be told apart from one nodeid; we accept the collapse rather than guess."""
     m = REPEAT_SUFFIX_RE.search(nodeid)
     if not m:
         return nodeid
@@ -194,7 +202,10 @@ def _section_key(title: str) -> tuple[str, str]:
     m = re.match(r"ERROR at (?:setup|teardown|call) of (.+)$", title)
     if m:
         kind, title = "error", m.group(1)
-    return kind, normalize_nodeid(title).replace(".", "::")
+    # "TestCls.test_x[0.5]" -> "TestCls::test_x[0.5]": dots are separators only before the params
+    path = normalize_nodeid(title)
+    head, bracket, params = path.partition("[")
+    return kind, head.replace(".", "::") + bracket + params
 
 
 def _exc_from_summary(msg: str) -> str:

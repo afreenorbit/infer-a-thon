@@ -34,16 +34,33 @@ resource_leak 1 · test_order 0.
 - `replay/<case>/ci.log` files marked `# reconstructed` were rebuilt from a forced local failure because the
   upstream PR had no traceback; they say so in their first line.
 - With n=26 labelled cases, each case is ~3.8 percentage points, so small changes move top-1 by whole cases.
+- `logparse.normalize_nodeid` collapses pytest-repeat suffixes (`test_x[3-30]` -> `test_x`). A real
+  parametrize id made of two integers (`test_x[1-2]`) has the same shape and collapses too; one nodeid
+  can't tell them apart, so this is accepted rather than guessed. No case in `cases.yaml` is parametrized.
+
+## Running the benchmark safely
+
+- `heisenhound bench` refuses to replace existing `<mode>.json` / `SUMMARY.md` in the output dir
+  (default `bench/results`) unless `--overwrite` is passed; use `--out <dir>` for scratch runs. Only the
+  sections it computed are written; other `*.json` files are left as they are and are added to
+  `SUMMARY.md` if they are readable (a corrupt one is skipped with a warning).
+- An unknown `--mode` or an `--only` id that matches no case is an error (ids are whitespace-stripped).
+- If `TARGET_REPO` is missing, or no case's pre-fix test source resolves in it, the log+test source rows
+  (kNN, fusion, LLM) are skipped with a warning instead of silently running on log text only. Partial
+  coverage is reported as a warning.
+- `load_cases` rejects duplicate ids (kNN leave-one-out and `--only` are keyed by id), empty ids,
+  non-mapping rows and rows missing `id`/`nodeid`/`cause`; ids are read as strings.
 
 ## Triage classifier changes (after `triage.json` was generated)
 
 `bench/results/triage.json` was produced before these changes and has not been regenerated.
 
-- **Case-ID leave-one-out.** `eval_triage` and `fused_classifier` now pass `Case` objects; text-only
+- **Case-ID leave-one-out.** `eval_triage` and `fused_classifier` pass `Case` objects; text-only
   classifiers are wrapped with `on_text(fn, text_of=Case.query_text)`. `knn_classifier` excludes the
   query by `case.id` (it used `keys.index(text)`, so of two cases with identical text, e.g.
   `dont_steal_long_running_tasks` / `remove_replicas_while_computing`, one voted for itself), and
-  `llm_context_classifier` looks up context by `case.id`.
+  `llm_context_classifier` looks up context by `case.id`. kNN uses a stable sort, so equal similarities
+  keep case order, and with no labelled cases it returns the default label order without SIE calls.
 - **`Case.clue_text()`** = `query_text()` + the case's nodeid when the parsed failure has none (23/26
   logs are pasted fragments) + a `CLUES:` block of `>` source lines, Python-style frames with their code
   line, and chained exception lines (`logparse.traceback_clues`). The keyword baseline and the keyword
@@ -53,6 +70,28 @@ resource_leak 1 · test_order 0.
   `port` on `import`; a trailing `*` marks a stem (`interleav*`, `pollut*`, `nondetermin*`, `leak*`);
   each keyword counts at most once per text. The keyword lists themselves are unchanged (no tuning on
   the 26 cases).
+- **Keyword baseline returns `[]` when no keyword matches** (`bench.keyword_classifier`), so "no signal"
+  counts as a miss instead of the label-order default (`timing` first). `FakeSIE.classify_cause` still
+  returns every label.
+- **Fusion.** Each classifier adds `w / (rank + 2)` per label and counts a label at most once. Mirrored
+  rankings tie exactly (6/26 top-1 ties on this set), so ties are broken explicitly by the first
+  classifier's rank (kNN in the fusion row); with the order reversed, fusion top-1 would be 7/26 instead
+  of 12/26. A `weights` tuple whose length differs from the number of classifiers raises `ValueError`
+  (it used to drop classifiers silently).
+- **Input guards.** `logparse.clean_lines(None)` returns `[]` (covers `parse_log`, `traceback_clues`,
+  `tail`, `summarize_counts`). `RealSIE` makes no SIE call for blank text: `classify_cause` returns `[]`,
+  `extract_facts` returns `{}`, `rerank` returns score 0.0 for every doc, `embed` gives blank items a zero
+  row (and raises `ValueError` if all are blank). `embed` raises `ValueError` naming both counts if SIE
+  returns the wrong number of vectors; a classification without a score counts as 0.0.
+  `FakeSIE.extract_facts(None)` treats `None` as `""`. `Case.failure_text()` ignores directories, and
+  `load_cases` raises `ValueError` naming the bad row (top-level mapping, non-mapping row, missing
+  `id`/`nodeid`/`cause`).
+- **More guards.** `clean_lines` strips a leading BOM; section titles only turn `.` into `::` before
+  the `[params]` (so `test_x[0.5]` keeps its traceback); blank logs don't count as labelled cases;
+  `knn_classifier` rejects `k < 1`; `fused_classifier` treats a `None` output as no ranking; `RealSIE`
+  doesn't send blank rerank docs (they score 0.0), skips malformed SIE rows (no label, entity text
+  `None`), and reports an unreadable cache file with its path and a hint to delete it;
+  `FakeSIE.embed`/`rerank` treat `None` as `""`.
 
 Offline numbers with these changes (26 cases, SIE cache only, 0 SIE calls):
 
@@ -60,15 +99,16 @@ Offline numbers with these changes (26 cases, SIE cache only, 0 SIE calls):
 |---|---|---|---|---|
 | SIE zero-shot | 0/26 (0.0%) | 8/26 (30.8%) | same | exact (cached scores) |
 | SIE kNN log-only | 9/26 (34.6%) | 18/26 (69.2%) | same | exact (cached bge-m3 vectors) |
-| keyword baseline (K1 + `clue_text`) | 7/26 (26.9%) | 14/26 (53.8%) | top-3 −2 cases | exact (offline) |
-| kNN log+source + keywords (fusion) | ~12/26 (46.2%) | ~18/26 (69.2%) | same | estimate, see below |
+| keyword baseline (K1 + `clue_text`, `[]` on no match) | 5/26 (19.2%) | 9/26 (34.6%) | top-1 −2, top-3 −7 cases | exact (offline) |
+| kNN log+source + keywords (fusion) | ~12/26 (46.2%) | ~19/26 (73.1%) | top-3 +1 case | estimate, see below |
 | SIE kNN log+source | not re-measured | not re-measured | — | needs live SIE |
 
-- The keyword baseline's top-1 stays at 7/26 because K1 removes false positives without adding signal:
-  11 of 26 `clue_text`s match no keyword and fall back to label order (`timing` first). The lost top-3
-  hits came from substring matches.
+- The keyword baseline fell from 7/26 and 16/26 because its old hits came from substring matches
+  (`slowinc`, `TaskState`) and from the `timing`-first default: 11 of 26 `clue_text`s match no keyword.
+  Returning `[]` for those also stops them pushing `timing` up inside fusion, which gains one top-3 hit.
 - The local cache has no embeddings for `context_text`, so kNN log+source cannot be recomputed offline.
-  The fusion estimate combines the kNN log+source top-3 rows stored in `triage.json` with the new keyword
-  ranking; the same method reproduces the stored fusion result (12/26, 18/26) exactly. The case-ID fix
-  can change only `remove_replicas_while_computing` in kNN log+source (currently correct), so after a
-  live re-run expect kNN log+source top-1 9–10/26, top-3 19–20/26, and fusion top-1 11–12/26.
+  The fusion estimate combines the kNN log+source top-3 rows stored in `triage.json` with the current
+  keyword ranking; the same method reproduces the stored fusion result (12/26, 18/26) exactly. The case-ID
+  fix can change only `remove_replicas_while_computing` in kNN log+source (currently correct), so after a
+  live re-run expect kNN log+source top-1 9–10/26 and top-3 19–20/26, and fusion top-1 11–12/26 and
+  top-3 18–19/26.

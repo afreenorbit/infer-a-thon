@@ -49,6 +49,15 @@ def _tail(text: str, n: int) -> str:
     return text if len(text) <= n else text[-n:]
 
 
+def _content_tail(text: str | None, n: int) -> str:
+    """`_tail` that never returns only whitespace: '' for blank text; if the last n chars are all
+    whitespace, the tail of the right-stripped text. Same as `_tail` otherwise (cache keys unchanged)."""
+    if not text or not text.strip():
+        return ""
+    clipped = _tail(text, n)
+    return clipped if clipped.strip() else _tail(text.rstrip(), n)
+
+
 def _normalize(m: np.ndarray) -> np.ndarray:
     m = np.asarray(m, dtype=np.float32)
     if m.ndim == 1:
@@ -69,8 +78,13 @@ class DiskCache:
         self.db = None
         if path:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
-            self.db = sqlite3.connect(str(path))
-            self.db.execute("CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, v TEXT)")
+            try:
+                self.db = sqlite3.connect(str(path))
+                self.db.execute("CREATE TABLE IF NOT EXISTS c (k TEXT PRIMARY KEY, v TEXT)")
+            except sqlite3.DatabaseError as e:
+                raise sqlite3.DatabaseError(
+                    f"SIE cache {path} is unreadable ({e}). Delete it to start a fresh cache "
+                    f"(cached SIE results will then be fetched again).") from e
 
     @staticmethod
     def key(*parts: object) -> str:
@@ -131,11 +145,14 @@ class RealSIE:
         return Item(text=text, **kw)
 
     def extract_facts(self, text: str) -> dict[str, list[str]]:
-        text = _tail(text, MAX_EXTRACT_CHARS)
+        text = _content_tail(text, MAX_EXTRACT_CHARS)
+        if not text:
+            return {}  # SIE rejects empty items
 
         def call():
             res = self.client.extract(self.extract_model, self._item(text), labels=config.FACT_LABELS)
-            return [[e["label"], e["text"], float(e.get("score", 1.0))] for e in res.get("entities", [])]
+            return [[e["label"], e["text"], float(e.get("score", 1.0))] for e in res.get("entities", [])
+                    if e.get("label") and isinstance(e.get("text"), str)]  # skip malformed rows
 
         ents = self._cached(DiskCache.key("extract", self.extract_model, config.FACT_LABELS, text), call)
         facts: dict[str, list[str]] = {}
@@ -145,28 +162,34 @@ class RealSIE:
         return facts
 
     def classify_cause(self, text: str) -> list[CauseScore]:
-        if not text or not text.strip():
+        text = _content_tail(text, MAX_EXTRACT_CHARS)
+        if not text:
             return []  # SIE rejects empty items (RequestError); callers treat [] as "no cause"
-        clipped = _tail(text, MAX_EXTRACT_CHARS)
-        if not clipped.strip():  # the kept tail is all whitespace: fall back to the last real content
-            clipped = _tail(text.rstrip(), MAX_EXTRACT_CHARS)
-        text = clipped
         labels = list(config.CAUSE_LABELS.values())
 
         def call():
             res = self.client.extract(self.classify_model, self._item(text), labels=labels)
-            return [[c["label"], float(c["score"])] for c in res.get("classifications", [])]
+            return [[c["label"], float(c.get("score", 0.0))] for c in res.get("classifications", [])
+                    if c.get("label")]  # skip malformed rows
 
         rows = self._cached(DiskCache.key("classify", self.classify_model, labels, text), call)
         out = [CauseScore(config.DESCRIPTION_TO_CAUSE.get(lbl, lbl), s) for lbl, s in rows]
         return sorted(out, key=lambda c: -c.score)
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
-        texts = [_tail(t, MAX_EMBED_CHARS) for t in texts]
+        """Unit vectors, one row per text. Blank texts are not sent to SIE and get a zero row
+        (similarity 0 to everything); a batch of only blank texts raises ValueError."""
+        if not texts:
+            return np.zeros((0, 0), np.float32)
+        texts = [_content_tail(t, MAX_EMBED_CHARS) for t in texts]
+        if not any(texts):
+            raise ValueError(f"embed: all {len(texts)} texts are empty or whitespace")
         out: list[list[float] | None] = [None] * len(texts)
         keys = [DiskCache.key("embed", self.embed_model, t) for t in texts]
         missing = []
         for i, k in enumerate(keys):
+            if not texts[i]:
+                continue  # filled with zeros below
             hit = self.cache.get(k)
             if hit is not None:
                 out[i] = hit
@@ -181,25 +204,34 @@ class RealSIE:
             self.calls += 1
             if isinstance(res, dict):
                 res = [res]
+            if len(res) != len(idx):
+                raise ValueError(f"embed: SIE returned {len(res)} vectors for {len(idx)} texts")
             for i, r in zip(idx, res):
                 vec = np.asarray(r["dense"], dtype=np.float32).tolist()
                 out[i] = vec
                 self.cache.put(keys[i], vec)
-        return _normalize(np.array(out, dtype=np.float32)) if texts else np.zeros((0, 0), np.float32)
+        dim = len(next(v for v in out if v is not None))
+        out = [v if v is not None else [0.0] * dim for v in out]
+        return _normalize(np.array(out, dtype=np.float32))
 
     def rerank(self, query: str, docs: Sequence[str]) -> list[tuple[int, float]]:
         if not docs:
             return []
+        docs = [(d or "")[:MAX_RERANK_CHARS] for d in docs]
+        sendable = [i for i, d in enumerate(docs) if d.strip()]
+        if not query or not query.strip() or not sendable:
+            return [(i, 0.0) for i in range(len(docs))]  # nothing to rank; SIE rejects empty items
         query = _tail(query, MAX_RERANK_CHARS)
-        docs = [d[:MAX_RERANK_CHARS] for d in docs]
 
-        def call():
-            items = [self._item(d, id=str(i)) for i, d in enumerate(docs)]
+        def call():  # blank docs are not sent; items keep their original index as id
+            items = [self._item(docs[i], id=str(i)) for i in sendable]
             res = self.client.score(self.rerank_model, self._item(query), items)
             return [[int(s["item_id"]), float(s["score"])] for s in res["scores"]]
 
         rows = self._cached(DiskCache.key("rerank", self.rerank_model, query, list(docs)), call)
-        return sorted(((i, s) for i, s in rows), key=lambda x: -x[1])
+        scored = dict((int(i), float(s)) for i, s in rows)
+        scored.update({i: 0.0 for i in range(len(docs)) if i not in sendable})
+        return sorted(scored.items(), key=lambda x: -x[1])
 
 
 # --------------------------------------------------------------------------------------------
@@ -253,7 +285,7 @@ class FakeSIE:
 
     def extract_facts(self, text: str) -> dict[str, list[str]]:
         self.calls += 1
-        text = _tail(text, MAX_EXTRACT_CHARS * 4)
+        text = _tail(text or "", MAX_EXTRACT_CHARS * 4)
         facts: dict[str, list[str]] = {}
 
         def add(label: str, values):
@@ -285,7 +317,7 @@ class FakeSIE:
         self.calls += 1
         m = np.zeros((len(texts), self.dim), dtype=np.float32)
         for i, t in enumerate(texts):
-            for tok in _tokens(t):
+            for tok in _tokens(t or ""):
                 h = int(hashlib.md5(tok.encode()).hexdigest(), 16)
                 m[i, h % self.dim] += 1.0 if (h >> 64) & 1 else -1.0
                 m[i, (h >> 8) % self.dim] += 0.5
@@ -293,10 +325,10 @@ class FakeSIE:
 
     def rerank(self, query: str, docs: Sequence[str]) -> list[tuple[int, float]]:
         self.calls += 1
-        q = set(_tokens(query))
+        q = set(_tokens(query or ""))
         scored = []
         for i, d in enumerate(docs):
-            dt = set(_tokens(d))
+            dt = set(_tokens(d or ""))
             scored.append((i, len(q & dt) / (len(q | dt) or 1)))
         return sorted(scored, key=lambda x: (-x[1], x[0]))
 
