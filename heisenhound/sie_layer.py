@@ -145,7 +145,12 @@ class RealSIE:
         return facts
 
     def classify_cause(self, text: str) -> list[CauseScore]:
-        text = _tail(text, MAX_EXTRACT_CHARS)
+        if not text or not text.strip():
+            return []  # SIE rejects empty items (RequestError); callers treat [] as "no cause"
+        clipped = _tail(text, MAX_EXTRACT_CHARS)
+        if not clipped.strip():  # the kept tail is all whitespace: fall back to the last real content
+            clipped = _tail(text.rstrip(), MAX_EXTRACT_CHARS)
+        text = clipped
         labels = list(config.CAUSE_LABELS.values())
 
         def call():

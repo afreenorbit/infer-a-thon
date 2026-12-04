@@ -33,3 +33,4 @@ resource_leak 1 · test_order 0.
   (10c) use all cases with a failure log.
 - `replay/<case>/ci.log` files marked `# reconstructed` were rebuilt from a forced local failure because the
   upstream PR had no traceback; they say so in their first line.
+- The `keyword baseline` (`FakeSIE.classify_cause`) matches keywords as plain substrings, so `slow` fires on the test helper `slowinc` and `task`/`state` fire on `TaskState` reprs. The fusion row (kNN log+source + keywords) uses that same matcher and is left unchanged, so its numbers keep this behavior. With n=26 labelled cases, each case is ~3.8 percentage points, so small keyword changes move top-1 by whole cases.

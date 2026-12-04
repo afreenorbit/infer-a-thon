@@ -82,6 +82,32 @@ def test_realsie_parses_shapes_and_caches(tmp_path):
     assert sie.calls == 4 and client.n == 4 and sie.cache_hits >= 4
 
 
+def test_realsie_classify_empty_text_makes_no_call(tmp_path):
+    class ExplodingClient:
+        def extract(self, *a, **k):
+            raise AssertionError("SIE must not be called for empty text")
+
+    sie = RealSIE(client=ExplodingClient(), cache_path=tmp_path / "c.sqlite")
+    for text in ("", " ", " \n\t  ", None):
+        assert sie.classify_cause(text) == []
+    assert sie.calls == 0
+
+
+def test_realsie_classify_trailing_whitespace_tail_uses_real_content(tmp_path):
+    from heisenhound.sie_layer import MAX_EXTRACT_CHARS
+    seen = []
+
+    class RecordingClient(StubClient):
+        def extract(self, model, item, labels):
+            seen.append(item["text"])
+            return super().extract(model, item, labels)
+
+    sie = RealSIE(client=RecordingClient(), cache_path=tmp_path / "c.sqlite")
+    text = "OSError: Address already in use" + " " * (MAX_EXTRACT_CHARS + 50)
+    assert sie.classify_cause(text)[0].cause == "network"
+    assert seen and seen[0].strip() == "OSError: Address already in use"
+
+
 @pytest.mark.live
 def test_live_real_sie_shapes():
     s = Settings.from_env()
