@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -19,7 +20,11 @@ from typing import Callable
 import yaml
 
 from .config import CAUSE_LABELS, Settings
-from .logparse import Failure, parse_log, tail
+from .logparse import Failure, parse_log, tail, traceback_clues
+
+# `key_lines()` of a failure parsed from a bare fragment has no test id: "FAILED  - msg" / "FAILED".
+_NO_NODEID_RE = re.compile(r"^(FAILED|ERROR)(  - |(?=\n)|$)")
+MAX_CLUES = 25
 
 
 def _clip_head_tail(text: str, limit: int) -> str:
@@ -74,6 +79,24 @@ class Case:
                 return f.key_lines()
         return fails[0].key_lines() if fails else tail(raw, 60)
 
+    def clue_text(self) -> str:
+        """`query_text()` plus what it drops, for keyword matching. `query_text()` itself stays
+        unchanged because it is the SIE cache key for zero-shot and kNN.
+        - the case's nodeid when the parsed failure has none (pasted fragments),
+        - a CLUES: block of `>` source lines, Python-style frames + code lines, chained exceptions."""
+        text = self.query_text()
+        if self.nodeid:
+            m = _NO_NODEID_RE.match(text)
+            if m:
+                sep = " - " if m.group(2) else ""
+                text = f"{m.group(1)} {self.nodeid}{sep}{text[m.end():]}"
+            elif not text.startswith(("FAILED ", "ERROR ")):
+                text = f"FAILED {self.nodeid}\n{text}"
+        extra = [c for c in traceback_clues(self.failure_text()) if c.strip() not in text]
+        if extra:
+            text += "\nCLUES:\n" + "\n".join(extra[-MAX_CLUES:])
+        return text
+
     def test_source(self, repo: str | Path | None) -> str:
         """Source of the failing test at the pre-fix commit (what a maintainer reads next to the log).
         Never the fix: `parent_sha` is the commit *before* the fix."""
@@ -126,7 +149,13 @@ def load_cases(path: str | Path) -> list[Case]:
 # 10b triage accuracy
 # ------------------------------------------------------------------------------------------
 
-Classifier = Callable[[str], list[str]]  # text -> ranked cause keys
+Classifier = Callable[[str], list[str]]       # text -> ranked cause keys
+CaseClassifier = Callable[[Case], list[str]]  # case -> ranked cause keys (what eval_triage calls)
+
+
+def on_text(fn: Classifier, text_of: Callable[[Case], str] = Case.query_text) -> CaseClassifier:
+    """Adapt a text-only classifier to the case interface."""
+    return lambda case: fn(text_of(case))
 
 
 def sie_classifier(sie) -> Classifier:
@@ -134,20 +163,21 @@ def sie_classifier(sie) -> Classifier:
 
 
 def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None
-                   ) -> Classifier:
-    """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures
-    (leave-one-out: a text never votes for itself). Learns the repo's own failure vocabulary instead
-    of relying on zero-shot label descriptions."""
+                   ) -> CaseClassifier:
+    """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures.
+    Leave-one-out is keyed by `case.id`, so two cases with identical text still see each other
+    (and never themselves). Learns the repo's own failure vocabulary instead of relying on
+    zero-shot label descriptions."""
     import numpy as np
     labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
     text_of = text_of or Case.query_text
     texts = [text_of(c) for c in labelled]
-    keys = [c.query_text() for c in labelled]  # eval_triage passes query_text; map it to our text
+    index = {c.id: i for i, c in enumerate(labelled)}
     vecs = sie.embed(texts) if texts else np.zeros((0, 1))
 
-    def classify(text: str) -> list[str]:
-        own = keys.index(text) if text in keys else -1
-        q = vecs[own] if own >= 0 else sie.embed([text])[0]
+    def classify(case: Case) -> list[str]:
+        own = index.get(case.id, -1)
+        q = vecs[own] if own >= 0 else sie.embed([text_of(case)])[0]
         sims = vecs @ q
         order = [i for i in np.argsort(-sims) if i != own][:k]  # leave one out
         votes: dict[str, float] = {}
@@ -159,24 +189,26 @@ def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case],
     return classify
 
 
-def fused_classifier(*classifiers: Classifier, weights: tuple[float, ...] | None = None) -> Classifier:
-    """Reciprocal-rank fusion of several ranked classifiers."""
+def fused_classifier(*classifiers: CaseClassifier, weights: tuple[float, ...] | None = None
+                     ) -> CaseClassifier:
+    """Reciprocal-rank fusion of several ranked classifiers; each one gets the same case."""
     weights = weights or (1.0,) * len(classifiers)
 
-    def classify(text: str) -> list[str]:
+    def classify(case: Case) -> list[str]:
         score: dict[str, float] = {}
         for fn, w in zip(classifiers, weights):
-            for r, c in enumerate(fn(text)):
+            for r, c in enumerate(fn(case)):
                 score[c] = score.get(c, 0.0) + w / (r + 2)
         return sorted(score, key=lambda c: -score[c])
     return classify
 
 
-def llm_context_classifier(llm, cases: list[Case], repo) -> Classifier:
-    """LLM sees the failure *and* the test source, and ranks three causes."""
+def llm_context_classifier(llm, cases: list[Case], repo) -> CaseClassifier:
+    """LLM sees the failure *and* the test source, and ranks three causes. Keyed by `case.id`, so
+    cases with identical query text each get their own context."""
     from .agent import llm_rank_causes
-    by_key = {c.query_text(): c for c in cases}
-    return lambda text: llm_rank_causes(llm, by_key[text].context_text(repo) if text in by_key else text)
+    by_id = {c.id: c for c in cases}
+    return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo))
 
 
 def llm_classifier(llm) -> Classifier:
@@ -184,8 +216,9 @@ def llm_classifier(llm) -> Classifier:
     return lambda text: [llm_classify(llm, text)]
 
 
-def eval_triage(cases: list[Case], classifiers: dict[str, tuple[Classifier, object]]) -> dict:
-    """classifiers: name -> (fn, cost_object_with_calls/tokens or None)."""
+def eval_triage(cases: list[Case], classifiers: dict[str, tuple[CaseClassifier, object]]) -> dict:
+    """classifiers: name -> (fn(case) -> ranked causes, cost_object_with_calls/tokens or None).
+    Wrap text-only classifiers with `on_text`."""
     labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
     rows, summary = [], {}
     for name, (fn, cost_obj) in classifiers.items():
@@ -193,7 +226,7 @@ def eval_triage(cases: list[Case], classifiers: dict[str, tuple[Classifier, obje
         t0 = time.perf_counter()
         tok0 = _tokens(cost_obj)
         for c in labelled:
-            ranked = fn(c.query_text())
+            ranked = fn(c)
             hit1, hit3 = ranked[:1] == [c.cause], c.cause in ranked[:3]
             top1 += hit1
             top3 += hit3
@@ -372,18 +405,20 @@ def main(cases_path, mode="triage", out="bench/results", offline=False, index_di
     results = {}
     existing = Path(out)
     if mode in ("triage", "all"):
-        classifiers = {f"SIE ({type(sie).__name__})": (sie_classifier(sie), None),
+        # Keywords read clue_text() (query_text + nodeid + traceback clues); SIE rows keep query_text().
+        keywords = on_text(sie_classifier(FakeSIE()), text_of=Case.clue_text)
+        classifiers = {f"SIE ({type(sie).__name__})": (on_text(sie_classifier(sie)), None),
                        f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
-                       "keyword baseline": (sie_classifier(FakeSIE()), None)}
+                       "keyword baseline": (keywords, None)}
         ctx = (lambda c: c.context_text(repo))
         knn_ctx = knn_classifier(sie, cases, text_of=ctx)
         classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
-        classifiers["SIE kNN log+source + keywords (fusion)"] = (
-            fused_classifier(knn_ctx, sie_classifier(FakeSIE())), None)
+        classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords), None)
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
             llm = make_llm(settings)
-            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (llm_classifier(llm), llm)
+            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (
+                on_text(llm_classifier(llm)), llm)
             classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
                 llm_context_classifier(llm, cases, repo), llm)
         results["triage"] = eval_triage(cases, classifiers)

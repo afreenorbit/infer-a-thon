@@ -22,6 +22,35 @@ def test_fake_classify_ranks_network_for_address_in_use():
     assert {c.cause for c in ranked} == set(CAUSE_LABELS)
 
 
+def _scores(text):
+    return {c.cause: c.score for c in FakeSIE().classify_cause(text)}
+
+
+def test_keywords_match_whole_tokens_not_substrings():
+    # slowinc / TaskState / waiting / import used to count as timing / concurrency / network hits
+    assert all(s == 0 for s in _scores("slowinc TaskState waiting import transport").values())
+    s = _scores("too slow; task state changed while we wait")
+    assert s["timing"] > 0 and s["concurrency"] > 0
+
+
+def test_keyword_stems_and_punctuation_edges():
+    from heisenhound.sie_layer import keyword_pattern
+    assert keyword_pattern("interleav*").search("interleaving tasks")
+    assert keyword_pattern("leak*").search("thread leaked")
+    assert not keyword_pattern("leak*").search("check_thread_leak")  # inside an identifier
+    assert keyword_pattern("nondetermin*").search("nondeterministic order")
+    assert keyword_pattern("pollut*").search("polluted config")
+    assert keyword_pattern("set(").search("reset() then set(x)")
+    assert not keyword_pattern("set(").search("reset(x)")
+    assert keyword_pattern("errno 98").search("oserror: [errno 98] address already in use")
+    assert not keyword_pattern("port").search("import report")
+
+
+def test_keywords_count_presence_not_frequency():
+    s = _scores("timeout timeout timeout timeout race")
+    assert s["timing"] == s["concurrency"] == 0.5
+
+
 def test_fake_embed_unit_vectors_and_identity():
     sie = FakeSIE()
     m = sie.embed(["a timeout in gen_cluster", "a timeout in gen_cluster", "address in use"])

@@ -206,19 +206,36 @@ class RealSIE:
 # Fake SIE (offline, deterministic)
 # --------------------------------------------------------------------------------------------
 
+# Matched as whole tokens (so "slow" does not fire on `slowinc`, nor "task"/"state" on `TaskState`);
+# a trailing "*" marks an explicit stem ("leak*" matches "leaked"). See `keyword_pattern`.
 CAUSE_KEYWORDS: dict[str, list[str]] = {
     "timing": ["timeout", "timed out", "sleep", "deadline", "slow", "wait", "time window", "elapsed", "too long"],
-    "concurrency": ["race", "thread", "lock", "concurrent", "interleav", "deadlock", "task", "state", "transition"],
-    "test_order": ["global", "leftover", "order", "previous test", "pollut", "config.set", "singleton", "cache"],
-    "resource_leak": ["leak", "unclosed", "resourcewarning", "check_thread_leak", "check_process_leak",
+    "concurrency": ["race", "thread", "lock", "concurrent", "interleav*", "deadlock", "task", "state", "transition"],
+    "test_order": ["global", "leftover", "order", "previous test", "pollut*", "config.set", "singleton", "cache"],
+    "resource_leak": ["leak*", "unclosed", "resourcewarning", "check_thread_leak", "check_process_leak",
                       "file descriptor", "still running", "not closed", "dangling"],
     "network": ["address already in use", "connection refused", "commclosederror", "port", "socket",
                 "stream is closed", "errno 98", "errno 111", "connect", "comm"],
     "environment": ["cpu", "cores", "memory", "windows", "macos", "linux", "platform", "nthreads", "ci machine"],
-    "nondeterminism": ["random", "seed", "order of", "set(", "dict order", "hash", "shuffle", "sorted", "nondetermin"],
+    "nondeterminism": ["random", "seed", "order of", "set(", "dict order", "hash", "shuffle", "sorted", "nondetermin*"],
 }
 
 TOKEN_RE = re.compile(r"[a-z_][a-z0-9_]+")
+_WORD = "a-z0-9_"
+
+
+def keyword_pattern(keyword: str) -> re.Pattern[str]:
+    """Whole-token regex for a lowercase keyword. Word-character edges must sit on token boundaries;
+    a trailing '*' leaves the right edge open (stem). Punctuation edges ("set(") need no boundary."""
+    stem = keyword.endswith("*")
+    body = keyword.rstrip("*")
+    left = rf"(?<![{_WORD}])" if re.match(rf"[{_WORD}]", body) else ""
+    right = "" if stem or not re.match(rf"[{_WORD}]", body[-1]) else rf"(?![{_WORD}])"
+    return re.compile(left + re.escape(body) + right)
+
+
+KEYWORD_PATTERNS: dict[str, list[re.Pattern[str]]] = {
+    cause: [keyword_pattern(k) for k in kws] for cause, kws in CAUSE_KEYWORDS.items()}
 
 
 def _tokens(text: str) -> list[str]:
@@ -256,8 +273,9 @@ class FakeSIE:
 
     def classify_cause(self, text: str) -> list[CauseScore]:
         self.calls += 1
-        low = text.lower()
-        raw = {c: sum(low.count(k) for k in kws) for c, kws in CAUSE_KEYWORDS.items()}
+        low = (text or "").lower()
+        # presence, not frequency: each keyword counts at most once per text
+        raw = {c: sum(1 for p in pats if p.search(low)) for c, pats in KEYWORD_PATTERNS.items()}
         total = sum(raw.values()) or 1
         order = list(config.CAUSE_LABELS)
         scores = [CauseScore(c, raw[c] / total) for c in order]

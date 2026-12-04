@@ -285,6 +285,45 @@ def summarize_counts(raw: str) -> dict[str, int]:
     return counts
 
 
+PY_FRAME_RE = re.compile(r'^\s*File "([^"]+)", line (\d+), in (\S+)')
+CARET_RE = re.compile(r"^[\s^~]+$")
+
+
+def _short_path(path: str, parts: int = 3) -> str:
+    """Last `parts` path components, '/'-separated (drops machine-specific prefixes)."""
+    return "/".join(path.replace("\\", "/").split("/")[-parts:])
+
+
+def traceback_clues(raw: str) -> list[str]:
+    """Lines that `Failure.key_lines()` drops but that say what the test was doing:
+    pytest `>` source lines, Python-style `File "...", line N, in f` frames (+ their code line),
+    and bare exception lines from chained tracebacks. Whitespace-normalised, de-duplicated, in order."""
+    lines = clean_lines(raw)
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def add(text: str, indent: str = "") -> None:
+        text = " ".join(text.split())
+        if text and text not in seen:
+            seen.add(text)
+            out.append(indent + text)
+
+    for i, line in enumerate(lines):
+        if line.startswith(">"):
+            add("> " + line[1:].strip())
+            continue
+        m = PY_FRAME_RE.match(line)
+        if m:
+            add(f"{_short_path(m.group(1))}:{m.group(2)}: in {m.group(3)}")
+            nxt = lines[i + 1] if i + 1 < len(lines) else ""
+            if nxt.strip() and not PY_FRAME_RE.match(nxt) and not CARET_RE.match(nxt):
+                add(nxt.strip(), indent="    ")
+            continue
+        if line and not line[0].isspace() and not line.startswith("E ") and EXC_RE.match(line.strip()):
+            add(line.strip())
+    return out
+
+
 def tail(raw: str, n_lines: int = 600) -> str:
     """Last n cleaned lines (the error is at the end of a CI log)."""
     return "\n".join(clean_lines(raw)[-n_lines:])
