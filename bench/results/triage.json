@@ -2,36 +2,43 @@
   "summary": {
     "SIE (RealSIE)": {
       "n": 26,
-      "top1": 0.269,
-      "top3": 0.346,
-      "ms_per_case": 1564.2,
+      "top1": 0.0,
+      "top3": 0.308,
+      "ms_per_case": 0.5,
       "llm_tokens": 0
     },
     "SIE kNN (RealSIE)": {
       "n": 26,
-      "top1": 0.269,
-      "top3": 0.654,
-      "ms_per_case": 5.1,
+      "top1": 0.346,
+      "top3": 0.692,
+      "ms_per_case": 0.3,
       "llm_tokens": 0
     },
     "keyword baseline": {
       "n": 26,
-      "top1": 0.308,
+      "top1": 0.269,
       "top3": 0.615,
-      "ms_per_case": 1.0,
+      "ms_per_case": 0.5,
+      "llm_tokens": 0
+    },
+    "SIE kNN log+test source (RealSIE)": {
+      "n": 26,
+      "top1": 0.385,
+      "top3": 0.769,
+      "ms_per_case": 0.5,
+      "llm_tokens": 0
+    },
+    "SIE kNN log+source + keywords (fusion)": {
+      "n": 26,
+      "top1": 0.462,
+      "top3": 0.692,
+      "ms_per_case": 0.7,
       "llm_tokens": 0
     },
     "majority_class": {
       "n": 26,
       "label": "environment",
       "top1": 0.308
-    },
-    "LLM raw-log (claude-opus-5-5)": {
-      "n": 26,
-      "top1": 0.346,
-      "top3": 0.346,
-      "ms_per_case": 2282.8,
-      "llm_tokens": 17530
     }
   },
   "rows": [
@@ -40,11 +47,11 @@
       "case": "memory",
       "label": "environment",
       "predicted": [
-        "environment",
         "test_order",
-        "resource_leak"
+        "concurrency",
+        "environment"
       ],
-      "top1": true,
+      "top1": false,
       "top3": true
     },
     {
@@ -52,11 +59,11 @@
       "case": "steal_twice",
       "label": "environment",
       "predicted": [
-        "environment",
         "test_order",
-        "resource_leak"
+        "concurrency",
+        "environment"
       ],
-      "top1": true,
+      "top1": false,
       "top3": true
     },
     {
@@ -64,9 +71,9 @@
       "case": "failed_worker",
       "label": "timing",
       "predicted": [
-        "environment",
         "test_order",
-        "resource_leak"
+        "nondeterminism",
+        "concurrency"
       ],
       "top1": false,
       "top3": false
@@ -76,9 +83,9 @@
       "case": "restart_waits_for_new_workers",
       "label": "network",
       "predicted": [
-        "environment",
         "test_order",
-        "resource_leak"
+        "nondeterminism",
+        "concurrency"
       ],
       "top1": false,
       "top3": false
@@ -88,21 +95,21 @@
       "case": "raise_on_incompatible_partitions",
       "label": "environment",
       "predicted": [
-        "environment",
+        "nondeterminism",
         "test_order",
         "concurrency"
       ],
-      "top1": true,
-      "top3": true
+      "top1": false,
+      "top3": false
     },
     {
       "classifier": "SIE (RealSIE)",
       "case": "flaky_connect_recover_with_retry",
       "label": "timing",
       "predicted": [
-        "network",
-        "environment",
-        "test_order"
+        "nondeterminism",
+        "test_order",
+        "concurrency"
       ],
       "top1": false,
       "top3": false
@@ -113,20 +120,20 @@
       "label": "nondeterminism",
       "predicted": [
         "test_order",
-        "environment",
+        "nondeterminism",
         "concurrency"
       ],
       "top1": false,
-      "top3": false
+      "top3": true
     },
     {
       "classifier": "SIE (RealSIE)",
       "case": "no_workers_timeout_queued",
       "label": "timing",
       "predicted": [
-        "environment",
-        "network",
-        "test_order"
+        "test_order",
+        "concurrency",
+        "network"
       ],
       "top1": false,
       "top3": false
@@ -136,33 +143,33 @@
       "case": "resources_reset_after_cancelled_task",
       "label": "concurrency",
       "predicted": [
-        "environment",
         "test_order",
-        "resource_leak"
+        "nondeterminism",
+        "concurrency"
       ],
       "top1": false,
-      "top3": false
+      "top3": true
     },
     {
       "classifier": "SIE (RealSIE)",
       "case": "task_counter",
       "label": "environment",
       "predicted": [
-        "environment",
+        "nondeterminism",
         "test_order",
-        "resource_leak"
+        "concurrency"
       ],
-      "top1": true,
-      "top3": true
+      "top1": false,
+      "top3": false
     },
     {
       "classifier": "SIE (RealSIE)",
       "case": "simple",
       "label": "timing",
       "predicted": [
-        "environment",
+        "nondeterminism",
         "test_order",
-        "resource_leak"
+        "concurrency"
       ],
       "top1": false,
       "top3": false
@@ -174,485 +181,89 @@
       "predicted": [
         "test_order",
         "concurrency",
-        "environment"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "send_metrics_to_scheduler",
-      "label": "nondeterminism",
-      "predicted": [
-        "test_order",
-        "environment",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "digests",
-      "label": "environment",
-      "predicted": [
-        "environment",
-        "test_order",
-        "resource_leak"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "pause_while_spilling",
-      "label": "environment",
-      "predicted": [
-        "environment",
-        "test_order",
-        "timing"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "wall_clock",
-      "label": "environment",
-      "predicted": [
-        "test_order",
-        "environment",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "worker_who_has_clears_after_failed_conne",
-      "label": "concurrency",
-      "predicted": [
-        "network",
-        "test_order",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "async_task_group_call_later_executes_del",
-      "label": "timing",
-      "predicted": [
-        "environment",
-        "test_order",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "gather_dep_one_worker_always_busy",
-      "label": "timing",
-      "predicted": [
-        "test_order",
-        "concurrency",
-        "network"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "dont_steal_long_running_tasks",
-      "label": "concurrency",
-      "predicted": [
-        "environment",
-        "test_order",
-        "resource_leak"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "cancel_fire_and_forget",
-      "label": "timing",
-      "predicted": [
-        "environment",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "as_completed_async_for_cancel",
-      "label": "timing",
-      "predicted": [
-        "test_order",
-        "concurrency",
-        "environment"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "remove_replicas_while_computing",
-      "label": "concurrency",
-      "predicted": [
-        "environment",
-        "test_order",
-        "resource_leak"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "no_reconnect",
-      "label": "concurrency",
-      "predicted": [
-        "network",
-        "environment",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "close_gracefully",
-      "label": "concurrency",
-      "predicted": [
-        "network",
-        "test_order",
-        "environment"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE (RealSIE)",
-      "case": "workspace_concurrency",
-      "label": "environment",
-      "predicted": [
-        "environment",
-        "test_order",
-        "concurrency"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "memory",
-      "label": "environment",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "network"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "steal_twice",
-      "label": "environment",
-      "predicted": [
-        "environment",
-        "timing",
-        "concurrency"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "failed_worker",
-      "label": "timing",
-      "predicted": [
-        "concurrency",
-        "network",
-        "environment"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "restart_waits_for_new_workers",
-      "label": "network",
-      "predicted": [
-        "concurrency",
-        "timing",
-        "environment"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "raise_on_incompatible_partitions",
-      "label": "environment",
-      "predicted": [
-        "concurrency",
-        "network",
-        "environment"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "flaky_connect_recover_with_retry",
-      "label": "timing",
-      "predicted": [
-        "timing",
-        "environment",
-        "concurrency"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "compute_per_key",
-      "label": "nondeterminism",
-      "predicted": [
-        "concurrency",
-        "timing",
-        "network"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "no_workers_timeout_queued",
-      "label": "timing",
-      "predicted": [
-        "concurrency",
-        "network",
-        "timing"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "resources_reset_after_cancelled_task",
-      "label": "concurrency",
-      "predicted": [
-        "concurrency",
-        "network",
-        "timing"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "task_counter",
-      "label": "environment",
-      "predicted": [
-        "timing",
-        "environment",
         "nondeterminism"
       ],
       "top1": false,
       "top3": true
     },
     {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "simple",
-      "label": "timing",
-      "predicted": [
-        "environment",
-        "concurrency",
-        "network"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "worker_metrics-8069",
-      "label": "nondeterminism",
-      "predicted": [
-        "environment",
-        "network",
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
+      "classifier": "SIE (RealSIE)",
       "case": "send_metrics_to_scheduler",
       "label": "nondeterminism",
       "predicted": [
-        "timing",
-        "environment",
+        "test_order",
+        "nondeterminism",
         "concurrency"
       ],
       "top1": false,
-      "top3": false
+      "top3": true
     },
     {
-      "classifier": "SIE kNN (RealSIE)",
+      "classifier": "SIE (RealSIE)",
       "case": "digests",
       "label": "environment",
       "predicted": [
-        "timing",
+        "test_order",
         "nondeterminism",
-        "environment"
+        "network"
       ],
       "top1": false,
-      "top3": true
+      "top3": false
     },
     {
-      "classifier": "SIE kNN (RealSIE)",
+      "classifier": "SIE (RealSIE)",
       "case": "pause_while_spilling",
       "label": "environment",
       "predicted": [
-        "environment",
-        "timing",
-        "concurrency"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "wall_clock",
-      "label": "environment",
-      "predicted": [
-        "concurrency",
-        "timing",
-        "environment"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "worker_who_has_clears_after_failed_conne",
-      "label": "concurrency",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "async_task_group_call_later_executes_del",
-      "label": "timing",
-      "predicted": [
-        "timing",
+        "test_order",
         "nondeterminism",
-        "network"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "gather_dep_one_worker_always_busy",
-      "label": "timing",
-      "predicted": [
-        "timing",
-        "nondeterminism",
-        "concurrency"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "dont_steal_long_running_tasks",
-      "label": "concurrency",
-      "predicted": [
-        "environment",
-        "network",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "cancel_fire_and_forget",
-      "label": "timing",
-      "predicted": [
-        "concurrency",
-        "network",
         "timing"
       ],
       "top1": false,
-      "top3": true
+      "top3": false
     },
     {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "as_completed_async_for_cancel",
-      "label": "timing",
+      "classifier": "SIE (RealSIE)",
+      "case": "wall_clock",
+      "label": "environment",
       "predicted": [
-        "timing",
-        "environment",
+        "nondeterminism",
+        "test_order",
         "concurrency"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "remove_replicas_while_computing",
-      "label": "concurrency",
-      "predicted": [
-        "environment",
-        "network",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "no_reconnect",
-      "label": "concurrency",
-      "predicted": [
-        "timing",
-        "environment",
-        "network"
       ],
       "top1": false,
       "top3": false
     },
     {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "close_gracefully",
+      "classifier": "SIE (RealSIE)",
+      "case": "worker_who_has_clears_after_failed_conne",
       "label": "concurrency",
       "predicted": [
-        "timing",
+        "test_order",
         "network",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "async_task_group_call_later_executes_del",
+      "label": "timing",
+      "predicted": [
+        "test_order",
+        "nondeterminism",
         "concurrency"
       ],
       "top1": false,
-      "top3": true
+      "top3": false
     },
     {
-      "classifier": "SIE kNN (RealSIE)",
-      "case": "workspace_concurrency",
-      "label": "environment",
+      "classifier": "SIE (RealSIE)",
+      "case": "gather_dep_one_worker_always_busy",
+      "label": "timing",
       "predicted": [
-        "timing",
+        "test_order",
         "concurrency",
         "network"
       ],
@@ -660,7 +271,91 @@
       "top3": false
     },
     {
-      "classifier": "keyword baseline",
+      "classifier": "SIE (RealSIE)",
+      "case": "dont_steal_long_running_tasks",
+      "label": "concurrency",
+      "predicted": [
+        "test_order",
+        "concurrency",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "cancel_fire_and_forget",
+      "label": "timing",
+      "predicted": [
+        "nondeterminism",
+        "test_order",
+        "environment"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "as_completed_async_for_cancel",
+      "label": "timing",
+      "predicted": [
+        "nondeterminism",
+        "test_order",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "remove_replicas_while_computing",
+      "label": "concurrency",
+      "predicted": [
+        "test_order",
+        "concurrency",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "no_reconnect",
+      "label": "concurrency",
+      "predicted": [
+        "test_order",
+        "network",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "close_gracefully",
+      "label": "concurrency",
+      "predicted": [
+        "test_order",
+        "nondeterminism",
+        "network"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE (RealSIE)",
+      "case": "workspace_concurrency",
+      "label": "environment",
+      "predicted": [
+        "test_order",
+        "concurrency",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
       "case": "memory",
       "label": "environment",
       "predicted": [
@@ -672,6 +367,318 @@
       "top3": true
     },
     {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "steal_twice",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "failed_worker",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "restart_waits_for_new_workers",
+      "label": "network",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "raise_on_incompatible_partitions",
+      "label": "environment",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "network"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "flaky_connect_recover_with_retry",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "environment",
+        "nondeterminism"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "compute_per_key",
+      "label": "nondeterminism",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "network"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "no_workers_timeout_queued",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "network"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "resources_reset_after_cancelled_task",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "network"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "task_counter",
+      "label": "environment",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "simple",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "environment",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "worker_metrics-8069",
+      "label": "nondeterminism",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "environment"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "send_metrics_to_scheduler",
+      "label": "nondeterminism",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "digests",
+      "label": "environment",
+      "predicted": [
+        "concurrency",
+        "environment",
+        "timing"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "pause_while_spilling",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "wall_clock",
+      "label": "environment",
+      "predicted": [
+        "concurrency",
+        "nondeterminism",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "worker_who_has_clears_after_failed_conne",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "async_task_group_call_later_executes_del",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "gather_dep_one_worker_always_busy",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "dont_steal_long_running_tasks",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "network"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "cancel_fire_and_forget",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "as_completed_async_for_cancel",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "network",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "remove_replicas_while_computing",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "network"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "no_reconnect",
+      "label": "concurrency",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "close_gracefully",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN (RealSIE)",
+      "case": "workspace_concurrency",
+      "label": "environment",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "memory",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
       "classifier": "keyword baseline",
       "case": "steal_twice",
       "label": "environment",
@@ -820,6 +827,174 @@
       "case": "digests",
       "label": "environment",
       "predicted": [
+        "timing",
+        "network",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "pause_while_spilling",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "wall_clock",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "worker_who_has_clears_after_failed_conne",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "network",
+        "timing"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "async_task_group_call_later_executes_del",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "gather_dep_one_worker_always_busy",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "dont_steal_long_running_tasks",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "cancel_fire_and_forget",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "environment"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "as_completed_async_for_cancel",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "remove_replicas_while_computing",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "no_reconnect",
+      "label": "concurrency",
+      "predicted": [
+        "network",
+        "timing",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "close_gracefully",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "network",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "keyword baseline",
+      "case": "workspace_concurrency",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "memory",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "nondeterminism"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "steal_twice",
+      "label": "environment",
+      "predicted": [
         "environment",
         "timing",
         "concurrency"
@@ -828,405 +1003,601 @@
       "top3": true
     },
     {
-      "classifier": "keyword baseline",
-      "case": "pause_while_spilling",
-      "label": "environment",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "environment"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "wall_clock",
-      "label": "environment",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "worker_who_has_clears_after_failed_conne",
-      "label": "concurrency",
-      "predicted": [
-        "concurrency",
-        "network",
-        "timing"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "async_task_group_call_later_executes_del",
-      "label": "timing",
-      "predicted": [
-        "concurrency",
-        "timing",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "gather_dep_one_worker_always_busy",
-      "label": "timing",
-      "predicted": [
-        "concurrency",
-        "timing",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "dont_steal_long_running_tasks",
-      "label": "concurrency",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "cancel_fire_and_forget",
-      "label": "timing",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "environment"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "as_completed_async_for_cancel",
-      "label": "timing",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "remove_replicas_while_computing",
-      "label": "concurrency",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "no_reconnect",
-      "label": "concurrency",
-      "predicted": [
-        "network",
-        "timing",
-        "concurrency"
-      ],
-      "top1": false,
-      "top3": true
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "close_gracefully",
-      "label": "concurrency",
-      "predicted": [
-        "timing",
-        "network",
-        "nondeterminism"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "keyword baseline",
-      "case": "workspace_concurrency",
-      "label": "environment",
-      "predicted": [
-        "timing",
-        "concurrency",
-        "test_order"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "memory",
-      "label": "environment",
-      "predicted": [
-        "environment"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "steal_twice",
-      "label": "environment",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "failed_worker",
       "label": "timing",
       "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "restart_waits_for_new_workers",
+      "label": "network",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "raise_on_incompatible_partitions",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
         "network"
       ],
       "top1": false,
       "top3": false
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "restart_waits_for_new_workers",
-      "label": "network",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "raise_on_incompatible_partitions",
-      "label": "environment",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "flaky_connect_recover_with_retry",
       "label": "timing",
       "predicted": [
-        "timing"
+        "timing",
+        "environment",
+        "concurrency"
       ],
       "top1": true,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "compute_per_key",
       "label": "nondeterminism",
       "predicted": [
-        "timing"
+        "timing",
+        "concurrency",
+        "nondeterminism"
       ],
       "top1": false,
-      "top3": false
+      "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "no_workers_timeout_queued",
       "label": "timing",
       "predicted": [
-        "timing"
+        "concurrency",
+        "timing",
+        "network"
       ],
-      "top1": true,
+      "top1": false,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "resources_reset_after_cancelled_task",
       "label": "concurrency",
       "predicted": [
-        "resource_leak"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "task_counter",
-      "label": "environment",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "simple",
-      "label": "timing",
-      "predicted": [
-        "timing"
+        "concurrency",
+        "timing",
+        "network"
       ],
       "top1": true,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "worker_metrics-8069",
-      "label": "nondeterminism",
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "task_counter",
+      "label": "environment",
       "predicted": [
+        "timing",
+        "nondeterminism",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "simple",
+      "label": "timing",
+      "predicted": [
+        "environment",
+        "nondeterminism",
         "concurrency"
       ],
       "top1": false,
       "top3": false
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "worker_metrics-8069",
+      "label": "nondeterminism",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "send_metrics_to_scheduler",
       "label": "nondeterminism",
       "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "digests",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "concurrency",
+        "timing"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "pause_while_spilling",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "concurrency",
+        "timing"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "wall_clock",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "nondeterminism",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "worker_who_has_clears_after_failed_conne",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "async_task_group_call_later_executes_del",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "concurrency",
         "nondeterminism"
       ],
       "top1": true,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "digests",
-      "label": "environment",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "pause_while_spilling",
-      "label": "environment",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "wall_clock",
-      "label": "environment",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "worker_who_has_clears_after_failed_conne",
-      "label": "concurrency",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "async_task_group_call_later_executes_del",
-      "label": "timing",
-      "predicted": [
-        "timing"
-      ],
-      "top1": true,
-      "top3": true
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "gather_dep_one_worker_always_busy",
       "label": "timing",
       "predicted": [
-        "timing"
+        "timing",
+        "concurrency",
+        "network"
       ],
       "top1": true,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "dont_steal_long_running_tasks",
       "label": "concurrency",
       "predicted": [
-        "timing"
+        "concurrency",
+        "timing",
+        "network"
       ],
-      "top1": false,
-      "top3": false
+      "top1": true,
+      "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "cancel_fire_and_forget",
       "label": "timing",
       "predicted": [
-        "timing"
+        "concurrency",
+        "timing",
+        "environment"
       ],
-      "top1": true,
+      "top1": false,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "as_completed_async_for_cancel",
       "label": "timing",
       "predicted": [
-        "timing"
+        "network",
+        "timing",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "remove_replicas_while_computing",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "network"
       ],
       "top1": true,
       "top3": true
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "remove_replicas_while_computing",
-      "label": "concurrency",
-      "predicted": [
-        "timing"
-      ],
-      "top1": false,
-      "top3": false
-    },
-    {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+test source (RealSIE)",
       "case": "no_reconnect",
       "label": "concurrency",
       "predicted": [
-        "network"
+        "timing",
+        "environment",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "close_gracefully",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+test source (RealSIE)",
+      "case": "workspace_concurrency",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
       ],
       "top1": false,
       "top3": false
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
-      "case": "close_gracefully",
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "memory",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "steal_twice",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "environment",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "failed_worker",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "restart_waits_for_new_workers",
+      "label": "network",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "raise_on_incompatible_partitions",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "nondeterminism",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "flaky_connect_recover_with_retry",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "environment",
+        "network"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "compute_per_key",
+      "label": "nondeterminism",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "no_workers_timeout_queued",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "resources_reset_after_cancelled_task",
       "label": "concurrency",
       "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "task_counter",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "simple",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "environment",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "worker_metrics-8069",
+      "label": "nondeterminism",
+      "predicted": [
+        "concurrency",
+        "environment",
         "timing"
       ],
       "top1": false,
       "top3": false
     },
     {
-      "classifier": "LLM raw-log (claude-opus-5-5)",
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "send_metrics_to_scheduler",
+      "label": "nondeterminism",
+      "predicted": [
+        "timing",
+        "environment",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "digests",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "pause_while_spilling",
+      "label": "environment",
+      "predicted": [
+        "environment",
+        "timing",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "wall_clock",
+      "label": "environment",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "nondeterminism"
+      ],
+      "top1": false,
+      "top3": false
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "worker_who_has_clears_after_failed_conne",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "network"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "async_task_group_call_later_executes_del",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "gather_dep_one_worker_always_busy",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "dont_steal_long_running_tasks",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "cancel_fire_and_forget",
+      "label": "timing",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "environment"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "as_completed_async_for_cancel",
+      "label": "timing",
+      "predicted": [
+        "timing",
+        "network",
+        "concurrency"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "remove_replicas_while_computing",
+      "label": "concurrency",
+      "predicted": [
+        "concurrency",
+        "timing",
+        "test_order"
+      ],
+      "top1": true,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "no_reconnect",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "network",
+        "concurrency"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
+      "case": "close_gracefully",
+      "label": "concurrency",
+      "predicted": [
+        "timing",
+        "concurrency",
+        "network"
+      ],
+      "top1": false,
+      "top3": true
+    },
+    {
+      "classifier": "SIE kNN log+source + keywords (fusion)",
       "case": "workspace_concurrency",
       "label": "environment",
       "predicted": [
-        "concurrency"
+        "timing",
+        "concurrency",
+        "test_order"
       ],
       "top1": false,
       "top3": false

@@ -4,10 +4,11 @@
 
 | classifier | n | top-1 | top-3 | ms / case | LLM tokens |
 |---|---|---|---|---|---|
-| SIE (RealSIE) | 26 | 27% | 35% | 1564.2 | 0 |
-| SIE kNN (RealSIE) | 26 | 27% | 65% | 5.1 | 0 |
-| keyword baseline | 26 | 31% | 62% | 1.0 | 0 |
-| LLM raw-log (claude-opus-5-5) | 26 | 35% | 35% | 2282.8 | 17530 |
+| SIE (RealSIE) | 26 | 0% | 31% | 0.5 | 0 |
+| SIE kNN (RealSIE) | 26 | 35% | 69% | 0.3 | 0 |
+| keyword baseline | 26 | 27% | 62% | 0.5 | 0 |
+| SIE kNN log+test source (RealSIE) | 26 | 38% | 77% | 0.5 | 0 |
+| SIE kNN log+source + keywords (fusion) | 26 | 46% | 69% | 0.7 | 0 |
 | always `environment` (majority) | 26 | 31% | — | 0 | 0 |
 
 ## 10c. Past-fix retrieval (no leakage: only ancestors of the pre-fix commit)

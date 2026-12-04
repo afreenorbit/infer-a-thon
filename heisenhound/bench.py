@@ -1,11 +1,11 @@
 """Benchmark harness — the measured numbers.
 
-* triage    (10b): top-1 / top-3 cause accuracy vs hand labels — SIE GLiClass vs keyword baseline
+- triage    (10b): top-1 / top-3 cause accuracy vs hand labels — SIE GLiClass vs keyword baseline
                    (FakeSIE) [vs LLM-from-raw-log with --llm-baseline]; with cost (ms, calls, tokens).
-* retrieval (10c): for each case, search the past-fix index restricted to ancestors of the case's
+- retrieval (10c): for each case, search the past-fix index restricted to ancestors of the case's
                    parent commit (no leakage). Hit@3 = a retrieved fix touches the same test file
                    or a source file the real fix touched. Dense-only vs dense+rerank.
-* e2e       (10d): full agent on reproducible cases, with vs without SIE (auto-approve, no commit).
+- e2e       (10d): full agent on reproducible cases, with vs without SIE (auto-approve, no commit).
 """
 
 from __future__ import annotations
@@ -19,7 +19,29 @@ from typing import Callable
 import yaml
 
 from .config import CAUSE_LABELS, Settings
-from .logparse import parse_log, tail
+from .logparse import Failure, parse_log, tail
+
+
+def _clip_head_tail(text: str, limit: int) -> str:
+    if limit <= 0 or len(text) <= limit:
+        return text
+    keep = max(limit // 2 - 12, 1)
+    return text[:keep] + "\n... [clipped] ...\n" + text[-keep:]
+
+
+def _matched_failure(case: "Case") -> Failure | None:
+    """Return the parsed Failure matching this case's test name, or the first parsed failure."""
+    raw = case.failure_text()
+    if not raw:
+        return None
+    fails = parse_log(raw)
+    if not fails:
+        return None
+    name = case.nodeid.split("::")[-1].split("[")[0]
+    for f in fails:
+        if f.test_name == name:
+            return f
+    return fails[0]
 
 
 @dataclass
@@ -61,8 +83,20 @@ class Case:
                          self.nodeid.split("::")[-1].split("[")[0])
 
     def context_text(self, repo: str | Path | None, max_src: int = 2500) -> str:
+        """Build rich clue text: key error lines + exact failing/suspended line + pre-fix test source."""
+        parts = [self.query_text()]
+        matched = _matched_failure(self)
+        clue_lines: list[str] = []
+        if matched and matched.failing_line:
+            clue_lines.append(f"FAILING LINE: {matched.failing_line}")
+        if matched and matched.suspended_line and matched.suspended_line != matched.failing_line:
+            clue_lines.append(f"SUSPENDED LINE: {matched.suspended_line}")
+        if clue_lines:
+            parts.append("\n".join(clue_lines))
         src = self.test_source(repo)
-        return self.query_text() + ("\n\nTEST SOURCE:\n" + src[:max_src] if src else "")
+        if src:
+            parts.append("TEST SOURCE:\n" + _clip_head_tail(src, max_src))
+        return "\n\n".join(parts)
 
 
 def source_at(repo: str | Path, sha: str, path: str, func: str) -> str:
@@ -115,11 +149,12 @@ def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case],
         own = keys.index(text) if text in keys else -1
         q = vecs[own] if own >= 0 else sie.embed([text])[0]
         sims = vecs @ q
-        order = [i for i in np.argsort(-sims) if i != own and texts[i] != text][:k]  # leave one out
+        order = [i for i in np.argsort(-sims) if i != own][:k]  # leave one out
         votes: dict[str, float] = {}
         for i in order:
             votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0)
-        ranked = sorted(votes, key=lambda c: -votes[c])
+        cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
+        ranked = sorted(votes, key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
         return ranked + [c for c in CAUSE_LABELS if c not in ranked]
     return classify
 
