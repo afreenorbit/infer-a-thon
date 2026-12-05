@@ -452,6 +452,20 @@ def llm_classify(llm: LLM, log_text: str) -> str:
     return answer.split()[0] if answer else "?"
 
 
+def llm_pick_from_shortlist(llm: LLM, text: str, shortlist: list[str]) -> list[str]:
+    """Hybrid triage: SIE's kNN vote proposes a shortlist; the LLM ranks it (and may still pick any other cause).
+    With a compact `text` (key failure lines only) this costs a fraction of reading the whole log + test source."""
+    from .config import CAUSE_LABELS
+    opts = "\n".join(f"- {k}: {CAUSE_LABELS[k]}" for k in shortlist)
+    prompt = (f"A flaky test failed in CI.\n\nCI failure:\n{text[-8000:]}\n\n"
+              f"An embedding search over this repo's labelled past failures suggests these causes, most likely first:\n"
+              f"{opts}\n\nOther possible causes: {', '.join(k for k in CAUSE_LABELS if k not in shortlist)}.\n"
+              "Answer with the three most likely keys, best first, comma-separated, and nothing else.")
+    answer = llm.complete("You are a precise classifier. Answer with three comma-separated keys.", prompt).lower()
+    found = sorted({k: answer.find(k) for k in CAUSE_LABELS if k in answer}.items(), key=lambda kv: kv[1])
+    ranked = [k for k, _ in found]
+    return ranked + [k for k in shortlist if k not in ranked] + [k for k in CAUSE_LABELS if k not in ranked and k not in shortlist]
+
 def llm_rank_causes(llm: LLM, text: str) -> list[str]:
     """Ask the LLM for the three most likely causes, best first (log + test source)."""
     from .config import CAUSE_LABELS

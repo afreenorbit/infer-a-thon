@@ -51,3 +51,16 @@ def test_openai_compat_parses_usage(monkeypatch):
     assert llm.complete("s", "u") == "hi"
     assert seen == {"url": "https://api.example.com/v1/chat/completions", "model": "m", "auth": "Bearer k"}
     assert (llm.prompt_tokens, llm.completion_tokens, llm.calls) == (11, 3, 1)
+
+
+def test_llm_pick_from_shortlist_orders_by_llm_then_shortlist_then_rest():
+    from heisenhound.agent import llm_pick_from_shortlist
+    from heisenhound.config import CAUSE_LABELS
+    llm = ScriptedLLM(["concurrency, timing, environment"])
+    ranked = llm_pick_from_shortlist(llm, "TimeoutError", ["timing", "network", "concurrency"])
+    assert ranked[:3] == ["concurrency", "timing", "environment"]
+    assert ranked[3] == "network"                      # shortlist items the LLM skipped come next
+    assert set(ranked) == set(CAUSE_LABELS) and len(ranked) == len(CAUSE_LABELS)
+    assert "network" in llm.prompts[0][1] and "TimeoutError" in llm.prompts[0][1]
+    # garbage answer: the SIE shortlist order is the fallback
+    assert llm_pick_from_shortlist(ScriptedLLM(["??"]), "x", ["timing", "network", "concurrency"])[:3] == ["timing", "network", "concurrency"]

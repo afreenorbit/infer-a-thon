@@ -16,6 +16,10 @@ from .logparse import Failure
 from .sie_layer import SIEService
 
 DEFAULT_THRESHOLD = 0.75
+# At least this share of the local failures must match CI's. A reproducer that fails 20/20 but, say, half the
+# time on a different bound is not "CI's failure every time". Chosen between the one mixed attempt on record
+# (1 of 2 sampled failures match) and the lowest right-bug attempt (2 of 3): thin evidence, see the audit.
+MIN_MATCH_FRACTION = 0.6
 
 
 @dataclass
@@ -24,9 +28,11 @@ class Match:
     score: float
     reason: str
     local: Failure | None = None
+    fraction: float = 1.0  # share of the local failures that match CI's
 
     def to_dict(self) -> dict:
         return {"same": self.same, "score": round(self.score, 3), "reason": self.reason,
+                "fraction": round(self.fraction, 3),
                 "local_signature": self.local.signature_text() if self.local else None}
 
 
@@ -68,6 +74,16 @@ def off_side(f: Failure) -> str:
     return ""
 
 
+def range_name(f: Failure) -> str:
+    """The quantity named in a range message, e.g. `unmanaged_recent` in
+    `Expected 150 MiB <= unmanaged_recent <= 170 MiB`; else ''."""
+    for e in f.error_lines or []:
+        m = _RANGE_RE.search(e)
+        if m:
+            return _norm(m.group(3))
+    return ""
+
+
 def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEFAULT_THRESHOLD) -> Match:
     if ci.exception and local.exception and ci.exception != local.exception:
         return Match(False, 0.0, f"different exception: CI {ci.exception} vs local {local.exception}", local)
@@ -81,6 +97,10 @@ def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEF
     if ci.failing_line and local.failing_line and ci.failing_line != local.failing_line:
         return Match(False, 0.0, f"different failing line: CI `{ci.failing_line[:80]}` vs local "
                                  f"`{local.failing_line[:80]}`", local)
+    # The same range message about a different quantity (`spilled` vs `unmanaged_recent`) is a different failure.
+    ci_q, local_q = range_name(ci), range_name(local)
+    if ci_q and local_q and ci_q != local_q:
+        return Match(False, 0.0, f"different quantity out of range: CI {ci_q} vs local {local_q}", local)
     # Same message, value off on the other side (dask/distributed#9404: CI read 171.7 MiB > 170 MiB
     # cap - noise; a reproducer read 0 B < 150 MiB - a different, timing bug).
     ci_side, local_side = off_side(ci), off_side(local)
@@ -94,8 +114,16 @@ def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEF
 
 
 def best_match(ci: Failure, local_failures: Sequence[Failure], sie: SIEService,
-               threshold: float = DEFAULT_THRESHOLD) -> Match:
+               threshold: float = DEFAULT_THRESHOLD, min_fraction: float = MIN_MATCH_FRACTION) -> Match:
     if not local_failures:
         return Match(False, 0.0, "no local failures to compare")
     matches = [compare(ci, lf, sie, threshold) for lf in local_failures]
-    return max(matches, key=lambda m: (m.same, m.score))
+    best = max(matches, key=lambda m: (m.same, m.score))
+    fraction = sum(m.same for m in matches) / len(matches)
+    best.fraction = fraction
+    if best.same and fraction < min_fraction:
+        other = next(m for m in matches if not m.same)
+        return Match(False, best.score,
+                     f"only {sum(m.same for m in matches)}/{len(matches)} local failures match CI "
+                     f"(need >= {min_fraction:.0%}); the others: {other.reason}", best.local, fraction)
+    return best

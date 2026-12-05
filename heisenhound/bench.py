@@ -274,6 +274,18 @@ def llm_context_classifier(llm, cases: list[Case], repo) -> CaseClassifier:
     by_id = {c.id: c for c in cases}
     return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo))
 
+def sie_then_llm_classifier(llm, shortlister: CaseClassifier, cases: list[Case], repo, compact: bool,
+                            n_short: int = 3) -> CaseClassifier:
+    """SIE kNN shortlists the causes, then the LLM ranks them. compact=True shows the LLM only the key failure
+    lines (query_text), not the whole log + test source, so it uses far fewer tokens."""
+    from .agent import llm_pick_from_shortlist
+    by_id = {c.id: c for c in cases}
+
+    def classify(case: Case) -> list[str]:
+        c = by_id.get(case.id, case)
+        text = c.query_text() if compact else c.context_text(repo)
+        return llm_pick_from_shortlist(llm, text, shortlister(c)[:n_short])
+    return classify
 
 def llm_classifier(llm) -> Classifier:
     from .agent import llm_classify
@@ -547,6 +559,14 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             if found:
                 classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
                     llm_context_classifier(llm, cases, repo), llm)
+                name = getattr(llm, "model", settings.llm_model)
+                from .agent import llm_rank_causes
+                classifiers[f"LLM ranked, key lines only, no SIE ({name})"] = (  # control for the compact SIE row
+                    (lambda c: llm_rank_causes(llm, c.query_text())), llm)
+                classifiers[f"SIE kNN shortlist -> LLM, key lines only ({name})"] = (
+                    sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=True), llm)
+                classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (
+                    sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False), llm)
         results["triage"] = eval_triage(cases, classifiers)
         say(results["triage"]["summary"])
     if "retrieval" in run:

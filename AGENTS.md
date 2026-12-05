@@ -10,7 +10,7 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ## 0. Session handoff (2026-12-04, resume here)
 
-State: `main` = pre-AGW work + `origin/AGW` merged (commit "Merge origin/AGW into main"). 174 tests pass
+State: `main` = pre-AGW work + `origin/AGW` merged (commit "Merge origin/AGW into main"). 177 tests pass
 offline (`python -m pytest -q`, needs `pip install -e ".[dev]"` so `sie-sdk` and `pytest-repeat` exist).
 
 Done this session:
@@ -38,6 +38,18 @@ Done this session:
   Offline on the log-only view: p=16 gives top-1 10/26 and top-3 19/26 vs 9/26 and 18/26 (nested leave-one-out
   agrees). Not made the default: one case each, and log+test source is unmeasured offline. Fusion weights
   and k: no gain. Details in `bench/README.md`. 180 tests pass offline.
+Also done: `scripts/false_repro_audit.py` (hand-labelled audit: 37 unchecked-acceptable reproducers, 9 wrong bug, check blocks 9/9, 0/27 false
+blocks, 1 mixed) and a new rule `signature.range_name` (same range message, different quantity = different failure). `signature.best_match` now also requires >= 60% (`MIN_MATCH_FRACTION`) of the local failures to match CI (tuned on one mixed case). Honest finding: every
+wrong reproducer was stopped by the structured comparison, none by the SIE embedding gate. Weak-model A/B extended to `test_memory`: 0/4 vs 0/4.
+Groq runs on slow-timeout cases (#6999) hang for 100 min; Groq may also stall or hit HTTP 413, so cap those runs.
+
+SIE visibility: `scripts/sie_trace_demo.py` (live, uncached trace of every SIE call -> `docs/img/sie-trace.svg`) and `scripts/sie_smoke.py`
+(now honours `SIE_*_MODEL` overrides) feed the README "SIE in action" section. Pass `allowed=ancestors(checkout, "HEAD")` when searching past fixes or the
+case's own upstream fix leaks into the results.
+
+Hybrid triage experiment: `bench/results_hybrid/` (SIE kNN shortlist -> Claude vs Claude alone; `agent.llm_pick_from_shortlist`,
+`bench.sie_then_llm_classifier`). Result: not a clear win (saves 6-13% tokens, +/-1-2 cases, inside LLM noise); SIE alone is the
+0-token first pass. Token columns in the bench tables are totals over 26 cases, not per case.
 
 Not done: the strong-model with/without-SIE A/B (12/12 vs 12/12) was not repeated on the merged code. A
 weak-model A/B (Groq, 3 cases × 1 run per mode, SIE on Serverless) was run: 0/3 vs 0/3 verified, SIE only changed
@@ -112,7 +124,7 @@ scripts/
 bench/
   cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
   replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/), results_serverless/ (SIE Serverless re-run)
-tests/           174 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+tests/           177 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
 docs/img/        README images (generated — don't hand-edit)
 ```
 

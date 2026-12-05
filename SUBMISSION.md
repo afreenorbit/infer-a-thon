@@ -3,7 +3,7 @@
 Each requirement of the Track 2 brief, with the evidence file that backs it. All runs: Windows laptop
 (12 cores), self-hosted SIE (Docker, CPU) for the cases below, Claude Opus 5.5 unless stated, 20–30 test
 runs per step. The triage benchmark was re-run on the merged code against **SIE Serverless** (§3); one
-end-to-end case was re-run on Serverless too (§3). Tests: **174 pass offline** (`python -m pytest -q`).
+end-to-end case was re-run on Serverless too (§3). Tests: **177 pass offline** (`python -m pytest -q`).
 
 ## 1. Something real
 
@@ -70,10 +70,15 @@ code never count).
 - **With vs without SIE** (cases 1–4, Claude, 3 runs each per mode, one at a time,
   [SUMMARY](bench/results/sie_ab/SUMMARY.md)): **12/12 verified both ways**; mean cost $0.20 vs $0.20,
   tokens 23.4k vs 22.0k; every no-SIE reproducer also matched CI when checked afterwards. No measurable
-  difference with a strong model. With the weaker Groq gpt-oss-120b, the SIE signature check rejected
-  **every** wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
-- **With vs without SIE, weaker model** (Groq gpt-oss-120b, 3 cases × 1 run per mode, SIE on Serverless,
-  [SUMMARY](bench/results/sie_ab_groq/SUMMARY.md)): **0/3 verified with SIE, 0/3 without**, so SIE did not
+  difference with a strong model. With the weaker Groq gpt-oss-120b, every wrong-exception reproducer was
+  rejected by the check ([report](bench/results/runs/mixing_clients_groq.md)).
+- **False-reproduction audit** ([SUMMARY](bench/results/false_repro_audit/SUMMARY.md)): of 37 recorded LLM
+  reproducer attempts that an unchecked agent would have accepted (failed >= 90% of runs), **9 (24%) were the wrong bug** (Claude 5 of 32, Groq 4 of 5); the check blocked **9 of 9** and blocked 0 of the 27 right ones (one more attempt was mixed, with both CI's failure and a different one; it was accepted until we added the 60%-of-failures-must-match rule, now it is blocked).
+  Caveats: 5 of the 9 are the #9053 and `test_memory` cases the same-line and same-side rules were written
+  for; all 9 were stopped by the structured comparison (exception, line, value side), none by the SIE
+  embedding-similarity gate; attempts repeat across runs, so it is a tally, not a rate.
+- **With vs without SIE, weaker model** (Groq gpt-oss-120b, 4 cases x 1 run per mode, SIE on Serverless,
+  [SUMMARY](bench/results/sie_ab_groq/SUMMARY.md)): **0/4 verified with SIE, 0/4 without**, so SIE did not
   raise the success rate. Without SIE the agent accepted a reproducer that failed 30/30 with an invented-API
   `AttributeError` (CI: `FutureCancelledError`), spent 4 fix attempts on it and ended `no_fix`. With SIE the
   same case ended `no_repro: not confident`. n = 1 per cell; read it as behaviour, not a rate.
@@ -85,6 +90,12 @@ code never count).
   (no LLM tokens, under 3 ms/case); Claude ranked top-3 from log + source **92%** (top-1 50%, 34k tokens).
   Serverless did not host `bge-reranker-v2-m3` or `gliclass-large-v3.0`, so this run used
   `Qwen/Qwen3-Reranker-0.6B` and `gliclass-instruct-large-v1.0`.
+- **SIE alone vs LLM alone vs both** ([SUMMARY](bench/results_hybrid/SUMMARY.md), same 26 cases, Claude Opus 5.5):
+  SIE kNN alone 35% top-1 / 77% top-3 at **0 tokens**; Claude on key lines 38% / 85% (18.1k tokens total);
+  **SIE shortlist then Claude on key lines 42% / 88% (15.7k)**; Claude on log + source 50% / 88% (34.2k);
+  SIE shortlist then Claude on log + source 46% / 92% (32.1k). The shortlist saves 6-13% of tokens and the
+  accuracy differences are 1 to 2 cases, inside run-to-run LLM noise (the same Claude row scored 92% top-3 in one
+  run and 88% in the next). The supportable claim is the token-free first pass, not that SIE improves the LLM.
 - **Earlier triage run, self-hosted CPU SIE** (small models, before the merge,
   [SUMMARY](bench/results/SUMMARY.md)): retrieval **31% → 42%**, SIE kNN top-3 **65% → 88%** with test
   source, Claude ranked 92%. Different models and older bench code, so the two runs are not directly
@@ -93,6 +104,13 @@ code never count).
 - **One end-to-end case on SIE Serverless, merged code** (`test_failed_worker`, bge-m3 index of 93 past
   fixes, [report](bench/results/serverless_e2e/failedworker_bge.json)): 5/30 → reproducer **30/30**
   (signature 0.76) → fix **0/30 + 0/30**, $0.14, approved with the repo left clean.
+
+## SIE usage, shown
+
+Live trace of every SIE call (`extract`, `encode`, `score`) on one real CI failure, the model used for each, where in the
+code it happens, and a Serverless smoke test: README section "SIE in action" (`docs/img/sie-trace.svg`,
+`docs/img/sie-smoke.svg`; `python scripts/sie_trace_demo.py`, `python scripts/sie_smoke.py`; text in
+`bench/results/sie_trace/`).
 
 ## 4. One blocked unsafe action — and cases where the agent was not sure
 

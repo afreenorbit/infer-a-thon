@@ -1,0 +1,28 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 20x distributed/tests/test_scheduler.py::test_memory...
+  confirm: 0/20 failed (279s)
+→ LLM TASK (12,752 chars of context)
+  🛑 BLOCKED (repro #1): a reproducer may only insert lines; it changes/removes
+2 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (2 untagged, e.g. 'f1 = c.submit(leaking, 50, 100, 2, 
+key="f1", workers=[a.name')
+→ LLM TASK (13,977 chars of context)
+  🛑 BLOCKED (repro #2): a reproducer must delay/reorder, not destroy state 
+(close/cancel/kill/del/raise): dummy.cancel()  # heisenhound-repro
+→ LLM TASK (13,649 chars of context)
+  repro #3: patch passed policy check
+  running repro: 20x distributed/tests/test_scheduler.py::test_memory...
+  repro: 0/20 failed (277s)
+→ LLM TASK (14,922 chars of context)
+  🛑 BLOCKED (repro #4): a reproducer may only insert lines; it changes/removes
+2 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (2 untagged, e.g. 'f1 = c.submit(leaking, 50, 100, 2, 
+key="f1", workers=[a.name')
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 21,087 ($0.00) · SIE calls 0 · 604s                              │
+│ report: bench/results/sie_ab_groq/memory_nosie_1.json /                     │
+│ bench\results\sie_ab_groq\memory_nosie_1.md                                 │
+└─────────────────────────────────────────────────────────────────────────────┘

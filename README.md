@@ -51,7 +51,7 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Cheap and fast** | About **$0.15 to $0.38** of LLM cost per fixed test (Claude Opus 5.5) and a few minutes of wall clock. |
 | **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 174 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
+| **Tested** | 177 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
 
 ---
 
@@ -165,9 +165,11 @@ interface (`sie_layer.py`) with an offline fake so tests never touch the network
 Where SIE changes what the agent does:
 - **Triage context.** The LLM sees the extracted facts, the likely cause and the three most similar past
   fixes **from this repo's history** (only commits older than the checkout, so there is no peeking at the future).
-- **The CI-vs-local judge.** A reproducer is accepted only if its failure matches CI's: same exception,
-  same failing source line, similar message (SIE similarity ≥ 0.75). This caught every false reproduction
-  we saw, for example a reproducer that failed on the wrong `assert` with the identical message.
+- **The CI-vs-local check.** A reproducer is accepted only if its failure matches CI's: same exception,
+  same failing source line, same side of any expected value, not raised by the reproducer's own lines, and
+  similar message (SIE embedding similarity ≥ 0.75). In an audit of 37 reproducer attempts that an unchecked
+  agent would have accepted, 9 (24%) were the wrong bug and the check stopped all 9 (see §9). Those 9 were
+  stopped by the structured comparison; the SIE similarity gate is the last step and blocked none of them.
 - **Cheap triage.** A kNN vote over SIE embeddings of labelled failures ranks the likely causes with
   **zero LLM tokens** and under 3 ms per case.
 
@@ -179,6 +181,42 @@ SIE runs **self-hosted** in Docker (`ghcr.io/superlinked/sie-server`, CPU) or on
 > `knowledgator/gliclass-large-v3.0` were not hosted, so those runs used `Qwen/Qwen3-Reranker-0.6B` and
 > `knowledgator/gliclass-instruct-large-v1.0`. `bge-m3` ran as planned. Model ids are env-configurable.
 
+### SIE in action: the calls, the models, and where they happen
+
+Real, unedited output of `python scripts/sie_trace_demo.py`. It runs the agent's triage and the CI-vs-local check
+on one real CI failure (`test_failed_worker`) against **SIE Serverless**, with the cache off, so every row is a
+network call. The three SIE endpoints we use are `extract`, `encode` and `score`.
+
+![Every SIE call for one real CI failure: extract, extract (classify), encode, score, encode](docs/img/sie-trace.svg)
+
+Connectivity check (`python scripts/sie_smoke.py`): 55 models are hosted on Serverless, and the four we use answer.
+
+![SIE smoke test on Serverless: 4 models, 4 calls](docs/img/sie-smoke.svg)
+
+**Which SIE call is made where**
+
+| pipeline step | code | SIE call | what it returns for us |
+|---|---|---|---|
+| Triage: facts | `agent._triage` → `sie.extract_facts` | `client.extract` with the 7 fact labels | exception, test name, file, timeout from the log |
+| Triage: cause | `agent._triage` → `sie.classify_cause` | `client.extract` with the 7 cause descriptions | cause scores (`test_order 0.53`, …) |
+| Triage: past fixes | `history.FixIndex.search` → `sie.embed`, `sie.rerank` | `client.encode`, then `client.score` | the 3 most similar older fixes |
+| Index build (once) | `heisenhound index` → `FixIndex.build` → `sie.embed` | `client.encode` (93 fixes) | 93 vectors of dim 1024 |
+| Reproduce: same failure as CI? | `signature.compare` → `sie.embed` | `client.encode` (2 texts) | similarity between CI's and the local failure |
+| Benchmark: kNN triage | `bench.knn_classifier` → `sie.embed` | `client.encode` | labelled-failure vote |
+
+**Which models, and in which runs**
+
+| SIE call | model on **SIE Serverless** (bench, hybrid, Groq A/B, Serverless run, trace) | model on **self-hosted CPU SIE** (the 12-run strong-model A/B, first bench) | default in `config.py` |
+|---|---|---|---|
+| extract facts | `fastino/gliner2-large-v1` | `fastino/gliner2-large-v1` | same |
+| classify cause | `knowledgator/gliclass-instruct-large-v1.0` | `knowledgator/gliclass-large-v3.0` | `gliclass-large-v3.0` |
+| encode | `BAAI/bge-m3` (dim 1024) | `Snowflake/snowflake-arctic-embed-s` | `BAAI/bge-m3` |
+| score (rerank) | `Qwen/Qwen3-Reranker-0.6B` | `BAAI/bge-reranker-base` | `BAAI/bge-reranker-v2-m3` |
+
+`BAAI/bge-reranker-v2-m3` and `gliclass-large-v3.0` were not hosted on Serverless when we ran, so those two rows use the
+nearest hosted model. Every model id can be overridden with `SIE_EXTRACT_MODEL`, `SIE_CLASSIFY_MODEL`,
+`SIE_EMBED_MODEL` and `SIE_RERANK_MODEL`. The agent also prints `SIE: RealSIE` and the retrieved past fixes at the top of
+every run (see the run screenshots above), and each report records `sie_calls`.
 ---
 
 ## 6. Does the fix address the real cause?
@@ -240,7 +278,7 @@ re-ran. A weaker model (Groq gpt-oss-120b) also ended in an honest `no_repro` on
 the fix that resolved it). Re-run on the merged code against **SIE Serverless** (bge-m3). Full table:
 [bench/results_serverless/SUMMARY.md](bench/results_serverless/SUMMARY.md).
 
-| classifier | top-1 | top-3 | LLM tokens |
+| classifier | top-1 | top-3 | LLM tokens (total, 26 cases) |
 |---|---|---|---|
 | always guess `environment` (majority) | 31% | n/a | 0 |
 | keyword baseline (no match → no answer) | 19% | 35% | 0 |
@@ -250,6 +288,27 @@ the fix that resolved it). Re-run on the merged code against **SIE Serverless** 
 | Claude, raw log, one label | 31% | n/a | 17.9k |
 | Claude ranked top-3, log + test source | 50% | **92%** | 34.3k |
 
+**SIE alone, LLM alone, and both** (same 26 cases, Claude Opus 5.5, SIE on Serverless;
+[bench/results_hybrid/SUMMARY.md](bench/results_hybrid/SUMMARY.md)). "Key lines" means the LLM sees only the
+failure's key lines; "log + source" adds the whole log and the failing test's source. Tokens are totals for the
+26 cases (about 700 per case for key lines, 1,300 for log + source).
+
+| setup | top-1 | top-3 | LLM tokens | seconds / case |
+|---|---|---|---|---|
+| SIE kNN only (log + test source) | 35% | 77% | **0** | under 0.01 |
+| Claude, key lines | 38% | 85% | 18.1k | 2.2 |
+| **SIE shortlist → Claude, key lines** | 42% | 88% | **15.7k** | 2.3 |
+| Claude, log + source | 50% | 88% | 34.2k | 2.6 |
+| **SIE shortlist → Claude, log + source** | 46% | 92% | 32.1k | 2.9 |
+
+What this does and doesn't show:
+- **The cost-accuracy trade is real.** SIE alone gets the right cause into its top 3 for 77% of cases with no LLM
+  call. Adding Claude buys 8 to 15 points of top-3 for 16k to 34k tokens.
+- **The SIE shortlist before Claude is not a clear win.** It saves 6% to 13% of tokens and scores 1 to 2 cases
+  higher or lower than Claude alone, depending on the row. That is inside the run-to-run noise: the same
+  "Claude, log + source" row scored 92% top-3 in one run and 88% in the next.
+- **So the supportable claim is the first one:** a token-free first pass that is right about three quarters of
+  the time, with the LLM kept for what the first pass can't settle. It is not "SIE makes the LLM better".
 Past-fix retrieval Hit@3: **38% dense → 42% with the SIE reranker**, 0 leaks (a case can only retrieve
 fixes older than itself).
 
@@ -273,20 +332,48 @@ Reading it honestly:
 | LLM cost / run, mean (range) | $0.20 ($0.11–0.38) | $0.20 ($0.09–0.49) |
 | tokens / run | 23.4k | 22.0k |
 
-On these four cases a strong model did not need SIE's triage context: same success, same cost. SIE earned
-its place as the CI-vs-local judge (it caught every false reproduction of the weaker model and #9053's
-wrong-line reproducers), on retrieval, and on cheap cause triage.
+On these four cases a strong model did not need SIE's triage context: same success, same cost. What the
+CI-vs-local check adds is protection against the wrong bug (next section), plus retrieval and cheap cause triage.
 
-**Weaker model (Groq gpt-oss-120b), 3 cases, one run per mode** ([details](bench/results/sie_ab_groq/SUMMARY.md)):
-**0/3 verified fixes with SIE and 0/3 without.** SIE did not make the weaker model succeed. It changed what
+**Weaker model (Groq gpt-oss-120b), 4 cases, one run per mode** ([details](bench/results/sie_ab_groq/SUMMARY.md)):
+**0/4 verified fixes with SIE and 0/4 without.** SIE did not make the weaker model succeed. It changed what
 the agent *reported*: without SIE the agent accepted a reproducer that failed 30/30 with an invented-API
 `AttributeError` (CI had `FutureCancelledError`), burned 4 fix attempts on it and ended `no_fix`. With SIE the
-same case ended `no_repro: not confident`. One run per cell, so this shows behaviour, not a rate.
+same case ended `no_repro: not confident`. On `test_memory` the run *with* SIE got furthest (Groq landed a reproducer that
+passed the check, then its fix patches did not apply and the request hit Groq's size limit, so it ended `error`); the run
+without SIE never got a reproducer. One run per cell, so that may be noise, not an SIE effect. A `#6999` run (Groq's reproducer
+hung the test runs for 100 minutes) and a second repetition (stalled on a Groq call) were stopped and not counted.
+
+**How often is a reproducer the wrong bug?** ([audit](bench/results/false_repro_audit/SUMMARY.md),
+`python scripts/false_repro_audit.py`.) Across every recorded LLM reproducer attempt on dask/distributed that
+failed at least 90% of its runs, i.e. one an unchecked agent would accept (37 attempts, hand-labelled by
+exception, failing line and value side):
+
+| | attempts an unchecked agent accepts | wrong bug | blocked by the check |
+|---|---|---|---|
+| Claude Opus 5.5 | 32 | 5 (16%) | 5 of 5 |
+| Groq gpt-oss-120b | 5 | 4 (80%) | 4 of 4 (+1 mixed, see below) |
+| **all** | **37** | **9 (24%)** | **9 of 9; 0 of 27 right-bug attempts blocked by mistake** |
+
+Reading it honestly:
+- The 5 Claude cases are #9053 (4 attempts) and the first `test_memory` run. We wrote the same-line, same-side
+  and tagged-line rules after seeing them, so that part is a regression check, not an independent test.
+  The 4 Groq cases are invented-API exceptions caught by the original exception comparison.
+- All 9 were stopped by the structured comparison of the parsed failures (exception 4, failing line 3, value
+  side 1, reproducer-raised 1). None reached SIE's embedding-similarity gate, so this audit does not show that
+  the embedding adds anything. The 27 right-bug attempts passed it with similarity 0.76 to 0.93 (median 0.93).
+- One more attempt is **mixed**: Groq's accepted `test_memory` reproducer made the test fail 20/20, but its 2 sampled
+  failures include CI's (`unmanaged_recent` out of range) and a different bound (`spilled`). The check used to accept
+  when any one failure matched CI, so it passed. Two rules came out of it, each with a test: a range message about a
+  different quantity is a different failure, and **at least 60% of the local failures must match CI** (this one now blocks
+  it). The 60% sits between this attempt (1 of 2 matched) and the weakest right-bug attempt (2 of 3), so it is tuned on
+  one mixed case and not independently validated.
+- Attempts are not independent (the same case was run several times), so this is a tally, not a rate.
 
 ## 10. Tests
 
 ```bash
-python -m pytest -q          # 174 passed, offline, no network (about 2.5 minutes)
+python -m pytest -q          # 177 passed, offline, no network (about 2.5 minutes)
 python -m pytest -q -m live  # opt-in: talks to real SIE / LLM endpoints
 ```
 

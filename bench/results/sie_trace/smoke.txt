@@ -1,0 +1,10 @@
+endpoint: https://api.superlinked.com
+55 models available
+  OK  fastino/gliner2-large-v1
+  OK  knowledgator/gliclass-instruct-large-v1.0
+  OK  BAAI/bge-m3
+  OK  Qwen/Qwen3-Reranker-0.6B
+extract 0.4s [('file path', '/tests/test_steal.py', 0.96), ('function name', 'test_steal_twice', 0.73), ('exception type', 'TimeoutError', 0.67), ('timeout value', '30s', 0.99)]
+classify 0.4s [('test_order', 0.54), ('nondeterminism', 0.14), ('concurrency', 0.11)]
+encode 0.3s (1024,)
+score 0.4s [('0', 0.057), ('1', 0.0)]

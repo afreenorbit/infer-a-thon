@@ -1,0 +1,27 @@
+SIE live trace  |  endpoint https://api.superlinked.com  |  test distributed/tests/test_actor.py::test_failed_worker
+CI log: bench/logs/failed_worker.local.log   |   no cache: every row below is a real network call
+┌─────────────────────────┬────────────────┬─────────────────────────────────┬──────────────────┬─────────────────────────────────────────────┬──────┐
+│ pipeline step           │ SIE call       │ model                           │ input            │ result                                      │   ms │
+├─────────────────────────┼────────────────┼─────────────────────────────────┼──────────────────┼─────────────────────────────────────────────┼──────┤
+│ 1 TRIAGE: extract facts │ client.extract │ fastino/gliner2-large-v1        │ 90 chars, 7      │ file path='/tests/test_actor.py', error     │  960 │
+│                         │                │                                 │ labels           │ message='OSError', error message='OSError', │      │
+│                         │                │                                 │                  │ test name='distributed'                     │      │
+├─────────────────────────┼────────────────┼─────────────────────────────────┼──────────────────┼─────────────────────────────────────────────┼──────┤
+│ 1 TRIAGE: classify      │ client.extract │ knowledgator/gliclass-instruct- │ 90 chars, 7      │ test_order 0.53, nondeterminism 0.22,       │  427 │
+│ cause                   │                │ large-v1.0                      │ labels           │ concurrency 0.09                            │      │
+├─────────────────────────┼────────────────┼─────────────────────────────────┼──────────────────┼─────────────────────────────────────────────┼──────┤
+│ 1 TRIAGE: similar past  │ client.encode  │ BAAI/bge-m3                     │ 1 text(s)        │ 1 dense vector(s), dim 1024                 │  315 │
+│ fixes                   │                │                                 │                  │                                             │      │
+├─────────────────────────┼────────────────┼─────────────────────────────────┼──────────────────┼─────────────────────────────────────────────┼──────┤
+│                         │ client.score   │ Qwen/Qwen3-Reranker-0.6B        │ 1 query x 20     │ top: #1=0.989, #13=0.701, #5=0.559          │ 1134 │
+│                         │                │                                 │ docs             │                                             │      │
+├─────────────────────────┼────────────────┼─────────────────────────────────┼──────────────────┼─────────────────────────────────────────────┼──────┤
+│ 3 REPRODUCE: same       │ client.encode  │ BAAI/bge-m3                     │ 2 text(s)        │ 2 dense vector(s), dim 1024                 │  341 │
+│ failure as CI?          │                │                                 │                  │                                             │      │
+└─────────────────────────┴────────────────┴─────────────────────────────────┴──────────────────┴─────────────────────────────────────────────┴──────┘
+Retrieved past fixes (SIE encode -> kNN -> SIE score), only commits older than the checkout:
+  0.989  #6832  Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)
+  0.701  #5432  Mark test_gather_dep* as xfail (#5432)
+  0.559  #5398  Fix flaky test_WorkerPlugin_overwrite (#5398)
+CI-vs-local match: same=True  signature similarity 0.76 matches (0.75)
+5 SIE network calls, 3177 ms total
