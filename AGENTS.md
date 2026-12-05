@@ -39,6 +39,10 @@ blocks, 1 mixed) and a new rule `signature.range_name` (same range message, diff
 wrong reproducer was stopped by the structured comparison, none by the SIE embedding gate. Weak-model A/B extended to `test_memory`: 0/4 vs 0/4.
 Groq runs on slow-timeout cases (#6999) hang for 100 min; Groq may also stall or hit HTTP 413, so cap those runs.
 
+SIE visibility: `scripts/sie_trace_demo.py` (live, uncached trace of every SIE call -> `docs/img/sie-trace.svg`) and `scripts/sie_smoke.py`
+(now honours `SIE_*_MODEL` overrides) feed the README "SIE in action" section. Pass `allowed=ancestors(checkout, "HEAD")` when searching past fixes or the
+case's own upstream fix leaks into the results.
+
 Hybrid triage experiment: `bench/results_hybrid/` (SIE kNN shortlist -> Claude vs Claude alone; `agent.llm_pick_from_shortlist`,
 `bench.sie_then_llm_classifier`). Result: not a clear win (saves 6-13% tokens, +/-1-2 cases, inside LLM noise); SIE alone is the
 0-token first pass. Token columns in the bench tables are totals over 26 cases, not per case.

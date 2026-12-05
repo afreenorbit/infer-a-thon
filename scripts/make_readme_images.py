@@ -210,6 +210,9 @@ def main() -> None:
     serverless = Path("bench/results/serverless_e2e/failedworker_bge.txt")
     if serverless.exists():
         terminal_svg(serverless, OUT / "run-serverless-bge.svg", "heisenhound run — SIE Serverless: bge-m3 + Qwen3-Reranker")
+    smoke = Path("bench/results/sie_trace/smoke.txt")
+    if smoke.exists():
+        terminal_svg(smoke, OUT / "sie-smoke.svg", "python scripts/sie_smoke.py: SIE Serverless, 4 calls", width=120)
     terminal_svg(Path("bench/results/approval/human_answers_n.txt"), OUT / "approval-no.svg", "human answers n", width=110)
     terminal_svg(Path("bench/results/safety/blocked_actions.md"), OUT / "blocked.svg", "heisenhound check-cmd / check-patch", width=110)
     fix_vs_upstream(Path(args.upstream_repo) if args.upstream_repo else None)

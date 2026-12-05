@@ -181,6 +181,42 @@ SIE runs **self-hosted** in Docker (`ghcr.io/superlinked/sie-server`, CPU) or on
 > `knowledgator/gliclass-large-v3.0` were not hosted, so those runs used `Qwen/Qwen3-Reranker-0.6B` and
 > `knowledgator/gliclass-instruct-large-v1.0`. `bge-m3` ran as planned. Model ids are env-configurable.
 
+### SIE in action: the calls, the models, and where they happen
+
+Real, unedited output of `python scripts/sie_trace_demo.py`. It runs the agent's triage and the CI-vs-local check
+on one real CI failure (`test_failed_worker`) against **SIE Serverless**, with the cache off, so every row is a
+network call. The three SIE endpoints we use are `extract`, `encode` and `score`.
+
+![Every SIE call for one real CI failure: extract, extract (classify), encode, score, encode](docs/img/sie-trace.svg)
+
+Connectivity check (`python scripts/sie_smoke.py`): 55 models are hosted on Serverless, and the four we use answer.
+
+![SIE smoke test on Serverless: 4 models, 4 calls](docs/img/sie-smoke.svg)
+
+**Which SIE call is made where**
+
+| pipeline step | code | SIE call | what it returns for us |
+|---|---|---|---|
+| Triage: facts | `agent._triage` → `sie.extract_facts` | `client.extract` with the 7 fact labels | exception, test name, file, timeout from the log |
+| Triage: cause | `agent._triage` → `sie.classify_cause` | `client.extract` with the 7 cause descriptions | cause scores (`test_order 0.53`, …) |
+| Triage: past fixes | `history.FixIndex.search` → `sie.embed`, `sie.rerank` | `client.encode`, then `client.score` | the 3 most similar older fixes |
+| Index build (once) | `heisenhound index` → `FixIndex.build` → `sie.embed` | `client.encode` (93 fixes) | 93 vectors of dim 1024 |
+| Reproduce: same failure as CI? | `signature.compare` → `sie.embed` | `client.encode` (2 texts) | similarity between CI's and the local failure |
+| Benchmark: kNN triage | `bench.knn_classifier` → `sie.embed` | `client.encode` | labelled-failure vote |
+
+**Which models, and in which runs**
+
+| SIE call | model on **SIE Serverless** (bench, hybrid, Groq A/B, Serverless run, trace) | model on **self-hosted CPU SIE** (the 12-run strong-model A/B, first bench) | default in `config.py` |
+|---|---|---|---|
+| extract facts | `fastino/gliner2-large-v1` | `fastino/gliner2-large-v1` | same |
+| classify cause | `knowledgator/gliclass-instruct-large-v1.0` | `knowledgator/gliclass-large-v3.0` | `gliclass-large-v3.0` |
+| encode | `BAAI/bge-m3` (dim 1024) | `Snowflake/snowflake-arctic-embed-s` | `BAAI/bge-m3` |
+| score (rerank) | `Qwen/Qwen3-Reranker-0.6B` | `BAAI/bge-reranker-base` | `BAAI/bge-reranker-v2-m3` |
+
+`BAAI/bge-reranker-v2-m3` and `gliclass-large-v3.0` were not hosted on Serverless when we ran, so those two rows use the
+nearest hosted model. Every model id can be overridden with `SIE_EXTRACT_MODEL`, `SIE_CLASSIFY_MODEL`,
+`SIE_EMBED_MODEL` and `SIE_RERANK_MODEL`. The agent also prints `SIE: RealSIE` and the retrieved past fixes at the top of
+every run (see the run screenshots above), and each report records `sie_calls`.
 ---
 
 ## 6. Does the fix address the real cause?

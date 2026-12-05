@@ -105,6 +105,13 @@ code never count).
   fixes, [report](bench/results/serverless_e2e/failedworker_bge.json)): 5/30 → reproducer **30/30**
   (signature 0.76) → fix **0/30 + 0/30**, $0.14, approved with the repo left clean.
 
+## SIE usage, shown
+
+Live trace of every SIE call (`extract`, `encode`, `score`) on one real CI failure, the model used for each, where in the
+code it happens, and a Serverless smoke test: README section "SIE in action" (`docs/img/sie-trace.svg`,
+`docs/img/sie-smoke.svg`; `python scripts/sie_trace_demo.py`, `python scripts/sie_smoke.py`; text in
+`bench/results/sie_trace/`).
+
 ## 4. One blocked unsafe action — and cases where the agent was not sure
 
 - **Blocked cheats seen in real runs** (all in `.heisenhound/actions.jsonl`, 12 blocks so far):
