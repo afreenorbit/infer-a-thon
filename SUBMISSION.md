@@ -3,7 +3,7 @@
 Each requirement of the Track 2 brief, with the evidence file that backs it. All runs: Windows laptop
 (12 cores), self-hosted SIE (Docker, CPU) for the cases below, Claude Opus 5.5 unless stated, 20–30 test
 runs per step. The triage benchmark was re-run on the merged code against **SIE Serverless** (§3); one
-end-to-end case was re-run on Serverless too (§3). Tests: **174 pass offline** (`python -m pytest -q`).
+end-to-end case was re-run on Serverless too (§3). Tests: **175 pass offline** (`python -m pytest -q`).
 
 ## 1. Something real
 
@@ -72,14 +72,13 @@ code never count).
   tokens 23.4k vs 22.0k; every no-SIE reproducer also matched CI when checked afterwards. No measurable
   difference with a strong model. With the weaker Groq gpt-oss-120b, every wrong-exception reproducer was
   rejected by the check ([report](bench/results/runs/mixing_clients_groq.md)).
-- **False-reproduction audit** ([SUMMARY](bench/results/false_repro_audit/SUMMARY.md)): of 36 recorded LLM
-  reproducer attempts that an unchecked agent would have accepted (failed >= 90% of runs), **9 (25%) were the
-  wrong bug** (Claude 5 of 32, Groq 4 of 4); the check blocked **9 of 9** and blocked 0 of the 27 right ones.
+- **False-reproduction audit** ([SUMMARY](bench/results/false_repro_audit/SUMMARY.md)): of 37 recorded LLM
+  reproducer attempts that an unchecked agent would have accepted (failed >= 90% of runs), **9 (24%) were the wrong bug** (Claude 5 of 32, Groq 4 of 5); the check blocked **9 of 9** and blocked 0 of the 27 right ones (one more attempt was mixed: it had both CI's failure and a different one).
   Caveats: 5 of the 9 are the #9053 and `test_memory` cases the same-line and same-side rules were written
   for; all 9 were stopped by the structured comparison (exception, line, value side), none by the SIE
   embedding-similarity gate; attempts repeat across runs, so it is a tally, not a rate.
-- **With vs without SIE, weaker model** (Groq gpt-oss-120b, 3 cases × 1 run per mode, SIE on Serverless,
-  [SUMMARY](bench/results/sie_ab_groq/SUMMARY.md)): **0/3 verified with SIE, 0/3 without**, so SIE did not
+- **With vs without SIE, weaker model** (Groq gpt-oss-120b, 4 cases x 1 run per mode, SIE on Serverless,
+  [SUMMARY](bench/results/sie_ab_groq/SUMMARY.md)): **0/4 verified with SIE, 0/4 without**, so SIE did not
   raise the success rate. Without SIE the agent accepted a reproducer that failed 30/30 with an invented-API
   `AttributeError` (CI: `FutureCancelledError`), spent 4 fix attempts on it and ended `no_fix`. With SIE the
   same case ended `no_repro: not confident`. n = 1 per cell; read it as behaviour, not a rate.

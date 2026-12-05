@@ -10,7 +10,7 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ## 0. Session handoff (2026-12-04, resume here)
 
-State: `main` = pre-AGW work + `origin/AGW` merged (commit "Merge origin/AGW into main"). 174 tests pass
+State: `main` = pre-AGW work + `origin/AGW` merged (commit "Merge origin/AGW into main"). 175 tests pass
 offline (`python -m pytest -q`, needs `pip install -e ".[dev]"` so `sie-sdk` and `pytest-repeat` exist).
 
 Done this session:
@@ -33,6 +33,11 @@ Done this session:
 - README rewritten for newcomers (what a flaky test is, problem, solution, impact, architecture, SIE usage, tests);
   images regenerated with 5 cases + 3 new run screenshots (`python scripts/make_readme_images.py --upstream-repo <repo>`;
   set `PYTHONUTF8=1` on Windows). SUBMISSION.md updated. `PROGRESS_UPDATE.md` moved to `docs/`.
+
+Also done: `scripts/false_repro_audit.py` (hand-labelled audit: 37 unchecked-acceptable reproducers, 9 wrong bug, check blocks 9/9, 0/27 false
+blocks, 1 mixed) and a new rule `signature.range_name` (same range message, different quantity = different failure). Honest finding: every
+wrong reproducer was stopped by the structured comparison, none by the SIE embedding gate. Weak-model A/B extended to `test_memory`: 0/4 vs 0/4.
+Groq runs on slow-timeout cases (#6999) hang for 100 min; Groq may also stall or hit HTTP 413, so cap those runs.
 
 Not done: the strong-model with/without-SIE A/B (12/12 vs 12/12) was not repeated on the merged code. A
 weak-model A/B (Groq, 3 cases × 1 run per mode, SIE on Serverless) was run: 0/3 vs 0/3 verified, SIE only changed
@@ -107,7 +112,7 @@ scripts/
 bench/
   cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
   replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/), results_serverless/ (SIE Serverless re-run)
-tests/           174 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+tests/           175 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
 docs/img/        README images (generated — don't hand-edit)
 ```
 

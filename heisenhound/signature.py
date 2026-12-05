@@ -68,6 +68,16 @@ def off_side(f: Failure) -> str:
     return ""
 
 
+def range_name(f: Failure) -> str:
+    """The quantity named in a range message, e.g. `unmanaged_recent` in
+    `Expected 150 MiB <= unmanaged_recent <= 170 MiB`; else ''."""
+    for e in f.error_lines or []:
+        m = _RANGE_RE.search(e)
+        if m:
+            return _norm(m.group(3))
+    return ""
+
+
 def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEFAULT_THRESHOLD) -> Match:
     if ci.exception and local.exception and ci.exception != local.exception:
         return Match(False, 0.0, f"different exception: CI {ci.exception} vs local {local.exception}", local)
@@ -81,6 +91,10 @@ def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEF
     if ci.failing_line and local.failing_line and ci.failing_line != local.failing_line:
         return Match(False, 0.0, f"different failing line: CI `{ci.failing_line[:80]}` vs local "
                                  f"`{local.failing_line[:80]}`", local)
+    # The same range message about a different quantity (`spilled` vs `unmanaged_recent`) is a different failure.
+    ci_q, local_q = range_name(ci), range_name(local)
+    if ci_q and local_q and ci_q != local_q:
+        return Match(False, 0.0, f"different quantity out of range: CI {ci_q} vs local {local_q}", local)
     # Same message, value off on the other side (dask/distributed#9404: CI read 171.7 MiB > 170 MiB
     # cap - noise; a reproducer read 0 B < 150 MiB - a different, timing bug).
     ci_side, local_side = off_side(ci), off_side(local)

@@ -181,3 +181,16 @@ def test_value_off_on_the_other_side_is_a_different_failure():
     eq = lambda a, b: parse_log(f"____ test_x ____\nt.py:7: in test_x\n    assert len(d) == 10\nE   assert {a} == {b}\n")[0]
     assert off_side(eq(9, 10)) == "below" and off_side(eq(11, 10)) == "above"
     assert "other side" in compare(eq(9, 10), eq(11, 10), FakeSIE()).reason
+
+
+def test_range_message_about_a_different_quantity_is_a_different_failure():
+    """Groq's accepted `test_memory` reproducer failed `Expected 0 MiB <= spilled <= 0 MiB` (129 B spilled), a
+    different bound than CI's `unmanaged_recent`; it passed every earlier check (same exception, same raise
+    line, similarity 0.98)."""
+    from heisenhound.signature import range_name
+    ci = parse_log(MEM_TMPL.format(v="171.70 MiB"))[0]
+    other = parse_log(MEM_TMPL.format(v="171.70 MiB").replace("unmanaged_recent", "spilled"))[0]
+    assert range_name(ci) == "unmanagedrecent" and range_name(other) == "spilled"
+    m = compare(ci, other, FakeSIE())
+    assert not m.same and "different quantity" in m.reason
+    assert "different quantity" not in compare(ci, ci, FakeSIE()).reason

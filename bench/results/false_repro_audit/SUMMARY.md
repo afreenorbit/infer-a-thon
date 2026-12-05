@@ -2,8 +2,8 @@
 
 Population: every recorded LLM reproducer attempt on dask/distributed that failed >= 90% of its runs, so an agent **without** the CI-vs-local check would have accepted it. Hand labels by exception, failing line and value side; see `scripts/false_repro_audit.py`.
 
-- Attempts an unchecked agent would accept: **36**
-- Of those, **the wrong bug: 9 (25%)**; the same bug as CI: 27
+- Attempts an unchecked agent would accept: **37**
+- Of those, **the wrong bug: 9 (24%)**; the same bug as CI: 27; mixed (CI's failure plus another one): 1
 - Wrong-bug attempts blocked by the current SIE check: **9 of 9**
 - Right-bug attempts blocked by mistake: **0 of 27**
 - Of the 9, 4 are not cases the rules were written for (invented-API exceptions); the check caught 4 of them. The other 5 are the #9053 and `test_memory` cases that led to the same-line and same-side rules, so they are a regression check, not an independent test.
@@ -11,7 +11,7 @@ Population: every recorded LLM reproducer attempt on dask/distributed that faile
 | model | attempts accepted without the check | of which the wrong bug |
 |---|---|---|
 | claude | 32 | 5 (16%) |
-| groq | 4 | 4 (100%) |
+| groq | 5 | 4 (80%) |
 
 ## Which part of the check blocked them
 
@@ -37,3 +37,7 @@ Attempts are not independent: the same case was run several times, so read the c
 | `runs/mixing_clients_groq.json` | 2 | AttributeError: Scheduler has no attribute `handle_task` (invented API); CI: FutureCancelledError | different exception |
 | `sie_ab_groq/issue6973_sie_1.json` | 3 | AttributeError: Worker has no attribute `restart` (invented API); CI: KeyError | different exception |
 | `sie_ab_groq/mixing_nosie_1.json` | 2 | AttributeError: `time.sleep` is a builtin without `.sleep` (invented API); CI: FutureCancelledError | different exception |
+
+## Mixed attempts (not counted as wrong)
+
+- `sie_ab_groq/memory_sie_1.json` attempt 3: 2 sampled failures: `unmanaged_recent` out of range (CI's failure) and `spilled` out of range (not CI's). The check accepts when any sampled failure matches CI.

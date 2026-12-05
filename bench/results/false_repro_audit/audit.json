@@ -612,6 +612,24 @@
   "current_check_reason": "different exception: CI KeyError vs local AttributeError"
  },
  {
+  "file": "sie_ab_groq/memory_sie_1.json",
+  "attempt": 3,
+  "test": "test_memory",
+  "model": "groq",
+  "mode": "SIE",
+  "fail_rate": 1.0,
+  "recorded_outcome": "accepted",
+  "ci_exception": "AssertionError",
+  "ci_line": "",
+  "local_exception": "AssertionError",
+  "local_line": "raise AssertionError(",
+  "hand_label": "MIXED",
+  "why_different": "2 sampled failures: `unmanaged_recent` out of range (CI's failure) and `spilled` out of range (not CI's)",
+  "tuned_after_seeing": false,
+  "current_check_says_same": true,
+  "current_check_reason": "signature similarity 0.98 matches (0.75)"
+ },
+ {
   "file": "sie_ab_groq/mixing_nosie_1.json",
   "attempt": 2,
   "test": "test_mixing_clients_same_scheduler",

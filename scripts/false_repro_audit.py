@@ -53,6 +53,11 @@ DIFFERENT = {
     ("sie_ab_groq/mixing_nosie_1", 2): "AttributeError: `time.sleep` is a builtin without `.sleep` (invented API); CI: FutureCancelledError",
     ("sie_ab_groq/issue6973_sie_1", 3): "AttributeError: Worker has no attribute `restart` (invented API); CI: KeyError",
 }
+# Mixed: the sampled local failures include both CI's failure and another one. `best_match` accepts when ANY sampled
+# failure matches CI, so these pass; whether CI's failure is the common one is unknown.
+MIXED = {
+    ("sie_ab_groq/memory_sie_1", 3): "2 sampled failures: `unmanaged_recent` out of range (CI's failure) and `spilled` out of range (not CI's)",
+}
 # Rules that were added AFTER seeing these particular cases (so they are not an independent test of the check).
 TUNED_AFTER = {("runs/issue9053_claude", 1), ("runs/issue9053_claude_strict", 1), ("runs/issue9053_claude_strict", 3),
                ("runs/issue9053_claude_strict", 4), ("runs/memory_claude_false_repro", 1)}
@@ -92,7 +97,7 @@ def main() -> None:
                         continue
                     local = [to_failure(x) for x in s["failures"]]
                     key = (f"{src}/{f.stem}", a["n"])
-                    same_bug = key not in DIFFERENT
+                    same_bug = key not in DIFFERENT and key not in MIXED
                     m = best_match(ci, local, sie)
                     rows.append({
                         "file": f"{src}/{f.name}", "attempt": a["n"], "test": test, "model": "groq" if "groq" in f.name or src == "sie_ab_groq" else "claude",
@@ -100,8 +105,8 @@ def main() -> None:
                         "fail_rate": s["fail_rate"], "recorded_outcome": a["outcome"],
                         "ci_exception": ci.exception, "ci_line": ci.failing_line[:80],
                         "local_exception": local[0].exception, "local_line": local[0].failing_line[:80],
-                        "hand_label": "same bug" if same_bug else "DIFFERENT bug",
-                        "why_different": DIFFERENT.get(key, ""),
+                        "hand_label": "same bug" if same_bug else ("MIXED" if key in MIXED else "DIFFERENT bug"),
+                        "why_different": DIFFERENT.get(key, MIXED.get(key, "")),
                         "tuned_after_seeing": key in TUNED_AFTER,
                         "current_check_says_same": m.same, "current_check_reason": m.reason[:140]})
     out = ROOT / "bench/results/false_repro_audit"
@@ -109,7 +114,8 @@ def main() -> None:
     (out / "audit.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
 
     n = len(rows)
-    wrong = [x for x in rows if x["hand_label"] != "same bug"]
+    wrong = [x for x in rows if x["hand_label"] == "DIFFERENT bug"]
+    mixed = [x for x in rows if x["hand_label"] == "MIXED"]
     right = [x for x in rows if x["hand_label"] == "same bug"]
     caught = [x for x in wrong if not x["current_check_says_same"]]
     falsely_blocked = [x for x in right if not x["current_check_says_same"]]
@@ -119,7 +125,7 @@ def main() -> None:
     for x in rows:
         b = by_model.setdefault(x["model"], [0, 0])
         b[0] += 1
-        b[1] += x["hand_label"] != "same bug"
+        b[1] += x["hand_label"] == "DIFFERENT bug"
     lines = [
         "# False-reproduction audit",
         "",
@@ -128,7 +134,8 @@ def main() -> None:
         "see `scripts/false_repro_audit.py`.",
         "",
         f"- Attempts an unchecked agent would accept: **{n}**",
-        f"- Of those, **the wrong bug: {len(wrong)} ({100 * len(wrong) / n:.0f}%)**; the same bug as CI: {len(right)}",
+        f"- Of those, **the wrong bug: {len(wrong)} ({100 * len(wrong) / n:.0f}%)**; the same bug as CI: {len(right)}; "
+        f"mixed (CI's failure plus another one): {len(mixed)}",
         f"- Wrong-bug attempts blocked by the current SIE check: **{len(caught)} of {len(wrong)}**",
         f"- Right-bug attempts blocked by mistake: **{len(falsely_blocked)} of {len(right)}**",
         f"- Of the {len(wrong)}, {len(indep)} are not cases the rules were written for (invented-API exceptions); "
@@ -166,6 +173,9 @@ def main() -> None:
     if falsely_blocked:
         lines += ["", "## Right-bug attempts the check blocked", ""]
         lines += [f"- `{x['file']}` attempt {x['attempt']}: {x['current_check_reason']}" for x in falsely_blocked]
+    if mixed:
+        lines += ["", "## Mixed attempts (not counted as wrong)", ""]
+        lines += [f"- `{x['file']}` attempt {x['attempt']}: {x['why_different']}. The check accepts when any sampled failure matches CI." for x in mixed]
     (out / "SUMMARY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

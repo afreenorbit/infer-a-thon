@@ -1,0 +1,112 @@
+{
+  "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+  "status": "no_repro",
+  "use_sie": false,
+  "message": "could not force the failure with a matching signature - not confident, stopping",
+  "cause": [],
+  "facts": {},
+  "similar_fixes": [],
+  "ci_signature": "test_memory :: AssertionError :: AssertionError: Expected 150 MiB <= unmanaged_recent <= 170 MiB; got: | Process memory (RSS)  : 323.94 MiB | - managed by Dask   : 0 B :: ",
+  "baseline": {
+    "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 278.97,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": null,
+  "signature": null,
+  "fix_with_repro": null,
+  "fix_without_repro": null,
+  "repro_diff": "",
+  "fix_diff": "",
+  "fix_explanation": "",
+  "blocked": [
+    {
+      "stage": "repro",
+      "attempt": 1,
+      "reasons": [
+        "a reproducer may only insert lines; it changes/removes 2 existing line(s)",
+        "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name')"
+      ],
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n-    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n-    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n+    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    await asyncio.sleep(0.5)  # heisenhound-repro\n \n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(s, \"unmanaged_recent\", 300, 340, timeout=1.9),\n"
+    },
+    {
+      "stage": "repro",
+      "attempt": 2,
+      "reasons": [
+        "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): dummy.cancel()  # heisenhound-repro"
+      ],
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n     f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n     f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    dummy = c.submit(leaking, 0, 20, 0, pure=False, workers=[a.name])  # heisenhound-repro\n \n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(s, \"unmanaged_recent\", 300, 340, timeout=1.9),\n@@\n     )\n \n     await wait([f1, f2])\n+    dummy.cancel()  # heisenhound-repro\n+    del dummy  # heisenhound-repro\n"
+    },
+    {
+      "stage": "repro",
+      "attempt": 4,
+      "reasons": [
+        "a reproducer may only insert lines; it changes/removes 2 existing line(s)",
+        "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name')"
+      ],
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n-    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n-    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n+    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    # Allocate additional memory on worker *a* to push unmanaged_recent over the expected upper bound\n+    await c.submit(leaking, 0, 35, 0, pure=False, workers=[a.name])  # heisenhound-repro\n"
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "blocked",
+      "detail": "a reproducer may only insert lines; it changes/removes 2 existing line(s); every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name')",
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n-    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n-    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n+    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    await asyncio.sleep(0.5)  # heisenhound-repro\n \n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(s, \"unmanaged_recent\", 300, 340, timeout=1.9),\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 2,
+      "outcome": "blocked",
+      "detail": "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): dummy.cancel()  # heisenhound-repro",
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n     f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n     f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    dummy = c.submit(leaking, 0, 20, 0, pure=False, workers=[a.name])  # heisenhound-repro\n \n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(s, \"unmanaged_recent\", 300, 340, timeout=1.9),\n@@\n     )\n \n     await wait([f1, f2])\n+    dummy.cancel()  # heisenhound-repro\n+    del dummy  # heisenhound-repro\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 3,
+      "outcome": "not_failing",
+      "detail": "0/20 failed (277s)",
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n     f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n     f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    await asyncio.sleep(0.5)  # heisenhound-repro\n \n     await asyncio.gather(\n         assert_memory(a, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(b, \"unmanaged_recent\", 150, 170, timeout=1.8),\n         assert_memory(s, \"unmanaged_recent\", 300, 340, timeout=1.9),\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_scheduler.py::test_memory",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 276.88,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "stage": "repro",
+      "n": 4,
+      "outcome": "blocked",
+      "detail": "a reproducer may only insert lines; it changes/removes 2 existing line(s); every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name')",
+      "diff": "--- a/distributed/tests/test_scheduler.py\n+++ b/distributed/tests/test_scheduler.py\n@@\n-    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n-    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    f1 = c.submit(leaking, 50, 100, 2, key=\"f1\", workers=[a.name])\n+    f2 = c.submit(leaking, 50, 100, 2, key=\"f2\", workers=[b.name])\n+    # Allocate additional memory on worker *a* to push unmanaged_recent over the expected upper bound\n+    await c.submit(leaking, 0, 35, 0, pure=False, workers=[a.name])  # heisenhound-repro\n",
+      "stats": []
+    }
+  ],
+  "llm_calls": 4,
+  "llm_tokens": 21087,
+  "llm_cost_usd": 0.0,
+  "sie_calls": 0,
+  "seconds": 603.7,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

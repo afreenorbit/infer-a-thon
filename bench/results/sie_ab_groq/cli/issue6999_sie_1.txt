@@ -1,0 +1,29 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.391}] similar=['Fix flaky 
+`test_steal_twice` and `test_steal_when_more_tasks` (#9288)', 'Make 
+test_reconnect async (#6000)', 'AMM: tentatively stabilize flaky tests around 
+worker pause (#5735)']
+  running confirm: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  confirm: 0/20 failed (13s)
+→ LLM TASK (14,605 chars of context)
+  🛑 BLOCKED (repro #1): a reproducer may only insert lines; it changes/removes
+4 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (4 untagged, e.g. 'wsB = other_workers[0]')
+→ LLM TASK (15,798 chars of context)
+  repro #2: patch passed policy check
+  running repro: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  repro: 20/20 failed (6042s) TIMEOUT
+  ✗ signature mismatch 0.00 — the failure was raised by the reproducer's own 
+code, not the test
+→ LLM TASK (18,179 chars of context)
+  repro #3: patch passed policy check
+  running repro: 20x 
+distributed/tests/test_steal.py::test_steal_reschedule_reset_in_flight_occupanc
+y...
+  repro: 0/20 failed (14s)
+  ✗ signature mismatch 0.00 — no local failures to compare
+→ LLM TASK (16,805 chars of context)
