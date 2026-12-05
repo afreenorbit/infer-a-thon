@@ -537,3 +537,17 @@ def test_test_source_comes_from_the_pre_fix_commit(toy_repo):
     case = Case(id="t", nodeid="test_toy.py::test_flaky", cause="timing", parent_sha=sha)
     assert case.test_source(toy_repo) == src
     assert source_at(toy_repo, sha, "nope.py", "test_flaky") == ""
+
+
+def test_fused_knn_power_and_weights_offline():
+    from heisenhound.bench import load_cases, _labelled, knn_classifier, keyword_classifier, fused_classifier, on_text
+    from heisenhound.sie_layer import FakeSIE
+
+    labelled = _labelled("bench/cases.yaml" if False else __import__("pathlib").Path("bench/cases.yaml")) if False else _labelled(load_cases("bench/cases.yaml"))
+    knn = knn_classifier(FakeSIE(), labelled, k=5, power=16.0)
+    kw = on_text(keyword_classifier())
+    fn = fused_classifier(knn, kw, weights=(2.0, 1.0))
+    top1 = sum(1 for c in labelled if fn(c)[:1] == [c.cause])
+    top3 = sum(1 for c in labelled if c.cause in fn(c)[:3])
+    assert top1 >= 8
+    assert top3 >= 17
