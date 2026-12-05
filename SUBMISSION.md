@@ -3,7 +3,7 @@
 Each requirement of the Track 2 brief, with the evidence file that backs it. All runs: Windows laptop
 (12 cores), self-hosted SIE (Docker, CPU) for the cases below, Claude Opus 5.5 unless stated, 20–30 test
 runs per step. The triage benchmark was re-run on the merged code against **SIE Serverless** (§3); one
-end-to-end case was re-run on Serverless too (§3). Tests: **176 pass offline** (`python -m pytest -q`).
+end-to-end case was re-run on Serverless too (§3). Tests: **177 pass offline** (`python -m pytest -q`).
 
 ## 1. Something real
 
@@ -90,6 +90,12 @@ code never count).
   (no LLM tokens, under 3 ms/case); Claude ranked top-3 from log + source **92%** (top-1 50%, 34k tokens).
   Serverless did not host `bge-reranker-v2-m3` or `gliclass-large-v3.0`, so this run used
   `Qwen/Qwen3-Reranker-0.6B` and `gliclass-instruct-large-v1.0`.
+- **SIE alone vs LLM alone vs both** ([SUMMARY](bench/results_hybrid/SUMMARY.md), same 26 cases, Claude Opus 5.5):
+  SIE kNN alone 35% top-1 / 77% top-3 at **0 tokens**; Claude on key lines 38% / 85% (18.1k tokens total);
+  **SIE shortlist then Claude on key lines 42% / 88% (15.7k)**; Claude on log + source 50% / 88% (34.2k);
+  SIE shortlist then Claude on log + source 46% / 92% (32.1k). The shortlist saves 6-13% of tokens and the
+  accuracy differences are 1 to 2 cases, inside run-to-run LLM noise (the same Claude row scored 92% top-3 in one
+  run and 88% in the next). The supportable claim is the token-free first pass, not that SIE improves the LLM.
 - **Earlier triage run, self-hosted CPU SIE** (small models, before the merge,
   [SUMMARY](bench/results/SUMMARY.md)): retrieval **31% → 42%**, SIE kNN top-3 **65% → 88%** with test
   source, Claude ranked 92%. Different models and older bench code, so the two runs are not directly

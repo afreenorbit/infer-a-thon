@@ -51,7 +51,7 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Cheap and fast** | About **$0.15 to $0.38** of LLM cost per fixed test (Claude Opus 5.5) and a few minutes of wall clock. |
 | **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 176 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
+| **Tested** | 177 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
 
 ---
 
@@ -242,7 +242,7 @@ re-ran. A weaker model (Groq gpt-oss-120b) also ended in an honest `no_repro` on
 the fix that resolved it). Re-run on the merged code against **SIE Serverless** (bge-m3). Full table:
 [bench/results_serverless/SUMMARY.md](bench/results_serverless/SUMMARY.md).
 
-| classifier | top-1 | top-3 | LLM tokens |
+| classifier | top-1 | top-3 | LLM tokens (total, 26 cases) |
 |---|---|---|---|
 | always guess `environment` (majority) | 31% | n/a | 0 |
 | keyword baseline (no match → no answer) | 19% | 35% | 0 |
@@ -252,6 +252,27 @@ the fix that resolved it). Re-run on the merged code against **SIE Serverless** 
 | Claude, raw log, one label | 31% | n/a | 17.9k |
 | Claude ranked top-3, log + test source | 50% | **92%** | 34.3k |
 
+**SIE alone, LLM alone, and both** (same 26 cases, Claude Opus 5.5, SIE on Serverless;
+[bench/results_hybrid/SUMMARY.md](bench/results_hybrid/SUMMARY.md)). "Key lines" means the LLM sees only the
+failure's key lines; "log + source" adds the whole log and the failing test's source. Tokens are totals for the
+26 cases (about 700 per case for key lines, 1,300 for log + source).
+
+| setup | top-1 | top-3 | LLM tokens | seconds / case |
+|---|---|---|---|---|
+| SIE kNN only (log + test source) | 35% | 77% | **0** | under 0.01 |
+| Claude, key lines | 38% | 85% | 18.1k | 2.2 |
+| **SIE shortlist → Claude, key lines** | 42% | 88% | **15.7k** | 2.3 |
+| Claude, log + source | 50% | 88% | 34.2k | 2.6 |
+| **SIE shortlist → Claude, log + source** | 46% | 92% | 32.1k | 2.9 |
+
+What this does and doesn't show:
+- **The cost-accuracy trade is real.** SIE alone gets the right cause into its top 3 for 77% of cases with no LLM
+  call. Adding Claude buys 8 to 15 points of top-3 for 16k to 34k tokens.
+- **The SIE shortlist before Claude is not a clear win.** It saves 6% to 13% of tokens and scores 1 to 2 cases
+  higher or lower than Claude alone, depending on the row. That is inside the run-to-run noise: the same
+  "Claude, log + source" row scored 92% top-3 in one run and 88% in the next.
+- **So the supportable claim is the first one:** a token-free first pass that is right about three quarters of
+  the time, with the LLM kept for what the first pass can't settle. It is not "SIE makes the LLM better".
 Past-fix retrieval Hit@3: **38% dense → 42% with the SIE reranker**, 0 leaks (a case can only retrieve
 fixes older than itself).
 
@@ -316,7 +337,7 @@ Reading it honestly:
 ## 10. Tests
 
 ```bash
-python -m pytest -q          # 176 passed, offline, no network (about 2.5 minutes)
+python -m pytest -q          # 177 passed, offline, no network (about 2.5 minutes)
 python -m pytest -q -m live  # opt-in: talks to real SIE / LLM endpoints
 ```
 
