@@ -69,17 +69,19 @@ def _bars(ax, labels, values, texts, colors, ylim=100, ylabel=""):
 def evidence_chart() -> None:
     cases = [("mixing_claude.json", "test_mixing_clients_same_scheduler\n(upstream #9229)"),
              ("failedworker_claude.json", "test_failed_worker\n(upstream #9227)"),
-             ("issue6973_claude.json", "test_upload_directory\n(open, unfixed issue #6973)")]
+             ("memory_claude_v2.json", "test_memory\n(upstream #9404)"),
+             ("issue6973_claude.json", "test_upload_directory\n(open, unfixed #6973)"),
+             ("issue6999_claude.json", "test_steal_reschedule_...\n(open, unfixed #6999)")]
     steps = [("baseline", "as-is"), ("repro", "with\nreproducer"), ("fix_with_repro", "fix +\nreproducer"),
              ("fix_without_repro", "fix\nalone")]
-    fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.9), sharey=True)
+    fig, axes = plt.subplots(1, len(cases), figsize=(19, 3.9), sharey=True)
     for ax, (fname, title) in zip(axes, cases):
         r = json.loads((RUNS / fname).read_text(encoding="utf-8"))
         vals, texts = zip(*[_rate(r.get(k)) for k, _ in steps])
         colors = [SERIES_1 if k != "repro" else SERIES_2 for k, _ in steps]
         _bars(ax, [l for _, l in steps], vals, texts, colors, ylabel="% of runs failing" if ax is axes[0] else "")
-        ax.set_title(title, fontsize=9.5, loc="left", color=INK)
-    fig.suptitle("Real dask/distributed flaky tests: forced to fail every time, then fixed — proven by re-running",
+        ax.set_title(title, fontsize=9, loc="left", color=INK)
+    fig.suptitle("5 real dask/distributed flaky tests: forced to fail every time, then fixed — proven by re-running",
                  x=0.01, ha="left", fontsize=11.5, fontweight="bold", color=INK)
     fig.text(0.01, 0.005, "Claude Opus 5.5 · 20–30 pytest runs per step · source: bench/results/runs/*.json",
              fontsize=8, color=MUTED)
@@ -88,28 +90,34 @@ def evidence_chart() -> None:
     plt.close(fig)
 
 
-def benchmark_chart() -> None:
-    tri = json.loads(Path("bench/results/triage.json").read_text(encoding="utf-8"))["summary"]
-    ret = json.loads(Path("bench/results/retrieval.json").read_text(encoding="utf-8"))["summary"]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.6))
+def benchmark_chart(bench_dir: Path) -> None:
+    tri = json.loads((bench_dir / "triage.json").read_text(encoding="utf-8"))["summary"]
+    ret = json.loads((bench_dir / "retrieval.json").read_text(encoding="utf-8"))["summary"]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 4.0), gridspec_kw={"width_ratios": [1, 2.4]})
     r_vals = [100 * ret["dense"]["hit@3"], 100 * ret["dense+rerank"]["hit@3"]]
     _bars(a1, ["SIE dense", "SIE dense\n+ rerank"], r_vals, [f"{v:.0f}%" for v in r_vals],
           [SERIES_1, SERIES_2], ylabel="Hit@3 (%)")
     a1.set_title(f"Past-fix retrieval, no leakage (n={ret['dense']['n']})", loc="left", fontsize=10)
+    short = {  # summary key -> axis label (explicit, so the new rows never collapse into one name)
+        "SIE (RealSIE)": "SIE GLiClass\n(zero-shot)",
+        "SIE kNN (RealSIE)": "SIE kNN\n(log)",
+        "keyword baseline": "keywords",
+        "SIE kNN log+test source (RealSIE)": "SIE kNN\n(log + test src)",
+        "SIE kNN log+source + keywords (fusion)": "kNN + keywords\n(fusion)",
+    }
     names, top1, top3 = [], [], []
     for k, v in tri.items():
         if k == "majority_class":
             continue
-        if "kNN" in k:
-            names.append("SIE kNN\n(embeddings)")
-        elif k.startswith("SIE"):
-            names.append("SIE GLiClass\n(zero-shot)")
-        elif "keyword" in k:
-            names.append("keywords")
+        if k.startswith("LLM raw-log"):
+            label, is_llm_one = "LLM\n(raw log, 1 label)", True
+        elif k.startswith("LLM"):
+            label, is_llm_one = "LLM ranked\n(log + test src)", False
         else:
-            names.append("LLM\n(one label)")
+            label, is_llm_one = short.get(k, k), False
+        names.append(label)
         top1.append(100 * v["top1"])
-        top3.append(None if names[-1].startswith("LLM") else 100 * v["top3"])
+        top3.append(None if is_llm_one else 100 * v["top3"])
     maj = 100 * tri["majority_class"]["top1"]
     xs = list(range(len(names)))
     w = 0.36
@@ -134,7 +142,7 @@ def benchmark_chart() -> None:
     a2.set_title(f"Cause classification vs hand labels (n={tri['majority_class']['n']})\n"
                  f"dashed line: top-1 of always guessing '{tri['majority_class']['label']}' = {maj:.0f}%",
                  loc="left", fontsize=10)
-    fig.text(0.01, 0.01, "real dask/distributed failures · source: bench/results/{retrieval,triage}.json",
+    fig.text(0.01, 0.01, f"real dask/distributed failures · source: {bench_dir.as_posix()}/{{retrieval,triage}}.json",
              fontsize=8, color=MUTED)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(OUT / "benchmark.png", dpi=160)
@@ -187,15 +195,21 @@ def fix_vs_upstream(repo: Path | None) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream-repo", default=None)
+    ap.add_argument("--bench-dir", default="bench/results_serverless", help="triage.json + retrieval.json for benchmark.png")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     evidence_chart()
-    benchmark_chart()
+    benchmark_chart(Path(args.bench_dir))
     terminal_svg(RUNS / "cli/fwclaude.txt", OUT / "run-failed-worker.svg", "heisenhound run — test_failed_worker")
     terminal_svg(RUNS / "cli/mixclaude.txt", OUT / "run-mixing-clients.svg", "heisenhound run — test_mixing_clients_same_scheduler")
     terminal_svg(RUNS / "cli/mixllm.txt", OUT / "run-not-sure.svg", "heisenhound run — weaker model: not confident, stopping")
     terminal_svg(RUNS / "cli/i9053_strict.txt", OUT / "run-not-sure-claude.svg", "heisenhound run — open issue #9053: not confident, stopping")
     terminal_svg(RUNS / "cli/i6973.txt", OUT / "run-upload-directory.svg", "heisenhound run — open issue #6973: test_upload_directory")
+    terminal_svg(RUNS / "cli/i6999.txt", OUT / "run-steal-reschedule.svg", "heisenhound run — open issue #6999: test_steal_reschedule_reset_in_flight_occupancy")
+    terminal_svg(RUNS / "cli/memory_v2.txt", OUT / "run-memory.svg", "heisenhound run — test_memory (CI 171.7 MiB > 170 cap)")
+    serverless = Path("bench/results/serverless_e2e/failedworker_bge.txt")
+    if serverless.exists():
+        terminal_svg(serverless, OUT / "run-serverless-bge.svg", "heisenhound run — SIE Serverless: bge-m3 + Qwen3-Reranker")
     terminal_svg(Path("bench/results/approval/human_answers_n.txt"), OUT / "approval-no.svg", "human answers n", width=110)
     terminal_svg(Path("bench/results/safety/blocked_actions.md"), OUT / "blocked.svg", "heisenhound check-cmd / check-patch", width=110)
     fix_vs_upstream(Path(args.upstream_repo) if args.upstream_repo else None)

@@ -10,3 +10,4 @@ __pycache__/
 .heisenhound/report*.md
 build/
 dist/
+.heisenhound/index_bge/

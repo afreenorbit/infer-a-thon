@@ -1,0 +1,26 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.53}] similar=['Fix flaky 
+`test_worker_who_has_clears_after_failed_connection` (#6832)', 'Mark 
+test_gather_dep* as xfail (#5432)', 'Fix flaky test_WorkerPlugin_overwrite 
+(#5398)']
+  running confirm: 30x distributed/tests/test_actor.py::test_failed_worker...
+  confirm: 5/30 failed (13s)
+→ LLM TASK (11,171 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x distributed/tests/test_actor.py::test_failed_worker...
+  repro: 30/30 failed (39s)
+  ✓ signature match 0.76 — signature similarity 0.76 matches (0.75)
+→ LLM TASK (13,318 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_actor.py::test_failed_worker...
+  fix_with_repro: 0/30 failed (98s)
+  running fix_without_repro: 30x 
+distributed/tests/test_actor.py::test_failed_worker...
+  fix_without_repro: 0/30 failed (7s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 15,427 ($0.14) · SIE calls 0 · 213s                              │
+│ report: bench/results/serverless_e2e/failedworker_bge.json /                │
+│ bench\results\serverless_e2e\failedworker_bge.md                            │
+└─────────────────────────────────────────────────────────────────────────────┘

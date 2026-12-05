@@ -1,7 +1,9 @@
 # Submission checklist — Heisenhound
 
 Each requirement of the Track 2 brief, with the evidence file that backs it. All runs: Windows laptop
-(12 cores), self-hosted SIE (Docker, CPU), Claude Opus 5.5 unless stated, 20–30 test runs per step.
+(12 cores), self-hosted SIE (Docker, CPU) for the cases below, Claude Opus 5.5 unless stated, 20–30 test
+runs per step. The triage benchmark was re-run on the merged code against **SIE Serverless** (§3); one
+end-to-end case was re-run on Serverless too (§3). Tests: **174 pass offline** (`python -m pytest -q`).
 
 ## 1. Something real
 
@@ -70,13 +72,22 @@ code never count).
   tokens 23.4k vs 22.0k; every no-SIE reproducer also matched CI when checked afterwards. No measurable
   difference with a strong model. With the weaker Groq gpt-oss-120b, the SIE signature check rejected
   **every** wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
-- **Triage benchmark** (real distributed failures, hand labels from the fix diffs,
-  [SUMMARY](bench/results/SUMMARY.md), 26 cases): past-fix retrieval Hit@3 **31% → 42%** with the SIE
-  reranker (0 leaks). Cause classification (real SIE, re-run 2026-12-03): top-1 is weak for every
-  method — SIE zero-shot 27%, SIE kNN 27–31%, keywords 31%, Claude raw log 38%, Claude log+test
-  source 42% vs 31% majority. Top-3: SIE kNN over log-only embeddings **65%** → SIE kNN over
-  **log + the failing test's source at the pre-fix commit 88%** (no LLM tokens, ~2 ms/case);
-  Claude ranked top-3 from log + source 92% (35k tokens, ~2.8 s/case). Reported as is.
+- **Triage benchmark, SIE Serverless, merged code** (26 real distributed failures, hand labels from the
+  fix diffs, bge-m3 embeddings, [SUMMARY](bench/results_serverless/SUMMARY.md)): past-fix retrieval Hit@3
+  **38% dense → 42% with the SIE reranker** (0 leaks). Cause classification: top-1 is weak for every cheap
+  method (SIE zero-shot 0%, SIE kNN 38%, keywords 19%, Claude raw log 31%, vs 31% for always guessing the
+  majority). Top-3: SIE kNN over log embeddings **69%** → over **log + the failing test's source 77%**
+  (no LLM tokens, under 3 ms/case); Claude ranked top-3 from log + source **92%** (top-1 50%, 34k tokens).
+  Serverless did not host `bge-reranker-v2-m3` or `gliclass-large-v3.0`, so this run used
+  `Qwen/Qwen3-Reranker-0.6B` and `gliclass-instruct-large-v1.0`.
+- **Earlier triage run, self-hosted CPU SIE** (small models, before the merge,
+  [SUMMARY](bench/results/SUMMARY.md)): retrieval **31% → 42%**, SIE kNN top-3 **65% → 88%** with test
+  source, Claude ranked 92%. Different models and older bench code, so the two runs are not directly
+  comparable. With n = 26 one case is 3.8 points. After the merge the keyword baseline returns nothing when
+  no keyword matches, which is why it reads 19% / 35% instead of 31% / 62%.
+- **One end-to-end case on SIE Serverless, merged code** (`test_failed_worker`, bge-m3 index of 93 past
+  fixes, [report](bench/results/serverless_e2e/failedworker_bge.json)): 5/30 → reproducer **30/30**
+  (signature 0.76) → fix **0/30 + 0/30**, $0.14, approved with the repo left clean.
 
 ## 4. One blocked unsafe action — and cases where the agent was not sure
 
@@ -110,7 +121,18 @@ Append-only `.heisenhound/actions.jsonl` (committed): 430+ entries — every tes
 LLM request, every patch check (allowed/blocked + reasons), signature checks (10 false reproductions rejected), approvals (12 yes,
 1 human no), commits, errors.
 
+## 7. Robustness fix since the first draft
+
+An LLM failure (for example a Claude connection error) used to end a run as `no_repro` or `no_fix`, which
+reads like a verdict about the bug. Such a run now ends as `error` with the LLM message, and the repo is left
+clean. Three tests cover it (`tests/test_agent.py`: LLM error while reproducing, while fixing, and after a
+rejected attempt). A connection error did occur in the with/without-SIE runs; that report is kept as
+`sie_ab/*_llm_connection_error.*`.
+
 ## Known limitations (honest)
+
+- The 12/12 with-vs-without-SIE runs were collected before the merge and on self-hosted SIE; only one case
+  was re-run end to end on the merged code.
 
 - One machine: flakiness is environment dependent (case 1 flaked 0/30 one hour, 5–9/30 the next).
 - Older cases (pre-2025) need older `dask` to run; e2e cases are 2025–2026 or current `main`.

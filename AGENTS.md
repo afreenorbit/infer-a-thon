@@ -8,39 +8,35 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ---
 
-## 0. Session handoff (2026-12-03, resume here)
+## 0. Session handoff (2026-12-04, resume here)
 
-Done this session (all pushed):
-- **Case 4 verified — open issue #6999** `test_steal_reschedule_reset_in_flight_occupancy`: 0/20 → repro 20/20
-  (sig 0.96, matched on the line the timed-out test was stuck on) → fix 0/20 + 0/20, $0.38.
-  `bench/results/runs/issue6999_claude.*`. Fix pins extra blocked tasks to w0 so one always waits in `ready`.
-- `logparse.Failure.suspended_line`: gen_cluster timeouts compare the line the *test* was stuck on.
-- `policy.repro_triggers`: only the last attribute of a chain (`w0.state.nthreads` → `nthreads`); #6999 fix
-  attempts 1–2 were false positives of the old rule.
-- **False reproduction caught — `test_memory` (pre #9404)**: agent "verified" 20/20 → 0/20, but CI read
-  171.7 MiB (> 170 cap, noise — upstream widened bounds) while the reproducer read 0 B (< 150, a timing bug).
-  New `signature.off_side` check rejects "same message, value off on the other side"; summary-only CI logs
-  now keep their continuation lines. Evidence: `runs/memory_claude_false_repro.*` (NOT a verified case).
-- Triage bench: new classifiers reading the test source at the pre-fix commit (SIE kNN log+source,
-  kNN+keyword fusion, LLM ranked top-3). Offline (FakeSIE) top-3 58% → 73–77%. **Real-SIE run not done yet.**
+State: `main` = pre-AGW work + `origin/AGW` merged (commit "Merge origin/AGW into main"). 174 tests pass
+offline (`python -m pytest -q`, needs `pip install -e ".[dev]"` so `sie-sdk` and `pytest-repeat` exist).
 
-Done 2026-12-03 (second session, not pushed):
-- `test_memory` re-run with the side check → **verified** on CI's side (186.96 MiB > 170, like CI's 171.7),
-  sig 0.98, 0/20 → 20/20 → 0/20 + 0/20, $0.22 (`runs/memory_claude_v2.*`). Reproducer is synthetic
-  (+30 MiB noise); fix waits one recent-to-old window then asserts a clean baseline (upstream widened bounds).
-- Real-SIE triage bench: SIE kNN log+source top-3 **88%** (log only 65%); Claude log+source ranked 42% / 92%.
-- With vs without SIE: 4 cases × 3 runs × 2 modes, one at a time → **12/12 vs 12/12, $0.20 vs $0.20**, `bench/results/sie_ab/SUMMARY.md`
-  (`scripts/sie_ab.sh`, `scripts/sie_ab_summary.py`, `scripts/sie_ab_posthoc_signature.py`).
-  One no-SIE run hit a Claude *connection error* and was reported as `no_repro` — kept as
-  `sie_ab/*_llm_connection_error.*` and re-run. **Bug to fix:** an `llm_error` on every attempt should end
-  as `error`, not `no_repro`.
-- bge-m3 / bge-reranker-v2-m3 retrieval: **not run** — no `SIE_API_KEY`; local CPU SIE is too slow and
-  would disturb the timing-sensitive test runs.
+Done this session:
+- **Merged AGW** (bench hardening: case-ID leave-one-out, clue_text/traceback clues, K1 matching,
+  `sie_layer` input guards, more tests). Conflicts were only in generated `bench/results/{SUMMARY.md,triage.json}`;
+  kept main's. AGW's own committed numbers did not reproduce (offline keyword baseline is 19%/35% on AGW alone).
+- **Bug fixed:** an LLM failure that ends the reproduce or fix stage is now status `error`
+  (`FlakeAgent._ended_on_llm_error`), not `no_repro` / `no_fix`; repo restored clean. 3 tests in `tests/test_agent.py`.
+- **SIE Serverless** (`SIE_BASE_URL=https://api.superlinked.com` + `SIE_API_KEY`): `BAAI/bge-m3` works.
+  `bge-reranker-v2-m3` and `gliclass-large-v3.0` are NOT hosted; use `SIE_RERANK_MODEL=Qwen/Qwen3-Reranker-0.6B`
+  and `SIE_CLASSIFY_MODEL=knowledgator/gliclass-instruct-large-v1.0`. Set these as process env vars for a
+  Serverless run (`.env` still points at the local Docker SIE; env vars win over `.env`, and an *empty*
+  PowerShell var counts as unset). Index: `heisenhound index --out .heisenhound/index_bge` (93 fixes, 1024-d).
+- **Bench re-run on Serverless, merged code** → `bench/results_serverless/` (retrieval 38% → 42%;
+  kNN log 69%, log+source 77% top-3; Claude ranked 92%; keyword 19%/35%).
+  Old CPU-model results stay in `bench/results/` (kNN log+source 88%); not comparable, README says so.
+- **One e2e on Serverless** `test_failed_worker`: 5/30 → 30/30 (sig 0.76) → 0/30 + 0/30, $0.14
+  (`bench/results/serverless_e2e/failedworker_bge.*`). When redirecting CLI output on Windows use `cmd /c "... > file 2>&1"`;
+  PowerShell `>` writes UTF-16 and mangles the arrows.
+- README rewritten for newcomers (what a flaky test is, problem, solution, impact, architecture, SIE usage, tests);
+  images regenerated with 5 cases + 3 new run screenshots (`python scripts/make_readme_images.py --upstream-repo <repo>`;
+  set `PYTHONUTF8=1` on Windows). SUBMISSION.md updated. `PROGRESS_UPDATE.md` moved to `docs/`.
 
-Next, in order:
-1. Agent: `llm_error` on all attempts → status `error` (with a test).
-2. Retrieval with bge-m3 / bge-reranker-v2-m3 on SIE Serverless (`SIE_API_KEY`).
-3. Regenerate `docs/img/evidence.png` etc. with 5 cases (`scripts/make_readme_images.py`).
+Not done: the with/without-SIE A/B (12/12 vs 12/12) was not repeated on the merged code; e2e cases 1, 3, 4, 5 not
+re-run on Serverless; demo video.
+
 Skipped open issues (reasons): #6820 test rewritten upstream; #6843 xfail on Windows + needs bokeh;
 #6953 gen_test timeout raises from a different line on py3.14; #8795 test rewritten; #6902/#6838 300 s timeouts.
 Docker note: if Docker Desktop fails with "file cannot be accessed" on `run\dockerInference` or
@@ -108,8 +104,8 @@ scripts/
   make_readme_images.py   every image in docs/img/ from committed evidence
 bench/
   cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
-  replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/)
-tests/           106 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+  replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/), results_serverless/ (SIE Serverless re-run)
+tests/           174 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
 docs/img/        README images (generated — don't hand-edit)
 ```
 
@@ -202,8 +198,7 @@ python -m heisenhound.cli run bench/real/issue_6973/ci.log \
 3. **More real cases.** `bench/results/scout_open_issues.json` lists 14 open-issue tests already set up with
    CI logs in `bench/real/`. Timeout-type issues (#6999, #6953, #8795) are next; their failing line is
    the `asyncio.TimeoutError` helper, so consider matching on the *test stack* lines in the E-block.
-4. **Run SIE Serverless** (`SIE_API_KEY`) to use the plan's bge-m3 / bge-reranker-v2-m3 and re-run the
-   retrieval benchmark (it was run with small CPU models).
+4. ~~Run SIE Serverless~~ done for triage/retrieval (bge-m3 + Qwen3-Reranker); repeat the with/without-SIE A/B on it if time allows.
 5. **Cause classification** is still weak at top-1. Ideas: kNN over SIE embeddings of the *test source +
    E-lines* rather than the traceback; label more cases (only 26 of 59 have logs; `GITHUB_TOKEN` lifts the
    GitHub rate limit for `scripts/fetch_failures.py`).
