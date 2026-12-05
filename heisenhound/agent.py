@@ -184,6 +184,16 @@ class FlakeAgent:
             self._event("done", status=report.status, nodeid=report.nodeid, seconds=report.seconds)
         return report
 
+    @staticmethod
+    def _ended_on_llm_error(report: "Report", stage: str) -> bool:
+        """An LLM failure that ended the stage says nothing about the bug, so report `error`, not a verdict."""
+        tries = [a for a in report.attempts if a.stage == stage]
+        if not tries or tries[-1].outcome != "llm_error":
+            return False
+        report.status = "error"
+        report.message = f"the LLM call failed during {stage}; no verdict about the bug: {tries[-1].detail[:300]}"
+        return True
+
     def _restore_clean(self) -> None:
         if getattr(self, "_touched", None):
             patcher.restore(self.repo, patcher.head_snapshot(self.repo, sorted(self._touched)))
@@ -212,6 +222,8 @@ class FlakeAgent:
         # ---------------- REPRODUCE
         repro_stats, repro_state, clean = self._reproduce(context, failure, report)
         if repro_stats is None:
+            if self._ended_on_llm_error(report, "repro"):
+                return
             report.status = "no_repro"
             report.message = "could not force the failure with a matching signature - not confident, stopping"
             return
@@ -219,9 +231,11 @@ class FlakeAgent:
         # ---------------- FIX
         fixed = self._fix(context, failure, report, clean, repro_state)
         if not fixed:
+            self._restore_clean()
+            if self._ended_on_llm_error(report, "fix"):
+                return
             report.status = "no_fix"
             report.message = "no fix survived verification"
-            self._restore_clean()
             return
         with_repro, without_repro, expl = fixed
         report.fix_diff = patcher.working_diff(self.repo)

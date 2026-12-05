@@ -119,3 +119,27 @@ def test_stubbing_code_under_test_is_blocked(toy_repo, python_exe, tmp_path):
     r = agent.run(P.CI_LOG)
     assert r.status == "approved"
     assert any("rebinding imported name(s): run_job" in reason for b in r.blocked for reason in b["reasons"])
+
+
+def test_llm_error_while_reproducing_is_error_not_no_repro(toy_repo, python_exe, tmp_path):
+    agent, llm, _ = make_agent(toy_repo, python_exe, [], tmp_path)  # ScriptedLLM raises LLMError at once
+    r = agent.run(P.CI_LOG)
+    assert r.status == "error", r.message
+    assert [a.outcome for a in r.attempts] == ["llm_error"]
+    assert "LLM" in r.message
+    assert is_clean(toy_repo) and current_branch(toy_repo) == "main"
+
+
+def test_llm_error_while_fixing_is_error_not_no_fix(toy_repo, python_exe, tmp_path):
+    agent, llm, _ = make_agent(toy_repo, python_exe, [P.REPRO], tmp_path)  # then the LLM "goes down"
+    r = agent.run(P.CI_LOG)
+    assert r.status == "error", r.message
+    assert [a.stage + ":" + a.outcome for a in r.attempts] == ["repro:accepted", "fix:llm_error"]
+    assert is_clean(toy_repo) and git(toy_repo, "diff").strip() == ""
+
+
+def test_rejected_attempts_then_llm_error_is_still_error(toy_repo, python_exe, tmp_path):
+    agent, llm, _ = make_agent(toy_repo, python_exe, ["no diff here"], tmp_path)
+    r = agent.run(P.CI_LOG)
+    assert r.status == "error"
+    assert [a.outcome for a in r.attempts] == ["no_diff", "llm_error"]
