@@ -205,15 +205,23 @@ def keyword_classifier(fake=None) -> Classifier:
     return classify
 
 
-def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None
-                   ) -> CaseClassifier:
+def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None,
+                   power: float = 1.0) -> CaseClassifier:
     """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures.
     Leave-one-out is keyed by `case.id`, so two cases with identical text still see each other
     (and never themselves). Learns the repo's own failure vocabulary instead of relying on
-    zero-shot label descriptions."""
+    zero-shot label descriptions.
+
+    Each neighbour votes max(sim, 0) ** `power`. power=1 is a plain similarity-weighted vote; a large
+    power (e.g. 16) lets the closest neighbour decide top-1 while the other k-1 still fill ranks 2-3.
+    On the 26-case log-only view (bge-m3, offline) power=16 gives top-1 10/26 and top-3 19/26 vs 9/26
+    and 18/26 at power=1; that is one case each, so the default stays 1 until a live re-run checks the
+    log+test source view (see bench/README.md)."""
     import numpy as np
     if k < 1:
         raise ValueError(f"knn_classifier: k must be >= 1, got {k}")
+    if not power > 0:
+        raise ValueError(f"knn_classifier: power must be > 0, got {power}")
     labelled = _labelled(cases)
     if not labelled:  # nothing to vote with: default label order, no SIE calls
         return lambda case: list(CAUSE_LABELS)
@@ -230,7 +238,7 @@ def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case],
         order = [i for i in np.argsort(-sims, kind="stable") if i != own][:k]  # leave one out
         votes: dict[str, float] = {}
         for i in order:
-            votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0)
+            votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0) ** power
         cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
         ranked = sorted(votes, key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
         return ranked + [c for c in CAUSE_LABELS if c not in ranked]
@@ -530,7 +538,7 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             ctx = (lambda c: c.context_text(repo))
             knn_ctx = knn_classifier(sie, cases, text_of=ctx)
             classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
-            classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords), None)
+            classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords, weights=(1.0, 0.35)), None)
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
             llm = make_llm(settings)

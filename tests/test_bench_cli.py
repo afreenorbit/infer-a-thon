@@ -296,6 +296,66 @@ def test_knn_rejects_k_below_one(tmp_path, k):
         knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], k=k)
 
 
+class VecSIE:
+    """Embeds each case's log to a fixed vector (looked up by a marker line), so sims are exact."""
+
+    def __init__(self, vecs):
+        self.vecs, self.calls = vecs, 0
+
+    def embed(self, texts):
+        import numpy as np
+        self.calls += 1
+        m = np.array([next(v for key, v in self.vecs.items() if key in t) for t in texts], dtype=float)
+        return m / np.linalg.norm(m, axis=1, keepdims=True)
+
+
+def _vec_cases(tmp_path):
+    """query 'q' (timing) has one very close 'near' neighbour (network) and two moderately close
+    'mid' neighbours (environment): sims 0.99 vs 0.80, 0.80."""
+    import math
+    def at(cos):
+        return [cos, math.sqrt(1 - cos * cos), 0.0]
+    spec = {"q": ("timing", [1.0, 0.0, 0.0]), "near": ("network", at(0.99)),
+            "mid1": ("environment", at(0.80)), "mid2": ("environment", at(0.80))}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\nE   marker_{cid}\n", cause=cause)
+             for cid, (cause, _) in spec.items()]
+    return cases, VecSIE({f"marker_{cid}": v for cid, (_, v) in spec.items()})
+
+
+def test_knn_power_one_is_the_plain_similarity_vote(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases, sie = _vec_cases(tmp_path)
+    q = cases[0]
+    assert knn_classifier(sie, cases, k=3)(q) == knn_classifier(sie, cases, k=3, power=1.0)(q)
+    assert knn_classifier(sie, cases, k=3)(q)[:2] == ["environment", "network"]  # 0.80+0.80 > 0.99
+
+
+def test_knn_power_lets_the_closest_neighbour_win_top1_and_keeps_top3(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases, sie = _vec_cases(tmp_path)
+    q = cases[0]
+    sharp = knn_classifier(sie, cases, k=3, power=16)(q)
+    assert sharp[:2] == ["network", "environment"]  # 0.99**16 = 0.85 > 2 * 0.80**16 = 0.06
+    plain = knn_classifier(sie, cases, k=3)(q)
+    assert set(sharp[:3]) == set(plain[:3])          # same top-3 labels, only the order changes
+
+
+def test_knn_power_never_lets_negative_similarities_vote(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases, _ = _vec_cases(tmp_path)
+    sie = VecSIE({"marker_q": [1, 0, 0], "marker_near": [-1, 0.01, 0], "marker_mid1": [0.1, 1, 0],
+                  "marker_mid2": [0.1, 1, 0]})
+    for power in (1, 2, 3, 0.5):  # even powers would turn -1 into +1 without the clip
+        assert knn_classifier(sie, cases, k=3, power=power)(cases[0])[0] == "environment"
+
+
+@pytest.mark.parametrize("power", [0, -1, float("nan")])
+def test_knn_rejects_non_positive_power(tmp_path, power):
+    from heisenhound.bench import knn_classifier
+    with pytest.raises(ValueError, match="power must be > 0"):
+        knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], power=power)
+
+
 def test_fused_treats_none_output_as_no_ranking():
     from heisenhound.bench import fused_classifier
     assert fused_classifier(lambda c: None, lambda c: ["network", "timing"])(None) == ["network", "timing"]

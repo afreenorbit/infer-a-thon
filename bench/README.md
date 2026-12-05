@@ -112,3 +112,17 @@ Offline numbers with these changes (26 cases, SIE cache only, 0 SIE calls):
   fix can change only `remove_replicas_while_computing` in kNN log+source (currently correct), so after a
   live re-run expect kNN log+source top-1 9–10/26 and top-3 19–20/26, and fusion top-1 11–12/26 and
   top-3 18–19/26.
+
+## Ranking knobs tried offline (kNN `power`, fusion weights)
+
+Measured on the 26 cases with cached bge-m3 vectors of `query_text()` (kNN log-only view), 0 SIE calls.
+The cache has no log+test source embeddings, so those rows were not re-measured.
+
+- **`knn_classifier(..., power=p)`**: each neighbour votes `max(sim, 0) ** p`. With k=5: p=1 gives 9/26
+  top-1 and 18/26 top-3; p≥16 gives 10/26 and 19/26 (flat up to p=128). Nested leave-one-out, choosing p
+  on 25 cases and testing on the held-out one, picked p=16 every time and gave the same 10/26 and 19/26.
+  That is one case each, so **the default stays `power=1`**; flip it after a live re-run confirms the
+  log+test source view. For reference, 1-NN gives 11/26 top-1 but only 17/26 top-3.
+- **k**: changing k (3, 7, 9, all) at p=1 did not help; nested leave-one-out over k gave 5/26 top-1.
+- **Fusion weight for kNN vs keywords** (w in 0.5–3): no setting beat the default in nested
+  leave-one-out (8/26 and 18/26 vs 9/26 and 18/26 with w=1), so weights stay equal.

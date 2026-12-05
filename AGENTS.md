@@ -34,6 +34,11 @@ Done this session:
   images regenerated with 5 cases + 3 new run screenshots (`python scripts/make_readme_images.py --upstream-repo <repo>`;
   set `PYTHONUTF8=1` on Windows). SUBMISSION.md updated. `PROGRESS_UPDATE.md` moved to `docs/`.
 
+- **kNN `power` knob** (`knn_classifier(..., power=p)`, votes `max(sim,0)**p`, default 1 = unchanged).
+  Offline on the log-only view: p=16 gives top-1 10/26 and top-3 19/26 vs 9/26 and 18/26 (nested leave-one-out
+  agrees). Not made the default: one case each, and log+test source is unmeasured offline. Fusion weights
+  and k: no gain. Details in `bench/README.md`. 180 tests pass offline.
+
 Not done: the strong-model with/without-SIE A/B (12/12 vs 12/12) was not repeated on the merged code. A
 weak-model A/B (Groq, 3 cases × 1 run per mode, SIE on Serverless) was run: 0/3 vs 0/3 verified, SIE only changed
 the honesty of the verdict (`scripts/sie_ab_groq.ps1`, `bench/results/sie_ab_groq/SUMMARY.md`). e2e cases 1, 3, 4, 5
