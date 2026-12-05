@@ -15,6 +15,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  },
  {
@@ -33,6 +34,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  },
  {
@@ -51,6 +53,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.93 matches (0.75)"
  },
  {
@@ -69,6 +72,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.94 matches (0.75)"
  },
  {
@@ -87,6 +91,7 @@
   "why_different": "fails on `assert len(computations) == 1`; CI failed on `assert len(code) == 1` (same message, different assert)",
   "tuned_after_seeing": true,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different failing line: CI `assert len(code) == 1` vs local `assert len(computations) == 1`"
  },
  {
@@ -105,6 +110,7 @@
   "why_different": "fails on `assert len(computations) == 1`, CI on `assert len(code) == 1`",
   "tuned_after_seeing": true,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different failing line: CI `assert len(code) == 1` vs local `assert len(computations) == 1`"
  },
  {
@@ -123,6 +129,7 @@
   "why_different": "fails on `assert len(computations) == 1`, CI on `assert len(code) == 1`",
   "tuned_after_seeing": true,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different failing line: CI `assert len(code) == 1` vs local `assert len(computations) == 1`"
  },
  {
@@ -141,6 +148,7 @@
   "why_different": "the failing assert is CI's own `assert len(code) == 1` copied into the reproducer: failure raised by reproducer code",
   "tuned_after_seeing": true,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "the failure was raised by the reproducer's own code, not the test"
  },
  {
@@ -159,6 +167,7 @@
   "why_different": "reads unmanaged_recent = 0 B (< 150 MiB); CI read 171.7 MiB (> 170 MiB): opposite side of the range",
   "tuned_after_seeing": true,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "value is off on the other side: CI above vs local below"
  },
  {
@@ -177,6 +186,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.98 matches (0.75)"
  },
  {
@@ -195,6 +205,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -213,6 +224,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -231,6 +243,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -249,6 +262,7 @@
   "why_different": "AttributeError: Client has no attribute `_submit` (invented API); CI: FutureCancelledError",
   "tuned_after_seeing": false,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different exception: CI FutureCancelledError vs local AttributeError"
  },
  {
@@ -267,6 +281,7 @@
   "why_different": "AttributeError: Scheduler has no attribute `handle_task` (invented API); CI: FutureCancelledError",
   "tuned_after_seeing": false,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different exception: CI FutureCancelledError vs local AttributeError"
  },
  {
@@ -285,6 +300,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  },
  {
@@ -303,6 +319,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  },
  {
@@ -321,6 +338,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  },
  {
@@ -339,6 +357,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  },
  {
@@ -357,6 +376,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.91 matches (0.75)"
  },
  {
@@ -375,6 +395,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.92 matches (0.75)"
  },
  {
@@ -393,6 +414,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.93 matches (0.75)"
  },
  {
@@ -411,6 +433,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.92 matches (0.75)"
  },
  {
@@ -429,6 +452,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.91 matches (0.75)"
  },
  {
@@ -447,6 +471,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.94 matches (0.75)"
  },
  {
@@ -465,6 +490,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 0.67,
   "current_check_reason": "signature similarity 0.94 matches (0.75)"
  },
  {
@@ -483,6 +509,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.93 matches (0.75)"
  },
  {
@@ -501,6 +528,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.93 matches (0.75)"
  },
  {
@@ -519,6 +547,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.94 matches (0.75)"
  },
  {
@@ -537,6 +566,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -555,6 +585,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -573,6 +604,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -591,6 +623,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.99 matches (0.75)"
  },
  {
@@ -609,6 +642,7 @@
   "why_different": "AttributeError: Worker has no attribute `restart` (invented API); CI: KeyError",
   "tuned_after_seeing": false,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different exception: CI KeyError vs local AttributeError"
  },
  {
@@ -626,8 +660,9 @@
   "hand_label": "MIXED",
   "why_different": "2 sampled failures: `unmanaged_recent` out of range (CI's failure) and `spilled` out of range (not CI's)",
   "tuned_after_seeing": false,
-  "current_check_says_same": true,
-  "current_check_reason": "signature similarity 0.98 matches (0.75)"
+  "current_check_says_same": false,
+  "match_fraction": 0.5,
+  "current_check_reason": "only 1/2 local failures match CI (need >= 60%); the others: different quantity out of range: CI unmanagedrecent vs local spilled"
  },
  {
   "file": "sie_ab_groq/mixing_nosie_1.json",
@@ -645,6 +680,7 @@
   "why_different": "AttributeError: `time.sleep` is a builtin without `.sleep` (invented API); CI: FutureCancelledError",
   "tuned_after_seeing": false,
   "current_check_says_same": false,
+  "match_fraction": 0.0,
   "current_check_reason": "different exception: CI FutureCancelledError vs local AttributeError"
  },
  {
@@ -663,6 +699,7 @@
   "why_different": "",
   "tuned_after_seeing": false,
   "current_check_says_same": true,
+  "match_fraction": 1.0,
   "current_check_reason": "signature similarity 0.76 matches (0.75)"
  }
 ]

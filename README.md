@@ -51,7 +51,7 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Cheap and fast** | About **$0.15 to $0.38** of LLM cost per fixed test (Claude Opus 5.5) and a few minutes of wall clock. |
 | **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 175 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
+| **Tested** | 176 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
 
 ---
 
@@ -306,15 +306,17 @@ Reading it honestly:
   side 1, reproducer-raised 1). None reached SIE's embedding-similarity gate, so this audit does not show that
   the embedding adds anything. The 27 right-bug attempts passed it with similarity 0.76 to 0.93 (median 0.93).
 - One more attempt is **mixed**: Groq's accepted `test_memory` reproducer made the test fail 20/20, but its 2 sampled
-  failures include CI's (`unmanaged_recent` out of range) and a different bound (`spilled`). The check accepts when any
-  sampled failure matches CI, so it passes; how often CI's failure is the common one is unknown. This led to a new rule
-  (a range message about a different quantity is a different failure, with a test).
+  failures include CI's (`unmanaged_recent` out of range) and a different bound (`spilled`). The check used to accept
+  when any one failure matched CI, so it passed. Two rules came out of it, each with a test: a range message about a
+  different quantity is a different failure, and **at least 60% of the local failures must match CI** (this one now blocks
+  it). The 60% sits between this attempt (1 of 2 matched) and the weakest right-bug attempt (2 of 3), so it is tuned on
+  one mixed case and not independently validated.
 - Attempts are not independent (the same case was run several times), so this is a tally, not a rate.
 
 ## 10. Tests
 
 ```bash
-python -m pytest -q          # 175 passed, offline, no network (about 2.5 minutes)
+python -m pytest -q          # 176 passed, offline, no network (about 2.5 minutes)
 python -m pytest -q -m live  # opt-in: talks to real SIE / LLM endpoints
 ```
 

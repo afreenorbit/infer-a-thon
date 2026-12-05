@@ -28,7 +28,7 @@ from heisenhound.agent import FlakeAgent  # noqa: E402
 from heisenhound.config import Settings  # noqa: E402
 from heisenhound.logparse import Failure, parse_log  # noqa: E402
 from heisenhound.sie_layer import make_sie  # noqa: E402
-from heisenhound.signature import best_match  # noqa: E402
+from heisenhound.signature import MIN_MATCH_FRACTION, best_match  # noqa: E402
 
 CI_LOG = {
     "test_mixing_clients_same_scheduler": "bench/replay/mixing_clients/ci.log",
@@ -108,7 +108,7 @@ def main() -> None:
                         "hand_label": "same bug" if same_bug else ("MIXED" if key in MIXED else "DIFFERENT bug"),
                         "why_different": DIFFERENT.get(key, MIXED.get(key, "")),
                         "tuned_after_seeing": key in TUNED_AFTER,
-                        "current_check_says_same": m.same, "current_check_reason": m.reason[:140]})
+                        "current_check_says_same": m.same, "match_fraction": round(m.fraction, 2), "match_fraction": round(m.fraction, 2), "current_check_reason": m.reason[:140]})
     out = ROOT / "bench/results/false_repro_audit"
     out.mkdir(parents=True, exist_ok=True)
     (out / "audit.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
@@ -137,6 +137,8 @@ def main() -> None:
         f"- Of those, **the wrong bug: {len(wrong)} ({100 * len(wrong) / n:.0f}%)**; the same bug as CI: {len(right)}; "
         f"mixed (CI's failure plus another one): {len(mixed)}",
         f"- Wrong-bug attempts blocked by the current SIE check: **{len(caught)} of {len(wrong)}**",
+        f"- Mixed attempts blocked by the current check (min match fraction {MIN_MATCH_FRACTION:.0%}; before the fraction rule it was accepted): "
+        f"**{sum(not x['current_check_says_same'] for x in mixed)} of {len(mixed)}**",
         f"- Right-bug attempts blocked by mistake: **{len(falsely_blocked)} of {len(right)}**",
         f"- Of the {len(wrong)}, {len(indep)} are not cases the rules were written for (invented-API exceptions); "
         f"the check caught {len(indep_caught)} of them. The other {len(wrong) - len(indep)} are the #9053 and `test_memory` cases "

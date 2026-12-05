@@ -194,3 +194,15 @@ def test_range_message_about_a_different_quantity_is_a_different_failure():
     m = compare(ci, other, FakeSIE())
     assert not m.same and "different quantity" in m.reason
     assert "different quantity" not in compare(ci, ci, FakeSIE()).reason
+
+def test_reproducer_must_match_ci_in_most_failures_not_just_one():
+    """Groq's accepted `test_memory` reproducer failed 20/20 but its failures were a mix of CI's bound
+    (`unmanaged_recent`) and another (`spilled`): matching any one failure is not enough."""
+    from heisenhound.signature import best_match
+    ci = parse_log(MEM_TMPL.format(v="171.70 MiB"))[0]
+    good = parse_log(MEM_TMPL.format(v="186 MiB"))[0]
+    other = parse_log(MEM_TMPL.format(v="186 MiB").replace("unmanaged_recent", "spilled"))[0]
+    assert best_match(ci, [good, good, good], FakeSIE()).same
+    mixed = best_match(ci, [good, other], FakeSIE())
+    assert not mixed.same and "1/2 local failures match" in mixed.reason and mixed.fraction == 0.5
+    assert best_match(ci, [good, good, other], FakeSIE()).same  # 2 of 3 is enough

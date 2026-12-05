@@ -16,6 +16,10 @@ from .logparse import Failure
 from .sie_layer import SIEService
 
 DEFAULT_THRESHOLD = 0.75
+# At least this share of the local failures must match CI's. A reproducer that fails 20/20 but, say, half the
+# time on a different bound is not "CI's failure every time". Chosen between the one mixed attempt on record
+# (1 of 2 sampled failures match) and the lowest right-bug attempt (2 of 3): thin evidence, see the audit.
+MIN_MATCH_FRACTION = 0.6
 
 
 @dataclass
@@ -24,9 +28,11 @@ class Match:
     score: float
     reason: str
     local: Failure | None = None
+    fraction: float = 1.0  # share of the local failures that match CI's
 
     def to_dict(self) -> dict:
         return {"same": self.same, "score": round(self.score, 3), "reason": self.reason,
+                "fraction": round(self.fraction, 3),
                 "local_signature": self.local.signature_text() if self.local else None}
 
 
@@ -108,8 +114,16 @@ def compare(ci: Failure, local: Failure, sie: SIEService, threshold: float = DEF
 
 
 def best_match(ci: Failure, local_failures: Sequence[Failure], sie: SIEService,
-               threshold: float = DEFAULT_THRESHOLD) -> Match:
+               threshold: float = DEFAULT_THRESHOLD, min_fraction: float = MIN_MATCH_FRACTION) -> Match:
     if not local_failures:
         return Match(False, 0.0, "no local failures to compare")
     matches = [compare(ci, lf, sie, threshold) for lf in local_failures]
-    return max(matches, key=lambda m: (m.same, m.score))
+    best = max(matches, key=lambda m: (m.same, m.score))
+    fraction = sum(m.same for m in matches) / len(matches)
+    best.fraction = fraction
+    if best.same and fraction < min_fraction:
+        other = next(m for m in matches if not m.same)
+        return Match(False, best.score,
+                     f"only {sum(m.same for m in matches)}/{len(matches)} local failures match CI "
+                     f"(need >= {min_fraction:.0%}); the others: {other.reason}", best.local, fraction)
+    return best

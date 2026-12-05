@@ -5,6 +5,7 @@ Population: every recorded LLM reproducer attempt on dask/distributed that faile
 - Attempts an unchecked agent would accept: **37**
 - Of those, **the wrong bug: 9 (24%)**; the same bug as CI: 27; mixed (CI's failure plus another one): 1
 - Wrong-bug attempts blocked by the current SIE check: **9 of 9**
+- Mixed attempts blocked by the current check (min match fraction 60%; before the fraction rule it was accepted): **1 of 1**
 - Right-bug attempts blocked by mistake: **0 of 27**
 - Of the 9, 4 are not cases the rules were written for (invented-API exceptions); the check caught 4 of them. The other 5 are the #9053 and `test_memory` cases that led to the same-line and same-side rules, so they are a regression check, not an independent test.
 

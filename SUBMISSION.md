@@ -3,7 +3,7 @@
 Each requirement of the Track 2 brief, with the evidence file that backs it. All runs: Windows laptop
 (12 cores), self-hosted SIE (Docker, CPU) for the cases below, Claude Opus 5.5 unless stated, 20–30 test
 runs per step. The triage benchmark was re-run on the merged code against **SIE Serverless** (§3); one
-end-to-end case was re-run on Serverless too (§3). Tests: **175 pass offline** (`python -m pytest -q`).
+end-to-end case was re-run on Serverless too (§3). Tests: **176 pass offline** (`python -m pytest -q`).
 
 ## 1. Something real
 
@@ -73,7 +73,7 @@ code never count).
   difference with a strong model. With the weaker Groq gpt-oss-120b, every wrong-exception reproducer was
   rejected by the check ([report](bench/results/runs/mixing_clients_groq.md)).
 - **False-reproduction audit** ([SUMMARY](bench/results/false_repro_audit/SUMMARY.md)): of 37 recorded LLM
-  reproducer attempts that an unchecked agent would have accepted (failed >= 90% of runs), **9 (24%) were the wrong bug** (Claude 5 of 32, Groq 4 of 5); the check blocked **9 of 9** and blocked 0 of the 27 right ones (one more attempt was mixed: it had both CI's failure and a different one).
+  reproducer attempts that an unchecked agent would have accepted (failed >= 90% of runs), **9 (24%) were the wrong bug** (Claude 5 of 32, Groq 4 of 5); the check blocked **9 of 9** and blocked 0 of the 27 right ones (one more attempt was mixed, with both CI's failure and a different one; it was accepted until we added the 60%-of-failures-must-match rule, now it is blocked).
   Caveats: 5 of the 9 are the #9053 and `test_memory` cases the same-line and same-side rules were written
   for; all 9 were stopped by the structured comparison (exception, line, value side), none by the SIE
   embedding-similarity gate; attempts repeat across runs, so it is a tally, not a rate.
