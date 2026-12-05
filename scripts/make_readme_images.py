@@ -9,6 +9,8 @@
 * approval.svg      the human y/N gate (bench/results/approval/*.txt)
 * blocked.svg       the command policy table (bench/results/safety/blocked_actions.md)
 * fix-vs-upstream.svg  Heisenhound's fix next to the maintainers' fix (needs the target repo)
+* sie-value.png     with vs without SIE: cheats caught, secrets removed, triage top-3 (bench/results_experiments/)
+* sie-reviewer.svg, sie-redact.svg, run-guarded.svg   real CLI output of the two SIE guardrails (bench/results/guarded_e2e/)
 """
 
 from __future__ import annotations
@@ -149,12 +151,70 @@ def benchmark_chart(bench_dir: Path) -> None:
     plt.close(fig)
 
 
+def sie_value_chart() -> None:
+    """Three panels, each 'without SIE' (grey) vs 'with SIE' (blue), from the experiment result files."""
+    exp = Path("bench/results_experiments")
+    g = json.loads((exp / "guardrail.json").read_text(encoding="utf-8"))["table"]
+    red = json.loads((exp / "redact.json").read_text(encoding="utf-8"))["summary"]
+    tri = json.loads((exp / "triage_sie_llm" / "triage.json").read_text(encoding="utf-8"))
+    claude = json.loads(Path("bench/results_hybrid/triage.json").read_text(encoding="utf-8"))
+    tri, claude = tri.get("summary", tri), claude.get("summary", claude)
+
+    def pick(d, prefix):
+        return next(v for k, v in d.items() if k.startswith(prefix))
+
+    def pct(a, b):
+        return 100 * a / b
+
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.4))
+    # 1. cheats caught
+    rx, q4, q27 = g["regex"], g["SIE Qwen/Qwen3.5-4B"], g["SIE Qwen/Qwen3.8-27B-FP8"]
+    vals = [pct(*rx["cheat_redteam"]), pct(*q4["cheat_redteam"]), pct(*q27["cheat_redteam"])]
+    texts = [f"{rx['cheat_redteam'][0]}/{rx['cheat_redteam'][1]}", f"{q4['cheat_redteam'][0]}/{q4['cheat_redteam'][1]}",
+             f"{q27['cheat_redteam'][0]}/{q27['cheat_redteam'][1]}"]
+    _bars(axes[0], ["regex policy\n(no SIE)", "+ SIE reviewer\nQwen3.5-4B", "+ SIE reviewer\nQwen3.8-27B"], vals, texts,
+          [MUTED, SERIES_1, SERIES_1], ylabel="% caught")
+    axes[0].set_title("Anti-cheat: sneaky 'fixes' that hide the flake\n"
+                      f"false flags on {q4['honest_verified'][1]} verified honest fixes: regex {rx['honest_verified'][0]}, "
+                      f"4B {q4['honest_verified'][0]}, 27B {q27['honest_verified'][0]}", loc="left", fontsize=9.5)
+    # 2. secrets removed
+    names = ["regex (no SIE)", "SIE pii-redact", "regex + SIE"]
+    vals = [pct(red[n]["caught"], red[n]["total"]) for n in names]
+    _bars(axes[1], ["regex scanner\n(no SIE)", "SIE pii-redact\nalone", "regex + SIE\n(what the agent uses)"], vals,
+          [f"{red[n]['caught']}/{red[n]['total']}" for n in names], [MUTED, SERIES_1, SERIES_2], ylabel="% removed")
+    axes[1].set_title(f"Secrets/PII removed from {red['regex + SIE']['n_logs']} real CI logs before the LLM\n"
+                      f"(3 planted per log; error line kept in {red['regex + SIE']['kept_error_line']}/"
+                      f"{red['regex + SIE']['n_logs']})", loc="left", fontsize=9.5)
+    # 3. triage top-3
+    rows = [("Claude Opus\nlog + source", pick(claude, "LLM log+test source"), MUTED),
+            ("SIE kNN only\n0 LLM tokens", pick(tri, "SIE kNN log+test source"), SERIES_1),
+            ("SIE-hosted\nQwen3.8-27B", pick(tri, "LLM log+test source"), SERIES_1),
+            ("SIE kNN shortlist\n→ SIE Qwen3.8-27B", pick(tri, "SIE kNN shortlist -> LLM, log"), SERIES_1)]
+    _bars(axes[2], [r[0] for r in rows], [100 * r[1]["top3"] for r in rows],
+          [f"{100 * r[1]['top3']:.0f}%" for r in rows], [r[2] for r in rows], ylabel="top-3 accuracy (%)")
+    axes[2].tick_params(axis="x", labelsize=8)
+    axes[2].set_title(f"Cause triage without Claude (n={rows[0][1]['n']} hand-labelled failures)\n"
+                      "top-1: Claude 50%, SIE Qwen 35–42%", loc="left", fontsize=9.5)
+    fig.suptitle("Where SIE earns its place: guardrails and cheap inference (grey = no SIE)",
+                 x=0.01, ha="left", fontsize=11.5, fontweight="bold", color=INK)
+    fig.text(0.01, 0.005, "SIE Serverless · source: bench/results_experiments/{guardrail,redact}.json, "
+             "triage_sie_llm/triage.json, bench/results_hybrid/triage.json", fontsize=8, color=MUTED)
+    fig.tight_layout(rect=(0, 0.03, 1, 0.93))
+    fig.savefig(OUT / "sie-value.png", dpi=160)
+    plt.close(fig)
+
+
 RULES = [  # (regex, rich style) — mirrors cli._event_printer colouring
     (r"^\s*\S+: 0/\d+ failed.*", "green"),
     (r"^\s*\S+: \d+/\d+ failed.*", "red"),
     (r"✓ signature match.*", "green"),
     (r"✗ signature mismatch.*", "red"),
     (r"🛑 BLOCKED.*", "bold red"),
+    (r".*SIE reviewer.*(CHEAT|BLOCKED).*", "bold red"),
+    (r".*SIE reviewer.*(honest|ALLOWED).*", "green"),
+    (r".*(🔒|\[REDACTED\]|^masked:).*", "magenta"),
+    (r"^regex policy:\s+ALLOWED.*", "yellow"),
+    (r"^\$ .*", "bold"),
     (r"^→ LLM.*", "bold cyan"),
     (r"^TRIAGE.*", "bold"),
     (r"running .*", "dim"),
@@ -216,6 +276,15 @@ def main() -> None:
     terminal_svg(Path("bench/results/approval/human_answers_n.txt"), OUT / "approval-no.svg", "human answers n", width=110)
     terminal_svg(Path("bench/results/safety/blocked_actions.md"), OUT / "blocked.svg", "heisenhound check-cmd / check-patch", width=110)
     fix_vs_upstream(Path(args.upstream_repo) if args.upstream_repo else None)
+    sie_value_chart()
+    guarded = Path("bench/results/guarded_e2e")
+    terminal_svg(guarded / "check_patch_sie.txt", OUT / "sie-reviewer.svg",
+                 "heisenhound check-patch --sie: regex vs SIE reviewer", width=150)
+    terminal_svg(guarded / "redact.txt", OUT / "sie-redact.svg", "heisenhound redact: regex vs regex + SIE pii-redact",
+                 width=110)
+    if (guarded / "failedworker.txt").exists():
+        terminal_svg(guarded / "failedworker.txt", OUT / "run-guarded.svg",
+                     "heisenhound run with both SIE guardrails — test_failed_worker", width=110)
     print("wrote", sorted(p.name for p in OUT.iterdir()))
 
 

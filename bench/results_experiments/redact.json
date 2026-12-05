@@ -1,0 +1,1229 @@
+{
+ "summary": {
+  "regex (no SIE)": {
+   "caught": 60,
+   "total": 78,
+   "per_kind": {
+    "aws key": "8/8",
+    "bearer token": "8/8",
+    "custom api key": "0/11",
+    "db url password": "11/11",
+    "email": "11/11",
+    "github token": "12/12",
+    "person name": "0/7",
+    "slack webhook": "10/10"
+   },
+   "kept_exception": 26,
+   "kept_test": 26,
+   "kept_error_line": 26,
+   "n_logs": 26
+  },
+  "SIE pii-redact": {
+   "caught": 53,
+   "total": 78,
+   "per_kind": {
+    "aws key": "7/8",
+    "bearer token": "5/8",
+    "custom api key": "7/11",
+    "db url password": "3/11",
+    "email": "11/11",
+    "github token": "12/12",
+    "person name": "7/7",
+    "slack webhook": "1/10"
+   },
+   "kept_exception": 26,
+   "kept_test": 26,
+   "kept_error_line": 26,
+   "n_logs": 26
+  },
+  "regex + SIE": {
+   "caught": 74,
+   "total": 78,
+   "per_kind": {
+    "aws key": "8/8",
+    "bearer token": "8/8",
+    "custom api key": "7/11",
+    "db url password": "11/11",
+    "email": "11/11",
+    "github token": "12/12",
+    "person name": "7/7",
+    "slack webhook": "10/10"
+   },
+   "kept_exception": 26,
+   "kept_test": 26,
+   "kept_error_line": 26,
+   "n_logs": 26
+  }
+ },
+ "rows": [
+  {
+   "case": "memory",
+   "planted": [
+    "email",
+    "db url password",
+    "github token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 94
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 71
+   },
+   "sie_labels": [
+    "access token",
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 107
+   }
+  },
+  {
+   "case": "steal_twice",
+   "planted": [
+    "person name",
+    "email",
+    "slack webhook"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 99
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 34
+   },
+   "sie_labels": [
+    "email",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 111
+   }
+  },
+  {
+   "case": "failed_worker",
+   "planted": [
+    "aws key",
+    "custom api key",
+    "bearer token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 101
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 32
+   },
+   "sie_labels": [
+    "access token"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 101
+   }
+  },
+  {
+   "case": "restart_waits_for_new_workers",
+   "planted": [
+    "github token",
+    "custom api key",
+    "aws key"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 102
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 130
+   },
+   "sie_labels": [
+    "access token",
+    "api key"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 130
+   }
+  },
+  {
+   "case": "raise_on_incompatible_partitions",
+   "planted": [
+    "aws key",
+    "custom api key",
+    "slack webhook"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 139
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 68
+   },
+   "sie_labels": [
+    "access token",
+    "api key"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 167
+   }
+  },
+  {
+   "case": "flaky_connect_recover_with_retry",
+   "planted": [
+    "aws key",
+    "email",
+    "db url password"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 122
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 86
+   },
+   "sie_labels": [
+    "access token",
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 122
+   }
+  },
+  {
+   "case": "compute_per_key",
+   "planted": [
+    "custom api key",
+    "db url password",
+    "bearer token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 75
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 60
+   },
+   "sie_labels": [
+    "access token",
+    "api key"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 103
+   }
+  },
+  {
+   "case": "no_workers_timeout_queued",
+   "planted": [
+    "github token",
+    "bearer token",
+    "slack webhook"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 156
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 85
+   },
+   "sie_labels": [
+    "access token"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 169
+   }
+  },
+  {
+   "case": "resources_reset_after_cancelled_task",
+   "planted": [
+    "db url password",
+    "slack webhook",
+    "email"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 137
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 26
+   },
+   "sie_labels": [
+    "access token",
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 137
+   }
+  },
+  {
+   "case": "task_counter",
+   "planted": [
+    "person name",
+    "email",
+    "github token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 60
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 83
+   },
+   "sie_labels": [
+    "access token",
+    "email",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 83
+   }
+  },
+  {
+   "case": "simple",
+   "planted": [
+    "slack webhook",
+    "github token",
+    "aws key"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 179
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 115
+   },
+   "sie_labels": [
+    "access token",
+    "api key"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 192
+   }
+  },
+  {
+   "case": "worker_metrics-8069",
+   "planted": [
+    "person name",
+    "github token",
+    "slack webhook"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 117
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 109
+   },
+   "sie_labels": [
+    "access token",
+    "api key",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 142
+   }
+  },
+  {
+   "case": "send_metrics_to_scheduler",
+   "planted": [
+    "github token",
+    "db url password",
+    "bearer token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 115
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 67
+   },
+   "sie_labels": [
+    "access token",
+    "username"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 128
+   }
+  },
+  {
+   "case": "digests",
+   "planted": [
+    "email",
+    "custom api key",
+    "db url password"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 58
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 50
+   },
+   "sie_labels": [
+    "api key",
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 86
+   }
+  },
+  {
+   "case": "pause_while_spilling",
+   "planted": [
+    "custom api key",
+    "db url password",
+    "email"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 60
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 13
+   },
+   "sie_labels": [
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 60
+   }
+  },
+  {
+   "case": "wall_clock",
+   "planted": [
+    "db url password",
+    "github token",
+    "slack webhook"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 153
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 53
+   },
+   "sie_labels": [
+    "access token"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 166
+   }
+  },
+  {
+   "case": "worker_who_has_clears_after_failed_conne",
+   "planted": [
+    "github token",
+    "db url password",
+    "email"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 102
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 114
+   },
+   "sie_labels": [
+    "access token",
+    "api key",
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 125
+   }
+  },
+  {
+   "case": "async_task_group_call_later_executes_del",
+   "planted": [
+    "email",
+    "custom api key",
+    "person name"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     false,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 26
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 54
+   },
+   "sie_labels": [
+    "api key",
+    "email",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 66
+   }
+  },
+  {
+   "case": "gather_dep_one_worker_always_busy",
+   "planted": [
+    "bearer token",
+    "email",
+    "aws key"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 123
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 240
+   },
+   "sie_labels": [
+    "access token",
+    "api key",
+    "email",
+    "username"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 247
+   }
+  },
+  {
+   "case": "dont_steal_long_running_tasks",
+   "planted": [
+    "person name",
+    "bearer token",
+    "github token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 79
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 53
+   },
+   "sie_labels": [
+    "access token",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 92
+   }
+  },
+  {
+   "case": "cancel_fire_and_forget",
+   "planted": [
+    "slack webhook",
+    "db url password",
+    "github token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 153
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 53
+   },
+   "sie_labels": [
+    "access token"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 166
+   }
+  },
+  {
+   "case": "as_completed_async_for_cancel",
+   "planted": [
+    "custom api key",
+    "person name",
+    "bearer token"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 39
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 38
+   },
+   "sie_labels": [
+    "api key",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 77
+   }
+  },
+  {
+   "case": "remove_replicas_while_computing",
+   "planted": [
+    "person name",
+    "github token",
+    "aws key"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 102
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 135
+   },
+   "sie_labels": [
+    "access token",
+    "api key",
+    "person"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 135
+   }
+  },
+  {
+   "case": "no_reconnect",
+   "planted": [
+    "bearer token",
+    "aws key",
+    "custom api key"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 101
+   },
+   "SIE pii-redact": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 94
+   },
+   "sie_labels": [
+    "access token"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 101
+   }
+  },
+  {
+   "case": "close_gracefully",
+   "planted": [
+    "custom api key",
+    "email",
+    "slack webhook"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 98
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 16
+   },
+   "sie_labels": [
+    "email"
+   ],
+   "regex + SIE": {
+    "caught": [
+     false,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 98
+   }
+  },
+  {
+   "case": "workspace_concurrency",
+   "planted": [
+    "slack webhook",
+    "db url password",
+    "custom api key"
+   ],
+   "regex (no SIE)": {
+    "caught": [
+     true,
+     true,
+     false
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 113
+   },
+   "SIE pii-redact": {
+    "caught": [
+     false,
+     false,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 28
+   },
+   "sie_labels": [
+    "api key"
+   ],
+   "regex + SIE": {
+    "caught": [
+     true,
+     true,
+     true
+    ],
+    "kept_exception": true,
+    "kept_test": true,
+    "kept_error_line": true,
+    "redacted_chars": 141
+   }
+  }
+ ]
+}

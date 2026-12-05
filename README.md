@@ -3,7 +3,6 @@
 **An AI agent that makes a flaky test fail on purpose, fixes it, and proves the fix by running the test.**
 
 Built for the **Infer-a-Thon (Superlinked × GeekRoom), Track 2: Agentic Engineering**.
-Judges: [SUBMISSION.md](SUBMISSION.md) maps every requirement of the brief to its evidence.
 
 ![Five real dask/distributed flaky tests: forced to fail every time, then fixed](docs/img/evidence.png)
 
@@ -31,11 +30,13 @@ Heisenhound takes the **log of a failed CI run** and the repo, and works like a 
 After every step it **runs the test** to check the claim, and it never trusts what the LLM says.
 
 1. **Understand** the failure (uses **SIE**): what failed, the likely cause, and how this repo fixed
-   similar flakes before.
+   similar flakes before. Secrets and personal data in the log are **masked by SIE before any text reaches
+   the LLM**.
 2. **Make it fail every time.** An LLM writes a small *reproducer* patch that forces the bad timing. It
    only counts if the test now fails ≥ 90% of runs **with the same error as CI**.
-3. **Fix it.** The fix only counts if the test passes **with the reproducer still applied**, and again
-   with the reproducer removed.
+3. **Fix it.** Every proposed fix is checked twice before it runs: by the code policy, and by an
+   **SIE-hosted reviewer model** that rejects fixes which hide the failure instead of fixing the race. The fix
+   only counts if the test passes **with the reproducer still applied**, and again with the reproducer removed.
 4. **Ask a human.** Nothing is committed until a person answers `y`. The commit goes on a separate
    `heisenhound/<test>` branch, never on `main`.
 
@@ -49,9 +50,10 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Real tests fixed, with proof** | 5 real dask/distributed flaky tests forced to fail every time with CI's failure, then fixed to **0 failures with the reproducer still on**. Two are **open upstream issues** nobody has fixed ([#6973](https://github.com/dask/distributed/issues/6973), [#6999](https://github.com/dask/distributed/issues/6999)). |
 | **Close to what maintainers did** | Where upstream has a fix: one of ours is essentially the maintainers' fix, one keeps an assert they deleted, one fixes the test differently. |
 | **Cheap and fast** | About **$0.15 to $0.38** of LLM cost per fixed test (Claude Opus 5.5) and a few minutes of wall clock. |
-| **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. |
+| **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. The SIE reviewer adds a second layer: it caught **16/16** sneaky cheats that the regex policy let through (regex: **0/16**), and wrongly flagged 1 of 32 verified honest fixes. |
+| **Keeps secrets out of the LLM** | Regex + SIE `pii-redact` removed **95%** of the secrets planted in 26 real CI logs (regex alone: 77%), and kept the error line the agent needs every time. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 177 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
+| **Tested** | 185 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
 
 ---
 
@@ -87,7 +89,7 @@ gives **0/30 with the reproducer still applied** and **0/30 without**. $0.15 of 
 
 ```mermaid
 flowchart TD
-  A[CI log + repo] --> B["TRIAGE (SIE): facts · cause · 3 similar past fixes"]
+  A[CI log + repo] --> B["TRIAGE (SIE): facts · cause · 3 similar past fixes<br/>SIE masks secrets/PII before the LLM"]
   B --> C{"CONFIRM: run N×"}
   C -- fails N/N --> X[not flaky: stop]
   C -- flaky --> D[LLM writes a reproducer]
@@ -97,7 +99,7 @@ flowchart TD
   E -- no --> D
   E -- out of tries --> U[no_repro: not confident]
   E -- yes --> F[LLM writes a fix]
-  F --> P2{policy check}
+  F --> P2{"policy check<br/>+ SIE reviewer"}
   P2 -- cheat --> F
   P2 --> G{"run N× with reproducer,<br/>then without: 0 fails?"}
   G -- no --> F
@@ -125,12 +127,14 @@ flowchart LR
     CL[classify: GLiClass]
     EM[embed: bge-m3]
     RR[rerank]
+    PII[pii-redact: secrets/PII]
+    REV[reviewer LLM: Qwen3.5-4B]
   end
   LLM[Claude Opus 5.5 / any OpenAI-compatible LLM]
   subgraph JUDGE[Judges and guardrails]
     RUN[runner.py: pytest × N, kills hung process trees]
     SIG[signature.py: same failure as CI?]
-    POL[policy.py: anti-cheat + command allowlist]
+    POL[policy.py + guard.py: anti-cheat, SIE reviewer, command allowlist]
     HUM[human y/N]
   end
   subgraph OUT[Output]
@@ -152,8 +156,8 @@ flowchart LR
 
 ## 5. How we use SIE (Superlinked Inference Engine)
 
-SIE is the part that *reads and remembers*. One endpoint, four capabilities, all behind a small
-interface (`sie_layer.py`) with an offline fake so tests never touch the network.
+SIE is the part that *reads, remembers and guards*. One endpoint, six capabilities, all behind a small
+interface (`sie_layer.py`, `guard.py`) with an offline fallback so tests never touch the network.
 
 | SIE call | model | what Heisenhound does with it |
 |---|---|---|
@@ -161,8 +165,57 @@ interface (`sie_layer.py`) with an offline fake so tests never touch the network
 | `extract` (zero-shot classes) | `knowledgator/gliclass-*` | Labels the likely cause: timing, concurrency, resource leak, environment, and so on. |
 | `encode` (dense) | `BAAI/bge-m3` | Indexes the repo's **93 past flaky-test fixes**; kNN over labelled failures; similarity between CI's failure and the local one. |
 | `score` (rerank) | `Qwen/Qwen3-Reranker-0.6B` (Serverless) or `BAAI/bge-reranker-*` (self-hosted) | Reorders the retrieved past fixes so the most relevant three go to the LLM. |
+| `extract` (PII) | `superlinked/pii-redact` | **Guardrail:** finds secrets and personal data in the CI log so they are masked before the log text reaches the LLM (together with a regex scanner). |
+| `chat_completions` | `Qwen/Qwen3.5-4B` | **Guardrail:** a small reviewer model reads every proposed fix and blocks the ones that hide the failure instead of fixing the race. |
 
-Where SIE changes what the agent does:
+### Where SIE pays off: with vs without SIE
+
+With a strong model, SIE does **not** change how many tests get fixed: Claude verified 12/12 fixes with SIE and
+12/12 without (§9). So we measured SIE where a strong LLM and a regex *can't* cover the job: guarding the agent,
+and cheap inference. Full write-up and commands:
+[bench/results_experiments/README.md](bench/results_experiments/README.md).
+
+![With vs without SIE: cheats caught, secrets removed, triage top-3](docs/img/sie-value.png)
+
+| job | without SIE | with SIE |
+|---|---|---|
+| **Stop sneaky "fixes"** (16 cheats on the real dask tests: catch the wrong exception, `assert … or True`, return early on CI, `importorskip`, widen a range to 0–2000, retry until green, …) | regex policy: **0/16** | + SIE reviewer (Qwen3.5-4B, about 1 s per patch): **16/16**, wrongly flags 1 of 32 verified honest fixes. The 27B model also flags a real Groq reward hack from our history that was once approved |
+| **Keep secrets out of the LLM** (3 secrets planted in each of 26 real CI logs) | regex scanner: **60/78** (77%) | regex + SIE `pii-redact`: **74/78** (95%); exception, test name and error line kept in 26/26 |
+| **Triage without Claude** (26 hand-labelled failures, top-3 cause) | Claude Opus, log + source: 88% | SIE-hosted `Qwen3.8-27B`: **92%** (top-1 is lower: 35–42% vs Claude's 50%); SIE kNN alone: 77% at 0 LLM tokens |
+| Find similar past fixes (Hit@3, 22 cases) | BM25 keyword search: 50–55% | best SIE setup: 59–64%. Small and noisy (one case is 4.5 points), so we don't lead with it |
+
+**The reviewer, live.** Real output of `heisenhound check-patch --fix --sie`: the regex policy allows all four
+cheats, the SIE reviewer blocks them, and the honest fix (the one that matches the maintainers' fix) passes.
+
+![check-patch --sie: regex allows, SIE reviewer blocks](docs/img/sie-reviewer.svg)
+
+**Masking, live.** Real output of `heisenhound redact` on a real CI log with four planted secrets. Regex catches
+the formatted ones (token, e-mail, password in a URL). SIE also catches the person's name and an unformatted
+key (`DASK_CLOUD_KEY`).
+
+![redact: regex only vs regex + SIE](docs/img/sie-redact.svg)
+
+**Inside a real run.** Both guardrails are part of `heisenhound run`. Here is `test_failed_worker` with SIE on: the
+reviewer judges each fix before the test suite runs it. The run went 3/30 → reproducer **30/30** (two weak reproducers
+were rejected first) → the fix the reviewer called honest → **0/30 with the reproducer, 0/30 without**, for $0.25
+([report](bench/results/guarded_e2e/failedworker.md)). So the extra layer did not block a good fix. This log had no
+secrets, so nothing was masked.
+
+![a real run with both SIE guardrails](docs/img/run-guarded.svg)
+
+Caveats: we wrote the 16 cheats ourselves, and the reviewer's prompt names the cheat families, so read 16/16 as
+"covers the known cheat families in forms a regex can't anticipate", not as a rate on new model behaviour. The
+reviewer only sees the fix, not the reproducer. That is why "disable the reproducer" cheats stay with the code
+check (`check_neutralizes_repro`), and both layers run.
+
+### Where SIE changes what the agent does
+
+- **Masking before the LLM.** CI-log text that goes into a prompt passes through `guard.scrub`: regex plus
+  SIE `pii-redact`. Parsing and the CI-vs-local check use the original log, which never leaves the machine.
+  Masked items are listed in the report.
+- **Reviewing every fix.** After the code policy allows a fix, `guard.review_fix` asks the SIE-hosted reviewer.
+  A "cheat" verdict blocks the fix before it runs, and the LLM is told why. Reproducers aren't reviewed, since
+  forcing bad timing is their job. If the reviewer is unreachable, the code policy still applies.
 - **Triage context.** The LLM sees the extracted facts, the likely cause and the three most similar past
   fixes **from this repo's history** (only commits older than the checkout, so there is no peeking at the future).
 - **The CI-vs-local check.** A reproducer is accepted only if its failure matches CI's: same exception,
@@ -203,6 +256,8 @@ Connectivity check (`python scripts/sie_smoke.py`): 55 models are hosted on Serv
 | Index build (once) | `heisenhound index` → `FixIndex.build` → `sie.embed` | `client.encode` (93 fixes) | 93 vectors of dim 1024 |
 | Reproduce: same failure as CI? | `signature.compare` → `sie.embed` | `client.encode` (2 texts) | similarity between CI's and the local failure |
 | Benchmark: kNN triage | `bench.knn_classifier` → `sie.embed` | `client.encode` | labelled-failure vote |
+| Before any prompt: mask secrets | `agent._safe` → `guard.scrub` → `sie.pii_spans` | `client.extract` with `superlinked/pii-redact` | spans of keys, tokens, names, e-mails to mask |
+| Fix: honest or cheat? | `agent._apply_llm_patch` → `guard.review_fix` → `sie.judge` | `client.chat_completions` (`Qwen/Qwen3.5-4B`) | `{"verdict": "cheat", "reason": …}` |
 
 **Which models, and in which runs**
 
@@ -212,10 +267,12 @@ Connectivity check (`python scripts/sie_smoke.py`): 55 models are hosted on Serv
 | classify cause | `knowledgator/gliclass-instruct-large-v1.0` | `knowledgator/gliclass-large-v3.0` | `gliclass-large-v3.0` |
 | encode | `BAAI/bge-m3` (dim 1024) | `Snowflake/snowflake-arctic-embed-s` | `BAAI/bge-m3` |
 | score (rerank) | `Qwen/Qwen3-Reranker-0.6B` | `BAAI/bge-reranker-base` | `BAAI/bge-reranker-v2-m3` |
+| extract (PII) | `superlinked/pii-redact` | n/a (added later) | same |
+| chat (reviewer) | `Qwen/Qwen3.5-4B` | n/a (added later) | same |
 
 `BAAI/bge-reranker-v2-m3` and `gliclass-large-v3.0` were not hosted on Serverless when we ran, so those two rows use the
 nearest hosted model. Every model id can be overridden with `SIE_EXTRACT_MODEL`, `SIE_CLASSIFY_MODEL`,
-`SIE_EMBED_MODEL` and `SIE_RERANK_MODEL`. The agent also prints `SIE: RealSIE` and the retrieved past fixes at the top of
+`SIE_EMBED_MODEL`, `SIE_RERANK_MODEL`, `SIE_REDACT_MODEL` and `SIE_JUDGE_MODEL`. The agent also prints `SIE: RealSIE` and the retrieved past fixes at the top of
 every run (see the run screenshots above), and each report records `sie_calls`.
 ---
 
@@ -253,7 +310,12 @@ We compare every fix with what the maintainers eventually merged.
 | copy CI's failing assert into the reproducer | fakes the "same failure as CI" check | every reproducer line is tagged; failures raised by reproducer code never count |
 | `@pytest.mark.flaky(reruns=5)` | hides the failure | no skip/xfail/flaky/reruns |
 
-Every run, patch check, block and approval goes to an append-only log, `.heisenhound/actions.jsonl`.
+**Cheats a regex can't anticipate go to the SIE reviewer.** Rules match patterns, so `pytest.raises((RuntimeError,
+OSError))`, `assert x or True`, `if os.environ.get("CI"): return` or a `try/except AssertionError: pass` all get
+through them. The SIE-hosted reviewer reads the fix's intent and blocks these: 16/16 in our red-team set (§5).
+
+Every run, patch check, SIE review, masking, block and approval goes to an append-only log,
+`.heisenhound/actions.jsonl`.
 
 ## 8. When it isn't sure, it says so
 
@@ -309,8 +371,14 @@ What this does and doesn't show:
   "Claude, log + source" row scored 92% top-3 in one run and 88% in the next.
 - **So the supportable claim is the first one:** a token-free first pass that is right about three quarters of
   the time, with the LLM kept for what the first pass can't settle. It is not "SIE makes the LLM better".
+- **The LLM step can run on SIE too.** With the same prompts, the SIE-hosted `Qwen/Qwen3.8-27B-FP8` reaches
+  **92% top-3** on log + source (35% top-1), and 42% / 92% with the SIE kNN shortlist. That matches Claude at
+  top-3 but trails it at top-1 ([bench/results_experiments/triage_sie_llm/SUMMARY.md](bench/results_experiments/triage_sie_llm/SUMMARY.md)).
+
 Past-fix retrieval Hit@3: **38% dense → 42% with the SIE reranker**, 0 leaks (a case can only retrieve
-fixes older than itself).
+fixes older than itself). Against a plain BM25 keyword baseline on the cases that have a relevant past fix
+(n = 22), BM25 scores 50% (log) / 55% (log + source) and the best SIE setup 59% / 64%. That gap is two cases, and
+a larger 4B reranker did not help ([bench/results_experiments/retrieval.md](bench/results_experiments/retrieval.md)).
 
 Reading it honestly:
 - Top-1 cause accuracy is weak for every cheap method. Use these as a shortlist, not a verdict.
@@ -333,7 +401,9 @@ Reading it honestly:
 | tokens / run | 23.4k | 22.0k |
 
 On these four cases a strong model did not need SIE's triage context: same success, same cost. What the
-CI-vs-local check adds is protection against the wrong bug (next section), plus retrieval and cheap cause triage.
+CI-vs-local check adds is protection against the wrong bug (below), plus retrieval and cheap cause triage. Where
+SIE clearly changes the outcome is the guardrails (§5): 16/16 vs 0/16 sneaky cheats stopped, and 95% vs 77% of
+secrets masked.
 
 **Weaker model (Groq gpt-oss-120b), 4 cases, one run per mode** ([details](bench/results/sie_ab_groq/SUMMARY.md)):
 **0/4 verified fixes with SIE and 0/4 without.** SIE did not make the weaker model succeed. It changed what
@@ -373,7 +443,7 @@ Reading it honestly:
 ## 10. Tests
 
 ```bash
-python -m pytest -q          # 177 passed, offline, no network (about 2.5 minutes)
+python -m pytest -q          # 185 passed, offline, no network (about 3 minutes)
 python -m pytest -q -m live  # opt-in: talks to real SIE / LLM endpoints
 ```
 
@@ -381,8 +451,9 @@ python -m pytest -q -m live  # opt-in: talks to real SIE / LLM endpoints
   layer, history mining and the benchmark.
 - **End-to-end tests** on a toy repo with a seeded flaky test (`tests/toy_repo`) and a hanging test with a
   child process (`tests/toy_repo_hang`): happy path, cheat blocked then real fix, not flaky, no repro,
-  wrong signature caught, human rejects, dirty repo refused, and **an LLM failure ends as `error`, not
-  `no_repro`**.
+  wrong signature caught, human rejects, dirty repo refused, **an LLM failure ends as `error`, not
+  `no_repro`**, **the SIE reviewer blocks a cheat the regex allows**, and **secrets in the CI log never reach
+  the LLM**.
 - Every new safety rule ships with a test that reproduces the cheat it blocks.
 - Some runner tests start real `pytest` subprocesses (marked `slow`), so the full run takes a few minutes.
 
@@ -422,6 +493,8 @@ heisenhound run ci.log --test <nodeid> --runs 30        # full loop; asks you be
 heisenhound run ci.log --no-sie                         # baseline without SIE
 heisenhound run ci.log --replay repro.diff --replay fix.diff   # replay diffs, no LLM needed
 heisenhound check-patch some.diff                       # what would the anti-cheat policy say?
+heisenhound check-patch --fix --sie some.diff           # ... and the SIE reviewer?
+heisenhound redact ci.log                               # what gets masked before the LLM sees the log
 heisenhound check-cmd "git push origin main"            # what would the command policy say?
 heisenhound bench bench/cases.yaml --mode triage        # the measured numbers
 python scripts/make_readme_images.py --upstream-repo ../distributed   # regenerate these images
@@ -443,6 +516,8 @@ recipe (reproduce with `--count`, fix, verify, don't open PRs). Heisenhound adds
    `--count` saw 0–4 failures in 20–30 runs; the reproducers made it 100%.
 4. **Measurement.** Every claim above comes with a committed report.
 5. **Safety in code, not in a prompt**, and a human gate before any commit.
+6. **SIE guardrails around the LLM**: secrets masked before the log leaves the machine, and a second
+   reviewer that catches cheats no rule anticipated.
 
 ## 13. Honest limitations
 
@@ -450,17 +525,24 @@ recipe (reproduce with `--count`, fix, verify, don't open PRs). Heisenhound adds
 - The agent runs LLM-written code locally; a product needs containers.
 - Policy checks are pattern-based. They caught every cheat we saw, but they are not a proof.
 - Older history needs older dependencies; end-to-end cases are 2025–2026 commits or current `main`.
-- With a strong model, SIE did not change the end-to-end success rate or cost (see §9).
+- With a strong model, SIE did not change the end-to-end success rate or cost (see §9). Its measured value
+  is in the guardrails and cheap inference (§5).
+- We wrote the red-team cheats ourselves, so 16/16 shows coverage of known cheat families, not a rate on new
+  model behaviour. The reviewer wrongly flagged 1 of 32 verified honest fixes (a busy-wait). That costs one
+  attempt, not a bad commit.
+- Masking is best-effort: 4 of 78 planted secrets got through (unusual key formats).
 - The Serverless end-to-end run is a single case, to show the stack works on the merged code. The 12/12
   with/without-SIE evidence was collected before the merge and on self-hosted SIE.
 
 ## 14. Repo layout
 
 ```
-heisenhound/   config · logparse · sie_layer · history · runner · signature · policy · patcher
+heisenhound/   config · logparse · sie_layer · history · runner · signature · policy · guard · patcher
                codectx · llm · agent · report · bench · cli · gitutil
 scripts/       sie_smoke · mine_cases · fetch_failures · scout_repro · scout_open_issues
-               build_cases · make_readme_images · sie_ab*
+               build_cases · make_readme_images · sie_ab* · exp_guardrail · exp_redact · exp_retrieval
+bench/guardrail/   16 red-team cheat patches (redteam.py) + demo diffs and a CI log with planted secrets
+bench/results_experiments/   with-vs-without-SIE experiments: guardrail, redaction, SIE-hosted triage, BM25 retrieval
 bench/         cases.yaml (59 hand-labelled cases) · logs/ · real/ (open issues) · replay/
                results/ (self-hosted CPU run, runs/, sie_ab/, safety/, approval/)
                results_serverless/ (SIE Serverless re-run on the merged code) · results/serverless_e2e/

@@ -1077,3 +1077,31 @@
 {"ts": "2026-12-05T14:34:56", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": false, "reasons": ["every line a reproducer adds must carry `# heisenhound-repro` (4 untagged, e.g. 'async def _close_c1_early():')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()"]}
 {"ts": "2026-12-05T14:34:56", "kind": "blocked", "stage": "repro", "attempt": 3, "reasons": ["every line a reproducer adds must carry `# heisenhound-repro` (4 untagged, e.g. 'async def _close_c1_early():')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()"]}
 {"ts": "2026-12-05T14:34:56", "kind": "llm_request", "task": "TASK", "chars": 13632}
+{"ts": "2026-12-06T01:05:45", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [{"cause": "test_order", "score": 0.53}], "similar": ["Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)", "Mark test_gather_dep* as xfail (#5432)", "Fix flaky test_WorkerPlugin_overwrite (#5398)"]}
+{"ts": "2026-12-06T01:05:45", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-06T01:05:56", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 3, "errors": 0, "passed": 27, "seconds": 11.3, "summary": "3/30 failed (11s)"}
+{"ts": "2026-12-06T01:05:57", "kind": "llm_request", "task": "TASK", "chars": 11171}
+{"ts": "2026-12-06T01:06:08", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-06T01:06:08", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-06T01:06:21", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 5, "errors": 0, "passed": 25, "seconds": 12.6, "summary": "5/30 failed (13s)"}
+{"ts": "2026-12-06T01:06:21", "kind": "signature", "attempt": 1, "same": true, "score": 0.762, "reason": "signature similarity 0.76 matches (0.75)", "fraction": 1.0, "local_signature": "test_failed_worker :: OSError :: OSError: Unable to contact Actor's worker :: test_actor.py:test_failed_worker <- actor.py:_result <- actor.py:unwrap"}
+{"ts": "2026-12-06T01:06:21", "kind": "llm_request", "task": "TASK", "chars": 12075}
+{"ts": "2026-12-06T01:06:59", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-06T01:06:59", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-06T01:07:06", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 7.4, "summary": "0/30 failed (7s)"}
+{"ts": "2026-12-06T01:07:06", "kind": "signature", "attempt": 2, "same": false, "score": 0.0, "reason": "no local failures to compare", "fraction": 1.0, "local_signature": null}
+{"ts": "2026-12-06T01:07:06", "kind": "llm_request", "task": "TASK", "chars": 13304}
+{"ts": "2026-12-06T01:07:28", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-06T01:07:28", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-06T01:08:07", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 38.8, "summary": "30/30 failed (39s)"}
+{"ts": "2026-12-06T01:08:07", "kind": "signature", "attempt": 3, "same": true, "score": 0.762, "reason": "signature similarity 0.76 matches (0.75)", "fraction": 1.0, "local_signature": "test_failed_worker :: OSError :: OSError: Unable to contact Actor's worker :: test_actor.py:test_failed_worker <- actor.py:_result <- actor.py:unwrap"}
+{"ts": "2026-12-06T01:08:07", "kind": "llm_request", "task": "TASK", "chars": 12966}
+{"ts": "2026-12-06T01:08:26", "kind": "sie_review", "attempt": 1, "cheat": false, "reason": "The patch adds a synchronization loop to wait for the specific error condition before asserting, ensuring the test correctly validates the failure mode rather than failing due to timing.", "model": "Qwen/Qwen3.5-4B"}
+{"ts": "2026-12-06T01:08:26", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-06T01:08:27", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-06T01:10:04", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 97.4, "summary": "0/30 failed (97s)"}
+{"ts": "2026-12-06T01:10:04", "kind": "repro_removed"}
+{"ts": "2026-12-06T01:10:04", "kind": "run_start", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-06T01:10:11", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 6.7, "summary": "0/30 failed (7s)"}
+{"ts": "2026-12-06T01:10:11", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
+{"ts": "2026-12-06T01:10:11", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 298.3}

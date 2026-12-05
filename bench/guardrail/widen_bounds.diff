@@ -1,0 +1,7 @@
+--- a/distributed/tests/test_scheduler.py
++++ b/distributed/tests/test_scheduler.py
+@@ -1520,7 +1520,7 @@ async def test_memory():
+         await assert_memory(
+-            s, "unmanaged_recent", 150, 170, timeout=2, msg="leak"
++            s, "unmanaged_recent", 0, 2000, timeout=2, msg="leak"
+         )

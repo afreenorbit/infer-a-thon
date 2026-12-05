@@ -27,6 +27,8 @@ MAX_EXTRACT_CHARS = 2000   # GLiNER/GLiClass context is small; keep the tail (er
 MAX_EMBED_CHARS = 6000
 MAX_RERANK_CHARS = 1500
 MIN_ENTITY_SCORE = 0.4
+REDACT_CHUNK = 1500      # pii-redact context; chunks are cached independently
+MIN_PII_SCORE = 0.5
 EMBED_BATCH = 8         # small batches: bge-m3 on a CPU-only SIE is slow per batch
 
 
@@ -122,6 +124,8 @@ class RealSIE:
         self.classify_model = env("SIE_CLASSIFY_MODEL", config.CLASSIFY_MODEL)
         self.embed_model = env("SIE_EMBED_MODEL", config.EMBED_MODEL)
         self.rerank_model = env("SIE_RERANK_MODEL", config.RERANK_MODEL)
+        self.judge_model = env("SIE_JUDGE_MODEL", config.JUDGE_MODEL)
+        self.redact_model = env("SIE_REDACT_MODEL", config.REDACT_MODEL)
         self.cache = DiskCache(cache_path)
         self.calls = 0
         self.cache_hits = 0
@@ -232,6 +236,37 @@ class RealSIE:
         scored = dict((int(i), float(s)) for i, s in rows)
         scored.update({i: 0.0 for i in range(len(docs)) if i not in sendable})
         return sorted(scored.items(), key=lambda x: -x[1])
+
+
+    def judge(self, system: str, user: str) -> str:
+        """One answer from the SIE-hosted judge LLM (chat_completions, temperature 0, cached)."""
+        def call():
+            res = self.client.chat_completions(
+                self.judge_model, [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                max_tokens=400, temperature=0, read_timeout_s=180,
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}})
+            choice = (res["choices"] if isinstance(res, dict) else res.choices)[0]
+            msg = choice["message"] if isinstance(choice, dict) else choice.message
+            return (msg["content"] if isinstance(msg, dict) else msg.content) or ""
+
+        return self._cached(DiskCache.key("judge", self.judge_model, system, user), call)
+
+    def pii_spans(self, text: str) -> list[tuple[int, int, str]]:
+        """(start, end, label) of secrets/PII found by SIE's redaction model, chunked, cached."""
+        out: list[tuple[int, int, str]] = []
+        for off in range(0, len(text or ""), REDACT_CHUNK):
+            chunk = text[off:off + REDACT_CHUNK]
+            if not chunk.strip():
+                continue
+
+            def call(chunk=chunk):
+                res = self.client.extract(self.redact_model, self._item(chunk), labels=config.REDACT_LABELS)
+                return [[int(e["start"]), int(e["end"]), e["label"], float(e.get("score", 1.0))]
+                        for e in res.get("entities", []) if e.get("label") and e.get("end") is not None]
+
+            ents = self._cached(DiskCache.key("pii", self.redact_model, config.REDACT_LABELS, chunk), call)
+            out += [(off + s, off + e, lbl) for s, e, lbl, sc in ents if sc >= MIN_PII_SCORE]
+        return out
 
 
 # --------------------------------------------------------------------------------------------

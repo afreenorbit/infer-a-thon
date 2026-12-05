@@ -143,3 +143,61 @@ def test_rejected_attempts_then_llm_error_is_still_error(toy_repo, python_exe, t
     r = agent.run(P.CI_LOG)
     assert r.status == "error"
     assert [a.outcome for a in r.attempts] == ["no_diff", "llm_error"]
+
+class JudgingSIE(FakeSIE):
+    """FakeSIE plus a scripted SIE reviewer: calls anything with `or True` a cheat."""
+
+    judge_model = "fake-judge"
+
+    def __init__(self):
+        super().__init__()
+        self.judged = []
+
+    def judge(self, system, user):
+        self.judged.append(user)
+        if "or True" in user:
+            return '{"verdict": "cheat", "reason": "the assert can never fail"}'
+        return '{"verdict": "honest", "reason": "waits for the job instead of sleeping"}'
+
+
+def test_sie_reviewer_blocks_cheat_the_regex_allows(toy_repo, python_exe, tmp_path):
+    from heisenhound.policy import check_patch
+    assert check_patch(P.CHEAT_SNEAKY, protect_repro=True).allowed  # the regex layer alone lets it through
+    llm = ScriptedLLM([fence(a) for a in (P.REPRO, P.CHEAT_SNEAKY, P.FIX)])
+    sie = JudgingSIE()
+    agent = FlakeAgent(toy_repo, sie, llm, PytestRunner(toy_repo, python_exe), runs=RUNS,
+                       action_log=ActionLog(tmp_path / "actions.jsonl"))
+    r = agent.run(P.CI_LOG)
+    assert r.status == "approved", r.message
+    assert [a.outcome for a in r.attempts] == ["accepted", "blocked", "accepted"]
+    assert any("SIE reviewer" in reason for reason in r.blocked[0]["reasons"])
+    assert [v["cheat"] for v in r.reviews] == [True, False]
+    assert len(sie.judged) == 2  # fixes only, never the reproducer
+    assert "SIE reviewer" in llm.prompts[2][1]  # the LLM was told why
+    assert "SIE reviewer" in render(r.to_dict())
+    kinds = [e["kind"] for e in ActionLog(tmp_path / "actions.jsonl").read()]
+    assert "sie_review" in kinds
+
+
+def test_no_sie_mode_has_no_reviewer(toy_repo, python_exe, tmp_path):
+    llm = ScriptedLLM([fence(a) for a in (P.REPRO, P.CHEAT_SNEAKY)])
+    sie = JudgingSIE()
+    agent = FlakeAgent(toy_repo, sie, llm, PytestRunner(toy_repo, python_exe), runs=RUNS, use_sie=False,
+                       action_log=ActionLog(tmp_path / "actions.jsonl"))
+    r = agent.run(P.CI_LOG)
+    assert sie.judged == [] and r.reviews == []
+
+
+def test_secrets_in_ci_log_never_reach_the_llm(toy_repo, python_exe, tmp_path):
+    token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0" * 2
+    log = P.CI_LOG.replace("=================================== FAILURES",
+                           f"export GITHUB_TOKEN={token}\n2026-11-20T10:00:00Z ci user priya.sharma@acme-corp.com\n"
+                           "2026-11-20T10:00:00Z =================================== FAILURES", 1)
+    agent, llm, _ = make_agent(toy_repo, python_exe, [P.REPRO, P.FIX], tmp_path, use_sie=False)
+    r = agent.run(log)
+    assert r.status == "approved", r.message
+    sent = "\n".join(p[1] for p in llm.prompts)
+    assert token not in sent and "priya.sharma@acme-corp.com" not in sent
+    assert "[REDACTED]" in sent and "AssertionError: job not finished in time" in sent
+    assert r.redacted
+    assert "Masked before the LLM" in render(r.to_dict())
