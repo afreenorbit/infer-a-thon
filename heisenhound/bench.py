@@ -1,16 +1,17 @@
 """Benchmark harness — the measured numbers.
 
-* triage    (10b): top-1 / top-3 cause accuracy vs hand labels — SIE GLiClass vs keyword baseline
+- triage    (10b): top-1 / top-3 cause accuracy vs hand labels — SIE GLiClass vs keyword baseline
                    (FakeSIE) [vs LLM-from-raw-log with --llm-baseline]; with cost (ms, calls, tokens).
-* retrieval (10c): for each case, search the past-fix index restricted to ancestors of the case's
+- retrieval (10c): for each case, search the past-fix index restricted to ancestors of the case's
                    parent commit (no leakage). Hit@3 = a retrieved fix touches the same test file
                    or a source file the real fix touched. Dense-only vs dense+rerank.
-* e2e       (10d): full agent on reproducible cases, with vs without SIE (auto-approve, no commit).
+- e2e       (10d): full agent on reproducible cases, with vs without SIE (auto-approve, no commit).
 """
 
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -19,7 +20,34 @@ from typing import Callable
 import yaml
 
 from .config import CAUSE_LABELS, Settings
-from .logparse import parse_log, tail
+from .logparse import Failure, parse_log, tail, traceback_clues
+
+# `key_lines()` of a failure parsed from a bare fragment has no test id: "FAILED  - msg" / "FAILED".
+_NO_NODEID_RE = re.compile(r"^(FAILED|ERROR)(  - |(?=\n)|$)")
+MAX_CLUES = 25
+DEFAULT_OUT = "bench/results"
+
+
+def _clip_head_tail(text: str, limit: int) -> str:
+    if limit <= 0 or len(text) <= limit:
+        return text
+    keep = max(limit // 2 - 12, 1)
+    return text[:keep] + "\n... [clipped] ...\n" + text[-keep:]
+
+
+def _matched_failure(case: "Case") -> Failure | None:
+    """Return the parsed Failure matching this case's test name, or the first parsed failure."""
+    raw = case.failure_text()
+    if not raw:
+        return None
+    fails = parse_log(raw)
+    if not fails:
+        return None
+    name = case.nodeid.split("::")[-1].split("[")[0]
+    for f in fails:
+        if f.test_name == name:
+            return f
+    return fails[0]
 
 
 @dataclass
@@ -40,7 +68,7 @@ class Case:
         if not self.failure_log:
             return ""
         p = Path(self.base_dir) / self.failure_log
-        return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+        return p.read_text(encoding="utf-8", errors="replace") if p.is_file() else ""
 
     def query_text(self) -> str:
         """The same text the agent would classify: key lines of the parsed failure."""
@@ -52,6 +80,24 @@ class Case:
                 return f.key_lines()
         return fails[0].key_lines() if fails else tail(raw, 60)
 
+    def clue_text(self) -> str:
+        """`query_text()` plus what it drops, for keyword matching. `query_text()` itself stays
+        unchanged because it is the SIE cache key for zero-shot and kNN.
+        - the case's nodeid when the parsed failure has none (pasted fragments),
+        - a CLUES: block of `>` source lines, Python-style frames + code lines, chained exceptions."""
+        text = self.query_text()
+        if self.nodeid:
+            m = _NO_NODEID_RE.match(text)
+            if m:
+                sep = " - " if m.group(2) else ""
+                text = f"{m.group(1)} {self.nodeid}{sep}{text[m.end():]}"
+            elif not text.startswith(("FAILED ", "ERROR ")):
+                text = f"FAILED {self.nodeid}\n{text}"
+        extra = [c for c in traceback_clues(self.failure_text()) if c.strip() not in text]
+        if extra:
+            text += "\nCLUES:\n" + "\n".join(extra[-MAX_CLUES:])
+        return text
+
     def test_source(self, repo: str | Path | None) -> str:
         """Source of the failing test at the pre-fix commit (what a maintainer reads next to the log).
         Never the fix: `parent_sha` is the commit *before* the fix."""
@@ -61,8 +107,20 @@ class Case:
                          self.nodeid.split("::")[-1].split("[")[0])
 
     def context_text(self, repo: str | Path | None, max_src: int = 2500) -> str:
+        """Build rich clue text: key error lines + exact failing/suspended line + pre-fix test source."""
+        parts = [self.query_text()]
+        matched = _matched_failure(self)
+        clue_lines: list[str] = []
+        if matched and matched.failing_line:
+            clue_lines.append(f"FAILING LINE: {matched.failing_line}")
+        if matched and matched.suspended_line and matched.suspended_line != matched.failing_line:
+            clue_lines.append(f"SUSPENDED LINE: {matched.suspended_line}")
+        if clue_lines:
+            parts.append("\n".join(clue_lines))
         src = self.test_source(repo)
-        return self.query_text() + ("\n\nTEST SOURCE:\n" + src[:max_src] if src else "")
+        if src:
+            parts.append("TEST SOURCE:\n" + _clip_head_tail(src, max_src))
+        return "\n\n".join(parts)
 
 
 def source_at(repo: str | Path, sha: str, path: str, func: str) -> str:
@@ -82,66 +140,131 @@ def source_at(repo: str | Path, sha: str, path: str, func: str) -> str:
 
 
 def load_cases(path: str | Path) -> list[Case]:
+    """Cases from a YAML list of mappings. Raises ValueError naming the bad row."""
+    from dataclasses import MISSING
     path = Path(path)
     rows = yaml.safe_load(path.read_text(encoding="utf-8")) or []
-    known = set(Case.__dataclass_fields__)
-    return [Case(**{k: v for k, v in r.items() if k in known}, base_dir=str(path.parent)) for r in rows]
+    if not isinstance(rows, list):
+        raise ValueError(f"{path}: expected a list of cases, got {type(rows).__name__}")
+    fields = Case.__dataclass_fields__
+    known = set(fields) - {"base_dir"}
+    required = [n for n, f in fields.items() if f.default is MISSING and f.default_factory is MISSING]
+    cases: list[Case] = []
+    first_row: dict[str, int] = {}
+    for i, r in enumerate(rows, 1):
+        if not isinstance(r, dict):
+            raise ValueError(f"{path}: row {i} must be a mapping, got {type(r).__name__}: {r!r:.80}")
+        missing = [n for n in required if n not in r]
+        if missing:
+            raise ValueError(f"{path}: row {i} (id={r.get('id', '?')!r}) is missing {', '.join(missing)}")
+        cid = "" if r["id"] is None else str(r["id"]).strip()  # YAML `id: 7` is an int
+        if not cid:
+            raise ValueError(f"{path}: row {i} has an empty id")
+        if cid in first_row:  # kNN leave-one-out and --only are keyed by id
+            raise ValueError(f"{path}: row {i} repeats id {cid!r} (first used in row {first_row[cid]})")
+        first_row[cid] = i
+        fields_in = {k: v for k, v in r.items() if k in known}
+        fields_in["id"] = cid
+        cases.append(Case(**fields_in, base_dir=str(path.parent)))
+    return cases
 
 
 # ------------------------------------------------------------------------------------------
 # 10b triage accuracy
 # ------------------------------------------------------------------------------------------
 
-Classifier = Callable[[str], list[str]]  # text -> ranked cause keys
+def _labelled(cases: list[Case]) -> list[Case]:
+    """Cases with a known cause label and a failure log that isn't blank."""
+    return [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text().strip()]
+
+
+Classifier = Callable[[str], list[str]]       # text -> ranked cause keys
+CaseClassifier = Callable[[Case], list[str]]  # case -> ranked cause keys (what eval_triage calls)
+
+
+def on_text(fn: Classifier, text_of: Callable[[Case], str] = Case.query_text) -> CaseClassifier:
+    """Adapt a text-only classifier to the case interface."""
+    return lambda case: fn(text_of(case))
 
 
 def sie_classifier(sie) -> Classifier:
     return lambda text: [c.cause for c in sie.classify_cause(text)]
 
 
-def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None
-                   ) -> Classifier:
-    """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures
-    (leave-one-out: a text never votes for itself). Learns the repo's own failure vocabulary instead
-    of relying on zero-shot label descriptions."""
-    import numpy as np
-    labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
-    text_of = text_of or Case.query_text
-    texts = [text_of(c) for c in labelled]
-    keys = [c.query_text() for c in labelled]  # eval_triage passes query_text; map it to our text
-    vecs = sie.embed(texts) if texts else np.zeros((0, 1))
+def keyword_classifier(fake=None) -> Classifier:
+    """The bench's keyword baseline: FakeSIE keyword scores, but [] when no keyword matches, so
+    "no signal" is a miss instead of the label-order default (timing first). FakeSIE itself still
+    returns every label, which the agent relies on."""
+    if fake is None:
+        from .sie_layer import FakeSIE
+        fake = FakeSIE()
 
     def classify(text: str) -> list[str]:
-        own = keys.index(text) if text in keys else -1
-        q = vecs[own] if own >= 0 else sie.embed([text])[0]
+        scores = fake.classify_cause(text)
+        return [s.cause for s in scores] if any(s.score > 0 for s in scores) else []
+    return classify
+
+
+def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None
+                   ) -> CaseClassifier:
+    """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures.
+    Leave-one-out is keyed by `case.id`, so two cases with identical text still see each other
+    (and never themselves). Learns the repo's own failure vocabulary instead of relying on
+    zero-shot label descriptions."""
+    import numpy as np
+    if k < 1:
+        raise ValueError(f"knn_classifier: k must be >= 1, got {k}")
+    labelled = _labelled(cases)
+    if not labelled:  # nothing to vote with: default label order, no SIE calls
+        return lambda case: list(CAUSE_LABELS)
+    text_of = text_of or Case.query_text
+    texts = [text_of(c) for c in labelled]
+    index = {c.id: i for i, c in enumerate(labelled)}
+    vecs = sie.embed(texts)
+
+    def classify(case: Case) -> list[str]:
+        own = index.get(case.id, -1)
+        q = vecs[own] if own >= 0 else sie.embed([text_of(case)])[0]
         sims = vecs @ q
-        order = [i for i in np.argsort(-sims) if i != own and texts[i] != text][:k]  # leave one out
+        # stable: equal similarities keep case order, so the k-th neighbour is reproducible
+        order = [i for i in np.argsort(-sims, kind="stable") if i != own][:k]  # leave one out
         votes: dict[str, float] = {}
         for i in order:
             votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0)
-        ranked = sorted(votes, key=lambda c: -votes[c])
+        cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
+        ranked = sorted(votes, key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
         return ranked + [c for c in CAUSE_LABELS if c not in ranked]
     return classify
 
 
-def fused_classifier(*classifiers: Classifier, weights: tuple[float, ...] | None = None) -> Classifier:
-    """Reciprocal-rank fusion of several ranked classifiers."""
-    weights = weights or (1.0,) * len(classifiers)
+def fused_classifier(*classifiers: CaseClassifier, weights: tuple[float, ...] | None = None
+                     ) -> CaseClassifier:
+    """Reciprocal-rank fusion: each classifier adds w / (rank + 2) per label, counting a label at most
+    once per output (its first position). Equal scores are common (two mirrored rankings tie exactly)
+    and are broken by the first classifier's rank; labels it doesn't rank follow in the order the
+    later classifiers first list them."""
+    if weights is None:
+        weights = (1.0,) * len(classifiers)
+    if len(weights) != len(classifiers):
+        raise ValueError(f"fused_classifier: {len(weights)} weights for {len(classifiers)} classifiers")
 
-    def classify(text: str) -> list[str]:
+    def classify(case: Case) -> list[str]:
         score: dict[str, float] = {}
+        first_seen: dict[str, int] = {}  # first classifier's rank, then later classifiers' order
         for fn, w in zip(classifiers, weights):
-            for r, c in enumerate(fn(text)):
+            for r, c in enumerate(dict.fromkeys(fn(case) or [])):  # None counts as "no ranking"
                 score[c] = score.get(c, 0.0) + w / (r + 2)
-        return sorted(score, key=lambda c: -score[c])
+                first_seen.setdefault(c, len(first_seen))
+        return sorted(score, key=lambda c: (-score[c], first_seen[c]))
     return classify
 
 
-def llm_context_classifier(llm, cases: list[Case], repo) -> Classifier:
-    """LLM sees the failure *and* the test source, and ranks three causes."""
+def llm_context_classifier(llm, cases: list[Case], repo) -> CaseClassifier:
+    """LLM sees the failure *and* the test source, and ranks three causes. Keyed by `case.id`, so
+    cases with identical query text each get their own context."""
     from .agent import llm_rank_causes
-    by_key = {c.query_text(): c for c in cases}
-    return lambda text: llm_rank_causes(llm, by_key[text].context_text(repo) if text in by_key else text)
+    by_id = {c.id: c for c in cases}
+    return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo))
 
 
 def llm_classifier(llm) -> Classifier:
@@ -149,16 +272,17 @@ def llm_classifier(llm) -> Classifier:
     return lambda text: [llm_classify(llm, text)]
 
 
-def eval_triage(cases: list[Case], classifiers: dict[str, tuple[Classifier, object]]) -> dict:
-    """classifiers: name -> (fn, cost_object_with_calls/tokens or None)."""
-    labelled = [c for c in cases if c.cause in CAUSE_LABELS and c.failure_text()]
+def eval_triage(cases: list[Case], classifiers: dict[str, tuple[CaseClassifier, object]]) -> dict:
+    """classifiers: name -> (fn(case) -> ranked causes, cost_object_with_calls/tokens or None).
+    Wrap text-only classifiers with `on_text`."""
+    labelled = _labelled(cases)
     rows, summary = [], {}
     for name, (fn, cost_obj) in classifiers.items():
         top1 = top3 = 0
         t0 = time.perf_counter()
         tok0 = _tokens(cost_obj)
         for c in labelled:
-            ranked = fn(c.query_text())
+            ranked = fn(c)
             hit1, hit3 = ranked[:1] == [c.cause], c.cause in ranked[:3]
             top1 += hit1
             top3 += hit3
@@ -280,32 +404,25 @@ def eval_e2e(cases: list[Case], repo: str | Path, factory: AgentFactory,
 # summary
 # ------------------------------------------------------------------------------------------
 
-def write_summary(results: dict, out_dir: str | Path) -> Path:
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    for name, res in results.items():
-        (out / f"{name}.json").write_text(json.dumps(res, indent=2, default=str), encoding="utf-8")
-    lines = ["# Heisenhound benchmark summary", ""]
-    if "triage" in results:
-        s = results["triage"]["summary"]
+def _section_lines(name: str, res: dict) -> list[str]:
+    """SUMMARY.md lines for one result section. Raises KeyError/TypeError on a malformed section."""
+    lines: list[str] = []
+    s = res["summary"]
+    if name == "triage":
         lines += ["## 10b. Cause classification (top-k accuracy vs hand labels)", "",
                   "| classifier | n | top-1 | top-3 | ms / case | LLM tokens |", "|---|---|---|---|---|---|"]
-        for name, v in s.items():
-            if name == "majority_class":
+        for cname, v in s.items():
+            if cname == "majority_class":
                 continue
-            lines.append(f"| {name} | {v['n']} | {v['top1']:.0%} | {v['top3']:.0%} | {v['ms_per_case']} | {v['llm_tokens']} |")
+            lines.append(f"| {cname} | {v['n']} | {v['top1']:.0%} | {v['top3']:.0%} | {v['ms_per_case']} | {v['llm_tokens']} |")
         m = s.get("majority_class")
         if m:
             lines.append(f"| always `{m['label']}` (majority) | {m['n']} | {m['top1']:.0%} | — | 0 | 0 |")
-        lines.append("")
-    if "retrieval" in results:
-        s = results["retrieval"]["summary"]
+    elif name == "retrieval":
         lines += ["## 10c. Past-fix retrieval (no leakage: only ancestors of the pre-fix commit)", "",
                   "| retrieval | n | Hit@3 (same test file / touched file) | leaks |", "|---|---|---|---|"]
         lines += [f"| {m} | {v['n']} | {v['hit@3']:.0%} | {v['leaks']} |" for m, v in s.items()]
-        lines.append("")
-    if "e2e" in results:
-        s = results["e2e"]["summary"]
+    elif name == "e2e":
         cols = list(s)
         lines += ["## 10d. End-to-end, with vs without SIE", "", "| metric | " + " | ".join(cols) + " |",
                   "|---|" + "---|" * len(cols)]
@@ -314,51 +431,122 @@ def write_summary(results: dict, out_dir: str | Path) -> Path:
             lines.append(f"| {metric} | " + " | ".join(str(s[c][metric]) for c in cols) + " |")
         lines.append("")
         lines += ["| case | SIE | status | repro | fix w/ repro | fix w/o repro | tokens |", "|---|---|---|---|---|---|---|"]
-        for r in results["e2e"]["rows"]:
+        for r in res["rows"]:
             fmt = lambda d: f"{d['failed'] + d['errors']}/{d['count']}" if d else "—"
             lines.append(f"| {r['case']} | {'yes' if r['use_sie'] else 'no'} | {r['status']} | {fmt(r['repro'])} | "
                          f"{fmt(r['fix_with_repro'])} | {fmt(r['fix_without_repro'])} | {r['llm_tokens']} |")
-        lines.append("")
+    lines.append("")
+    return lines
+
+
+SECTIONS = ("triage", "retrieval", "e2e")
+MODES = SECTIONS + ("all",)
+
+
+def write_summary(results: dict, out_dir: str | Path, write_json=None) -> Path:
+    """Write `<name>.json` for each section in `write_json` (default: all of `results`) and SUMMARY.md
+    for every section in `results`."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for name, res in results.items():
+        if write_json is None or name in write_json:
+            (out / f"{name}.json").write_text(json.dumps(res, indent=2, default=str), encoding="utf-8")
+    lines = ["# Heisenhound benchmark summary", ""]
+    for name in SECTIONS:
+        if name in results:
+            lines += _section_lines(name, results[name])
     p = out / "SUMMARY.md"
     p.write_text("\n".join(lines), encoding="utf-8")
     return p
 
 
-def main(cases_path, mode="triage", out="bench/results", offline=False, index_dir=".heisenhound/index",
-         repo=None, only=None, runs=30, llm_baseline=False, console=None):
+def _load_sibling(path: Path, name: str, say) -> dict | None:
+    """A previously written `<name>.json`, or None (with a warning) if it is unreadable or malformed."""
+    try:
+        res = json.loads(path.read_text(encoding="utf-8"))
+        _section_lines(name, res)  # must render
+        return res
+    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError, AttributeError) as e:
+        say(f"warning: ignoring {path} ({type(e).__name__}: {e}); it is left as is and not in SUMMARY.md")
+        return None
+
+
+def _parse_only(only: str | None, cases: list[Case]) -> list[Case]:
+    if only is None or not only.strip():
+        return cases
+    ids = [s.strip() for s in only.split(",") if s.strip()]
+    if not ids:
+        raise ValueError(f"--only {only!r} names no case ids")
+    known = {c.id for c in cases}
+    unknown = [i for i in ids if i not in known]
+    if unknown:
+        raise ValueError(f"--only: unknown case id(s) {', '.join(unknown)}")
+    wanted = set(ids)
+    return [c for c in cases if c.id in wanted]
+
+
+def source_coverage(cases: list[Case], repo: str | Path | None) -> tuple[int, int]:
+    """(labelled cases whose pre-fix test source resolves, labelled cases)."""
+    labelled = _labelled(cases)
+    return sum(bool(c.test_source(repo)) for c in labelled), len(labelled)
+
+
+def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenhound/index",
+         repo=None, only=None, runs=30, llm_baseline=False, console=None, overwrite=False):
+    """Run the benchmark. `out` defaults to bench/results; existing result files there (or in `out`)
+    are only replaced with `overwrite=True`, so a casual run can't clobber committed numbers."""
     from .sie_layer import FakeSIE, make_sie
     say = console.print if console else print
+    if mode not in MODES:
+        raise ValueError(f"unknown mode {mode!r}; expected one of {', '.join(MODES)}")
+    run = SECTIONS if mode == "all" else (mode,)
+    out_dir = Path(out or DEFAULT_OUT)
+    targets = [out_dir / f"{name}.json" for name in run] + [out_dir / "SUMMARY.md"]
+    clobbered = [p.name for p in targets if p.exists()]
+    if clobbered and not overwrite:
+        raise FileExistsError(f"{out_dir} already has {', '.join(clobbered)}; pass --overwrite to replace "
+                              f"them or --out <new dir>")
     settings = Settings.from_env()
-    cases = load_cases(cases_path)
-    if only:
-        cases = [c for c in cases if c.id in only.split(",")]
+    cases = _parse_only(only, load_cases(cases_path))
     repo = repo or settings.target_repo
     sie = make_sie(settings, offline=offline)
     results = {}
-    existing = Path(out)
-    if mode in ("triage", "all"):
-        classifiers = {f"SIE ({type(sie).__name__})": (sie_classifier(sie), None),
+    if "triage" in run:
+        # Keywords read clue_text() (query_text + nodeid + traceback clues); SIE rows keep query_text().
+        keywords = on_text(keyword_classifier(FakeSIE()), text_of=Case.clue_text)
+        classifiers = {f"SIE ({type(sie).__name__})": (on_text(sie_classifier(sie)), None),
                        f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
-                       "keyword baseline": (sie_classifier(FakeSIE()), None)}
-        ctx = (lambda c: c.context_text(repo))
-        knn_ctx = knn_classifier(sie, cases, text_of=ctx)
-        classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
-        classifiers["SIE kNN log+source + keywords (fusion)"] = (
-            fused_classifier(knn_ctx, sie_classifier(FakeSIE())), None)
+                       "keyword baseline": (keywords, None)}
+        found, total = source_coverage(cases, repo) if repo and Path(repo).is_dir() else (0, len(_labelled(cases)))
+        if found == 0:
+            # Without sources these rows would silently be log-only; leave them out instead.
+            why = f"TARGET_REPO {repo!r} does not exist" if not (repo and Path(repo).is_dir()) else \
+                f"no test source resolved in {repo!r} for any of {total} cases"
+            say(f"warning: {why}; skipping the log+test source rows (kNN, fusion, LLM)")
+        else:
+            if found < total:
+                say(f"warning: test source resolved for only {found}/{total} cases in {repo!r}; "
+                    f"the others use log text only in the log+test source rows")
+            ctx = (lambda c: c.context_text(repo))
+            knn_ctx = knn_classifier(sie, cases, text_of=ctx)
+            classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
+            classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords), None)
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
             llm = make_llm(settings)
-            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (llm_classifier(llm), llm)
-            classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
-                llm_context_classifier(llm, cases, repo), llm)
+            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (
+                on_text(llm_classifier(llm)), llm)
+            if found:
+                classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
+                    llm_context_classifier(llm, cases, repo), llm)
         results["triage"] = eval_triage(cases, classifiers)
         say(results["triage"]["summary"])
-    if mode in ("retrieval", "all"):
+    if "retrieval" in run:
         from .history import FixIndex
         index = FixIndex.load(index_dir)
         results["retrieval"] = eval_retrieval(cases, index, sie, repo)
         say(results["retrieval"]["summary"])
-    if mode in ("e2e", "all"):
+    if "e2e" in run:
         from .agent import FlakeAgent, auto_approve
         from .history import FixIndex
         from .llm import make_llm
@@ -376,11 +564,14 @@ def main(cases_path, mode="triage", out="bench/results", offline=False, index_di
                               action_log=ActionLog(".heisenhound/actions.jsonl"))
         results["e2e"] = eval_e2e(cases, repo, factory)
         say(results["e2e"]["summary"])
-    # keep previously computed sections in SUMMARY.md
-    for name in ("triage", "retrieval", "e2e"):
-        f = existing / f"{name}.json"
+    computed = set(results)
+    # keep previously computed sections in SUMMARY.md (their files are not rewritten)
+    for name in SECTIONS:
+        f = out_dir / f"{name}.json"
         if name not in results and f.exists():
-            results[name] = json.loads(f.read_text(encoding="utf-8"))
-    path = write_summary(results, out)
+            prev = _load_sibling(f, name, say)
+            if prev is not None:
+                results[name] = prev
+    path = write_summary(results, out_dir, write_json=computed)
     say(f"wrote {path}")
     return results

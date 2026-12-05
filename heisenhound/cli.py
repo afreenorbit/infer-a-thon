@@ -257,13 +257,19 @@ def report(path: Path = Path(f"{STATE_DIR}/report.json")):
 
 
 @app.command()
-def bench(cases: Path = typer.Argument(Path("bench/cases.yaml")), mode: str = "triage", out: str = "bench/results",
+def bench(cases: Path = typer.Argument(Path("bench/cases.yaml")), mode: str = "triage",
+          out: Optional[str] = typer.Option(None, help="output dir (default bench/results)"),
+          overwrite: bool = typer.Option(False, help="replace existing result files in the output dir"),
           offline: bool = False, index_dir: str = INDEX_DIR, repo: Optional[str] = None,
           only: Optional[str] = None, runs: int = 30, llm_baseline: bool = False):
-    """Benchmark. mode: triage | retrieval | e2e | all."""
+    """Benchmark. mode: triage | retrieval | e2e | all. Refuses to replace existing results unless --overwrite."""
     from . import bench as B
-    B.main(cases, mode=mode, out=out, offline=offline, index_dir=index_dir, repo=repo, only=only,
-           runs=runs, llm_baseline=llm_baseline, console=console)
+    try:
+        B.main(cases, mode=mode, out=out, offline=offline, index_dir=index_dir, repo=repo, only=only,
+               runs=runs, llm_baseline=llm_baseline, console=console, overwrite=overwrite)
+    except (ValueError, FileExistsError, FileNotFoundError) as e:
+        console.print(f"[red]error:[/red] {e}")
+        raise typer.Exit(2)
 
 
 if __name__ == "__main__":

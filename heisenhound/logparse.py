@@ -31,7 +31,11 @@ COUNT_RE = re.compile(r"(\d+) (passed|failed|errors?|skipped|xfailed|xpassed|des
 
 
 def clean_lines(raw: str) -> list[str]:
-    """Strip ANSI codes, GHA job/step prefixes and timestamps; return lines."""
+    """Strip a leading BOM, ANSI codes, GHA job/step prefixes and timestamps; return lines.
+    None/'' -> []."""
+    if not raw:
+        return []
+    raw = raw.removeprefix("\ufeff")  # Windows editors / PowerShell 5 `Set-Content` write one
     out = []
     for line in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         line = ANSI_RE.sub("", line)
@@ -42,7 +46,11 @@ def clean_lines(raw: str) -> list[str]:
 
 
 def normalize_nodeid(nodeid: str) -> str:
-    """`a.py::test_x[3-30]` -> `a.py::test_x`; `a.py::test_x[p-3-30]` -> `a.py::test_x[p]`."""
+    """`a.py::test_x[3-30]` -> `a.py::test_x`; `a.py::test_x[p-3-30]` -> `a.py::test_x[p]`.
+
+    Known limitation: pytest-repeat's `[<i>-<n>]` suffix has the same shape as a real parametrize id
+    made of two integers, so `test_x[1-2]` (a genuine param) also collapses to `test_x`. The two can't
+    be told apart from one nodeid; we accept the collapse rather than guess."""
     m = REPEAT_SUFFIX_RE.search(nodeid)
     if not m:
         return nodeid
@@ -194,7 +202,10 @@ def _section_key(title: str) -> tuple[str, str]:
     m = re.match(r"ERROR at (?:setup|teardown|call) of (.+)$", title)
     if m:
         kind, title = "error", m.group(1)
-    return kind, normalize_nodeid(title).replace(".", "::")
+    # "TestCls.test_x[0.5]" -> "TestCls::test_x[0.5]": dots are separators only before the params
+    path = normalize_nodeid(title)
+    head, bracket, params = path.partition("[")
+    return kind, head.replace(".", "::") + bracket + params
 
 
 def _exc_from_summary(msg: str) -> str:
@@ -283,6 +294,45 @@ def summarize_counts(raw: str) -> dict[str, int]:
                     counts[key] = int(n)
             break
     return counts
+
+
+PY_FRAME_RE = re.compile(r'^\s*File "([^"]+)", line (\d+), in (\S+)')
+CARET_RE = re.compile(r"^[\s^~]+$")
+
+
+def _short_path(path: str, parts: int = 3) -> str:
+    """Last `parts` path components, '/'-separated (drops machine-specific prefixes)."""
+    return "/".join(path.replace("\\", "/").split("/")[-parts:])
+
+
+def traceback_clues(raw: str) -> list[str]:
+    """Lines that `Failure.key_lines()` drops but that say what the test was doing:
+    pytest `>` source lines, Python-style `File "...", line N, in f` frames (+ their code line),
+    and bare exception lines from chained tracebacks. Whitespace-normalised, de-duplicated, in order."""
+    lines = clean_lines(raw)
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def add(text: str, indent: str = "") -> None:
+        text = " ".join(text.split())
+        if text and text not in seen:
+            seen.add(text)
+            out.append(indent + text)
+
+    for i, line in enumerate(lines):
+        if line.startswith(">"):
+            add("> " + line[1:].strip())
+            continue
+        m = PY_FRAME_RE.match(line)
+        if m:
+            add(f"{_short_path(m.group(1))}:{m.group(2)}: in {m.group(3)}")
+            nxt = lines[i + 1] if i + 1 < len(lines) else ""
+            if nxt.strip() and not PY_FRAME_RE.match(nxt) and not CARET_RE.match(nxt):
+                add(nxt.strip(), indent="    ")
+            continue
+        if line and not line[0].isspace() and not line.startswith("E ") and EXC_RE.match(line.strip()):
+            add(line.strip())
+    return out
 
 
 def tail(raw: str, n_lines: int = 600) -> str:

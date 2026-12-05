@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -5,7 +6,8 @@ import toy_patches as P
 from typer.testing import CliRunner
 
 from heisenhound.agent import FlakeAgent
-from heisenhound.bench import Case, eval_e2e, eval_triage, load_cases, sie_classifier, write_summary
+from heisenhound.bench import (Case, eval_e2e, eval_triage, load_cases, on_text, sie_classifier,
+                               write_summary)
 from heisenhound.cli import app
 from heisenhound.gitutil import head_sha
 from heisenhound.llm import ScriptedLLM
@@ -38,7 +40,7 @@ def test_load_cases_and_query_text(tmp_path):
 
 def test_triage_bench_and_summary(tmp_path):
     cases = load_cases(toy_cases(tmp_path))
-    res = eval_triage(cases, {"fake": (sie_classifier(FakeSIE()), None)})
+    res = eval_triage(cases, {"fake": (on_text(sie_classifier(FakeSIE())), None)})
     s = res["summary"]["fake"]
     assert s["n"] == 3 and 0 <= s["top1"] <= s["top3"] <= 1
     assert len(res["rows"]) == 3
@@ -89,9 +91,360 @@ def test_knn_classifier_leave_one_out(tmp_path):
     from heisenhound.bench import knn_classifier
     cases = load_cases(toy_cases(tmp_path))
     clf = knn_classifier(FakeSIE(), cases, k=2)
-    ranked = clf(cases[0].query_text())
+    ranked = clf(cases[0])
     assert ranked[0] in {"network", "concurrency"}  # never its own label via itself
     assert len(ranked) == 7
+
+
+BARE_FRAGMENT = """\
+# source: https://example.invalid/pr/1
+async def test_remove_replicas_while_computing(c, s, *workers):
+>       s.request_remove_replicas(
+            w.address, [fut.key for fut in futs], stimulus_id="x"
+        )
+            ts: TaskState = parent._tasks[key]
+>               assert len(ts._who_has) > 1
+E               AssertionError
+"""
+
+CHAINED = """\
+Traceback (most recent call last):
+  File "C:\\Users\\someone\\wt\\distributed\\utils.py", line 1927, in wait_for
+    async with asyncio.timeout(timeout):
+               ~~~~~~~~~~~~~~~^^^^^^^^^
+TimeoutError
+The above exception was the direct cause of the following exception:
+_________________________ test_workspace_concurrency __________________________
+E   AssertionError: assert 0 >= (0.5 * 1200)
+"""
+
+
+def _case(tmp_path, cid, log, cause="concurrency", nodeid="distributed/tests/test_worker.py::test_x"):
+    (tmp_path / f"{cid}.log").write_text(log, encoding="utf-8")
+    return Case(id=cid, nodeid=nodeid, cause=cause, failure_log=f"{cid}.log", base_dir=str(tmp_path))
+
+
+def test_clue_text_adds_nodeid_and_traceback_clues_but_query_text_is_unchanged(tmp_path):
+    case = _case(tmp_path, "rr", BARE_FRAGMENT,
+                 nodeid="distributed/tests/test_worker.py::test_remove_replicas_while_computing")
+    q = case.query_text()
+    assert q.startswith("FAILED  - AssertionError")  # cache key for SIE stays as it was
+    clue = case.clue_text()
+    assert clue.startswith("FAILED distributed/tests/test_worker.py::test_remove_replicas_while_computing"
+                           " - AssertionError")
+    assert "\nCLUES:\n" in clue
+    assert "> s.request_remove_replicas(" in clue and "> assert len(ts._who_has) > 1" in clue
+
+
+def test_clue_text_python_frames_code_lines_and_chained_exceptions(tmp_path):
+    case = _case(tmp_path, "ws", CHAINED, cause="environment")
+    clue = case.clue_text()
+    assert "wt/distributed/utils.py:1927: in wait_for" in clue  # machine prefix dropped
+    assert "    async with asyncio.timeout(timeout):" in clue
+    assert "^^^" not in clue  # caret markers are not code
+    assert "\nTimeoutError" in clue.split("CLUES:")[1]
+
+
+def test_clue_text_keeps_a_parsed_nodeid_and_adds_nothing_redundant(tmp_path):
+    cases = load_cases(toy_cases(tmp_path))
+    port = cases[1]
+    clue = port.clue_text()
+    assert clue.startswith(port.query_text().splitlines()[0])  # parsed id kept, not replaced
+    assert clue.count("FAILED ") == port.query_text().count("FAILED ")
+    for line in clue.split("CLUES:\n", 1)[1].splitlines() if "CLUES:" in clue else []:
+        assert line.strip() not in port.query_text()
+
+
+def test_knn_leave_one_out_is_keyed_by_case_id_not_text(tmp_path):
+    """Two cases with identical text: each must be classified by its twin, never by itself."""
+    from heisenhound.bench import knn_classifier
+    a = _case(tmp_path, "a", BARE_FRAGMENT, cause="timing")
+    b = _case(tmp_path, "b", BARE_FRAGMENT, cause="network")
+    other = _case(tmp_path, "o", CHAINED, cause="environment")
+    assert a.query_text() == b.query_text()
+    clf = knn_classifier(FakeSIE(), [a, b, other], k=1)
+    assert clf(a)[0] == "network"  # b's label: a is excluded, b is the identical neighbour
+    assert clf(b)[0] == "timing"   # a's label (the old text lookup let b vote for itself)
+
+
+def test_eval_triage_passes_cases_so_duplicate_texts_do_not_collide(tmp_path):
+    a = _case(tmp_path, "a", BARE_FRAGMENT, cause="timing")
+    b = _case(tmp_path, "b", BARE_FRAGMENT, cause="network")
+    res = eval_triage([a, b], {"by_id": (lambda c: {"a": ["timing"], "b": ["network"]}[c.id], None)})
+    assert res["summary"]["by_id"]["top1"] == 1.0
+
+
+def test_llm_context_classifier_is_keyed_by_case_id(tmp_path, monkeypatch):
+    from heisenhound.bench import llm_context_classifier
+    a = _case(tmp_path, "a", BARE_FRAGMENT, cause="timing")
+    b = _case(tmp_path, "b", BARE_FRAGMENT, cause="network")
+    monkeypatch.setattr(Case, "context_text", lambda self, repo, max_src=2500: f"context of {self.id}")
+    llm = ScriptedLLM(["timing", "network"])
+    clf = llm_context_classifier(llm, [a, b], repo=None)
+    clf(a), clf(b)
+    assert "context of a" in llm.prompts[0][1] and "context of b" in llm.prompts[1][1]
+
+
+def test_fused_ties_are_broken_by_the_first_classifiers_rank():
+    from heisenhound.bench import fused_classifier
+    a = lambda c: ["timing", "network"]
+    b = lambda c: ["network", "timing"]  # mirrored: both labels score 1/2 + 1/3
+    assert fused_classifier(a, b)(None) == ["timing", "network"]
+    assert fused_classifier(b, a)(None) == ["network", "timing"]
+    # labels the first classifier doesn't rank follow in the order later classifiers list them
+    assert fused_classifier(lambda c: [], lambda c: ["env", "net"], lambda c: ["net", "env"])(None) == ["env", "net"]
+
+
+def test_fused_weights_must_match_classifiers():
+    from heisenhound.bench import fused_classifier
+    a = lambda c: ["timing"]
+    with pytest.raises(ValueError, match="1 weights for 2 classifiers"):
+        fused_classifier(a, a, weights=(1.0,))
+    with pytest.raises(ValueError, match="3 weights for 2 classifiers"):
+        fused_classifier(a, a, weights=(1.0, 1.0, 1.0))
+
+
+def test_fused_counts_a_label_once_per_classifier():
+    from heisenhound.bench import fused_classifier
+    a = lambda c: ["timing", "timing", "network"]  # deduped: timing 1/2, network 1/3
+    b = lambda c: ["network"]                       # network 1/2
+    assert fused_classifier(a, b)(None) == ["network", "timing"]
+
+
+def test_knn_without_labelled_cases_returns_default_order_without_sie_calls():
+    from heisenhound.bench import knn_classifier
+    from heisenhound.config import CAUSE_LABELS
+    sie = FakeSIE()
+    clf = knn_classifier(sie, [Case(id="x", nodeid="a.py::test_a", cause="not-a-label")])
+    assert clf(Case(id="y", nodeid="b.py::test_b", cause="timing")) == list(CAUSE_LABELS)
+    assert sie.calls == 0
+
+
+def test_knn_equal_similarities_keep_case_order(tmp_path):
+    from heisenhound.bench import knn_classifier
+    q = _case(tmp_path, "q", BARE_FRAGMENT, cause="timing")
+    first = _case(tmp_path, "first", BARE_FRAGMENT, cause="network")
+    second = _case(tmp_path, "second", BARE_FRAGMENT, cause="environment")
+    for _ in range(3):  # identical texts tie at similarity 1: the earlier case is the 1-NN
+        assert knn_classifier(FakeSIE(), [q, first, second], k=1)(q)[0] == "network"
+
+
+def test_keyword_classifier_abstains_when_nothing_matches():
+    from heisenhound.bench import keyword_classifier
+    from heisenhound.config import CAUSE_LABELS
+    kw = keyword_classifier()
+    assert kw("FAILED a.py::test_x - AssertionError\nE   assert 1 == 2") == []
+    ranked = kw("OSError: [Errno 98] Address already in use")
+    assert ranked[0] == "network" and sorted(ranked) == sorted(CAUSE_LABELS)
+    # FakeSIE itself still returns every label (the agent relies on it)
+    assert len(FakeSIE().classify_cause("assert 1 == 2")) == len(CAUSE_LABELS)
+
+
+def test_failure_text_ignores_directories(tmp_path):
+    (tmp_path / "logs").mkdir()
+    assert Case(id="d", nodeid="a::b", cause="timing", failure_log="logs", base_dir=str(tmp_path)).failure_text() == ""
+
+
+@pytest.mark.parametrize("body, match", [
+    ("{id: a, nodeid: x::y, cause: timing}\n", "expected a list of cases, got dict"),
+    ("- {id: a, nodeid: x::y, cause: timing}\n- just a string\n", "row 2 must be a mapping"),
+    ("- {id: a, cause: timing}\n", r"row 1 \(id='a'\) is missing nodeid"),
+    ("- {nodeid: x::y}\n", r"row 1 \(id='\?'\) is missing id, cause"),
+])
+def test_load_cases_rejects_malformed_rows(tmp_path, body, match):
+    p = tmp_path / "cases.yaml"
+    p.write_text(body)
+    with pytest.raises(ValueError, match=match):
+        load_cases(p)
+
+
+@pytest.mark.parametrize("body, match", [
+    ("- {id: a, nodeid: x::y, cause: timing}\n- {id: a, nodeid: x::z, cause: network}\n",
+     r"row 2 repeats id 'a' \(first used in row 1\)"),
+    ("- {id: 7, nodeid: x::y, cause: timing}\n- {id: '7', nodeid: x::z, cause: timing}\n",
+     r"row 2 repeats id '7'"),  # ids compared as strings
+    ("- {id: '  ', nodeid: x::y, cause: timing}\n", "row 1 has an empty id"),
+    ("- {id: null, nodeid: x::y, cause: timing}\n", "row 1 has an empty id"),
+])
+def test_load_cases_rejects_duplicate_and_empty_ids(tmp_path, body, match):
+    p = tmp_path / "cases.yaml"
+    p.write_text(body)
+    with pytest.raises(ValueError, match=match):
+        load_cases(p)
+
+
+def test_load_cases_reads_ids_as_strings(tmp_path):
+    p = tmp_path / "cases.yaml"
+    p.write_text("- {id: 7, nodeid: x::y, cause: timing}\n- {id: ' b ', nodeid: x::z, cause: timing}\n")
+    assert [c.id for c in load_cases(p)] == ["7", "b"]
+
+
+def test_blank_logs_are_not_labelled_cases(tmp_path):
+    from heisenhound.bench import knn_classifier
+    from heisenhound.config import CAUSE_LABELS
+    blank = _case(tmp_path, "blank", "  \n\n\t\n", cause="network")
+    res = eval_triage([blank], {"x": (lambda c: ["network"], None)})
+    assert res["summary"]["x"]["n"] == 0 and res["rows"] == []
+    sie = FakeSIE()
+    assert knn_classifier(sie, [blank])(blank) == list(CAUSE_LABELS) and sie.calls == 0
+
+
+@pytest.mark.parametrize("k", [0, -1])
+def test_knn_rejects_k_below_one(tmp_path, k):
+    from heisenhound.bench import knn_classifier
+    with pytest.raises(ValueError, match="k must be >= 1"):
+        knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], k=k)
+
+
+def test_fused_treats_none_output_as_no_ranking():
+    from heisenhound.bench import fused_classifier
+    assert fused_classifier(lambda c: None, lambda c: ["network", "timing"])(None) == ["network", "timing"]
+
+
+# ---- bench.main guards (always offline, always into tmp dirs) ----
+
+class Say:
+    def __init__(self):
+        self.lines = []
+
+    def print(self, *a, **k):
+        self.lines.append(" ".join(str(x) for x in a))
+
+    def text(self):
+        return "\n".join(self.lines)
+
+
+@pytest.fixture
+def offline_env(monkeypatch, tmp_path):
+    """No .env, no SIE/LLM keys: bench.main can only use FakeSIE."""
+    for var in ("SIE_API_KEY", "SIE_BASE_URL", "CLAUDE_API_KEY", "LLM_API_KEY", "GROQ_API_KEY", "TARGET_REPO"):
+        monkeypatch.delenv(var, raising=False)
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    return work
+
+
+def _main(cases_yaml, out, **kw):
+    from heisenhound import bench as B
+    say = Say()
+    kw.setdefault("repo", str(Path(out).parent / "no-such-repo"))
+    res = B.main(cases_yaml, out=str(out), offline=True, console=say, **kw)
+    return res, say
+
+
+def test_main_rejects_unknown_mode_before_doing_anything(offline_env, tmp_path):
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match="unknown mode 'triag'"):
+        _main(toy_cases(tmp_path), out, mode="triag")
+    assert not out.exists()
+
+
+def test_main_only_strips_ids_and_rejects_unknown_ones(offline_env, tmp_path):
+    cases = toy_cases(tmp_path)
+    res, _ = _main(cases, tmp_path / "o1", only=" toy , port ")
+    assert {r["case"] for r in res["triage"]["rows"]} <= {"toy", "port"}
+    assert res["triage"]["summary"]["keyword baseline"]["n"] == 2
+    with pytest.raises(ValueError, match="unknown case id\\(s\\) nope"):
+        _main(cases, tmp_path / "o2", only="toy,nope")
+    with pytest.raises(ValueError, match="names no case ids"):
+        _main(cases, tmp_path / "o3", only=" , ")
+
+
+def test_main_refuses_to_overwrite_results_without_flag(offline_env, tmp_path):
+    cases = toy_cases(tmp_path)
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "triage.json").write_text('{"keep": true}')
+    with pytest.raises(FileExistsError, match="triage.json.*--overwrite"):
+        _main(cases, out)
+    assert (out / "triage.json").read_text() == '{"keep": true}'
+    _main(cases, out, overwrite=True)
+    assert "summary" in json.loads((out / "triage.json").read_text())
+
+
+def test_main_default_out_is_guarded_too(offline_env, tmp_path, monkeypatch):
+    from heisenhound import bench as B
+    default = tmp_path / "default_results"
+    default.mkdir()
+    (default / "SUMMARY.md").write_text("committed")
+    monkeypatch.setattr(B, "DEFAULT_OUT", str(default))
+    with pytest.raises(FileExistsError, match="SUMMARY.md"):
+        B.main(toy_cases(tmp_path), offline=True, console=Say(), repo=str(tmp_path / "nope"))
+    assert (default / "SUMMARY.md").read_text() == "committed"
+
+
+def test_main_skips_source_rows_when_repo_is_missing(offline_env, tmp_path):
+    res, say = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(tmp_path / "missing-repo"))
+    names = set(res["triage"]["summary"])
+    assert not any("log+test source" in n or "fusion" in n for n in names)
+    assert "does not exist" in say.text() and "skipping the log+test source rows" in say.text()
+
+
+def test_main_skips_source_rows_when_no_source_resolves(offline_env, tmp_path):
+    not_a_repo = tmp_path / "plain_dir"
+    not_a_repo.mkdir()
+    res, say = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(not_a_repo))
+    assert not any("fusion" in n for n in res["triage"]["summary"])
+    assert "no test source resolved" in say.text()
+
+
+def test_main_warns_on_partial_source_coverage(offline_env, tmp_path, toy_repo):
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_missing, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    res, say = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo))
+    assert "SIE kNN log+source + keywords (fusion)" in res["triage"]["summary"]
+    assert "resolved for only 1/2 cases" in say.text()
+
+
+def test_main_ignores_corrupt_sibling_json_and_does_not_rewrite_siblings(offline_env, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "retrieval.json").write_text("{not json")
+    good_e2e = {"summary": {"without_sie": {m: 0 for m in ("cases", "verified_fixes", "llm_tokens_per_case",
+                "repro_attempts_per_case", "fix_attempts_per_case", "seconds_per_case", "false_repro_caught")}},
+                "rows": []}
+    raw_e2e = json.dumps(good_e2e)  # compact on purpose: a rewrite would re-indent it
+    (out / "e2e.json").write_text(raw_e2e)
+    _, say = _main(toy_cases(tmp_path), out)
+    assert "ignoring" in say.text() and "retrieval.json" in say.text()
+    assert (out / "retrieval.json").read_text() == "{not json"  # left as is
+    assert (out / "e2e.json").read_text() == raw_e2e            # not rewritten
+    summary = (out / "SUMMARY.md").read_text(encoding="utf-8")
+    assert "10b." in summary and "10d." in summary and "10c." not in summary
+    assert (out / "triage.json").exists()
+
+
+def test_main_ignores_sibling_json_with_wrong_shape(offline_env, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "retrieval.json").write_text('{"summary": {"dense": {"n": 1}}}')  # missing hit@3 / leaks
+    _, say = _main(toy_cases(tmp_path), out)
+    assert "ignoring" in say.text() and "KeyError" in say.text()
+
+
+def test_cli_bench_reports_guard_errors(offline_env, tmp_path):
+    cases = str(toy_cases(tmp_path))
+    out = tmp_path / "out"
+    r = CliRunner().invoke(app, ["bench", cases, "--mode", "nope", "--offline", "--out", str(out)])
+    assert r.exit_code == 2 and "unknown mode" in r.output
+    out.mkdir()
+    (out / "triage.json").write_text("{}")
+    r = CliRunner().invoke(app, ["bench", cases, "--offline", "--out", str(out)])
+    assert r.exit_code == 2 and "--overwrite" in r.output
+
+
+def test_load_cases_ignores_unknown_keys_and_base_dir(tmp_path):
+    p = tmp_path / "cases.yaml"
+    p.write_text("- {id: a, nodeid: x::y, cause: timing, extra: 1, base_dir: /elsewhere}\n")
+    (case,) = load_cases(p)
+    assert case.base_dir == str(tmp_path)
 
 
 def test_fused_classifier_combines_ranks():
