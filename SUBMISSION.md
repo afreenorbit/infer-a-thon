@@ -70,8 +70,14 @@ code never count).
 - **With vs without SIE** (cases 1–4, Claude, 3 runs each per mode, one at a time,
   [SUMMARY](bench/results/sie_ab/SUMMARY.md)): **12/12 verified both ways**; mean cost $0.20 vs $0.20,
   tokens 23.4k vs 22.0k; every no-SIE reproducer also matched CI when checked afterwards. No measurable
-  difference with a strong model. With the weaker Groq gpt-oss-120b, the SIE signature check rejected
-  **every** wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
+  difference with a strong model. With the weaker Groq gpt-oss-120b, every wrong-exception reproducer was
+  rejected by the check ([report](bench/results/runs/mixing_clients_groq.md)).
+- **False-reproduction audit** ([SUMMARY](bench/results/false_repro_audit/SUMMARY.md)): of 36 recorded LLM
+  reproducer attempts that an unchecked agent would have accepted (failed >= 90% of runs), **9 (25%) were the
+  wrong bug** (Claude 5 of 32, Groq 4 of 4); the check blocked **9 of 9** and blocked 0 of the 27 right ones.
+  Caveats: 5 of the 9 are the #9053 and `test_memory` cases the same-line and same-side rules were written
+  for; all 9 were stopped by the structured comparison (exception, line, value side), none by the SIE
+  embedding-similarity gate; attempts repeat across runs, so it is a tally, not a rate.
 - **With vs without SIE, weaker model** (Groq gpt-oss-120b, 3 cases × 1 run per mode, SIE on Serverless,
   [SUMMARY](bench/results/sie_ab_groq/SUMMARY.md)): **0/3 verified with SIE, 0/3 without**, so SIE did not
   raise the success rate. Without SIE the agent accepted a reproducer that failed 30/30 with an invented-API

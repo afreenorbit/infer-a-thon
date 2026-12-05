@@ -165,9 +165,11 @@ interface (`sie_layer.py`) with an offline fake so tests never touch the network
 Where SIE changes what the agent does:
 - **Triage context.** The LLM sees the extracted facts, the likely cause and the three most similar past
   fixes **from this repo's history** (only commits older than the checkout, so there is no peeking at the future).
-- **The CI-vs-local judge.** A reproducer is accepted only if its failure matches CI's: same exception,
-  same failing source line, similar message (SIE similarity ≥ 0.75). This caught every false reproduction
-  we saw, for example a reproducer that failed on the wrong `assert` with the identical message.
+- **The CI-vs-local check.** A reproducer is accepted only if its failure matches CI's: same exception,
+  same failing source line, same side of any expected value, not raised by the reproducer's own lines, and
+  similar message (SIE embedding similarity ≥ 0.75). In an audit of 36 reproducer attempts that an unchecked
+  agent would have accepted, 9 (25%) were the wrong bug and the check stopped all 9 (see §9). Those 9 were
+  stopped by the structured comparison; the SIE similarity gate is the last step and blocked none of them.
 - **Cheap triage.** A kNN vote over SIE embeddings of labelled failures ranks the likely causes with
   **zero LLM tokens** and under 3 ms per case.
 
@@ -273,15 +275,34 @@ Reading it honestly:
 | LLM cost / run, mean (range) | $0.20 ($0.11–0.38) | $0.20 ($0.09–0.49) |
 | tokens / run | 23.4k | 22.0k |
 
-On these four cases a strong model did not need SIE's triage context: same success, same cost. SIE earned
-its place as the CI-vs-local judge (it caught every false reproduction of the weaker model and #9053's
-wrong-line reproducers), on retrieval, and on cheap cause triage.
+On these four cases a strong model did not need SIE's triage context: same success, same cost. What the
+CI-vs-local check adds is protection against the wrong bug (next section), plus retrieval and cheap cause triage.
 
 **Weaker model (Groq gpt-oss-120b), 3 cases, one run per mode** ([details](bench/results/sie_ab_groq/SUMMARY.md)):
 **0/3 verified fixes with SIE and 0/3 without.** SIE did not make the weaker model succeed. It changed what
 the agent *reported*: without SIE the agent accepted a reproducer that failed 30/30 with an invented-API
 `AttributeError` (CI had `FutureCancelledError`), burned 4 fix attempts on it and ended `no_fix`. With SIE the
 same case ended `no_repro: not confident`. One run per cell, so this shows behaviour, not a rate.
+
+**How often is a reproducer the wrong bug?** ([audit](bench/results/false_repro_audit/SUMMARY.md),
+`python scripts/false_repro_audit.py`.) Across every recorded LLM reproducer attempt on dask/distributed that
+failed at least 90% of its runs, i.e. one an unchecked agent would accept (36 attempts, hand-labelled by
+exception, failing line and value side):
+
+| | attempts an unchecked agent accepts | wrong bug | blocked by the check |
+|---|---|---|---|
+| Claude Opus 5.5 | 32 | 5 (16%) | 5 of 5 |
+| Groq gpt-oss-120b | 4 | 4 (100%) | 4 of 4 |
+| **all** | **36** | **9 (25%)** | **9 of 9; 0 of 27 right-bug attempts blocked by mistake** |
+
+Reading it honestly:
+- The 5 Claude cases are #9053 (4 attempts) and the first `test_memory` run. We wrote the same-line, same-side
+  and tagged-line rules after seeing them, so that part is a regression check, not an independent test.
+  The 4 Groq cases are invented-API exceptions caught by the original exception comparison.
+- All 9 were stopped by the structured comparison of the parsed failures (exception 4, failing line 3, value
+  side 1, reproducer-raised 1). None reached SIE's embedding-similarity gate, so this audit does not show that
+  the embedding adds anything. The 27 right-bug attempts passed it with similarity 0.76 to 0.93 (median 0.93).
+- Attempts are not independent (the same case was run several times), so this is a tally, not a rate.
 
 ## 10. Tests
 
