@@ -6,7 +6,7 @@ import toy_patches as P
 from typer.testing import CliRunner
 
 from heisenhound.agent import FlakeAgent
-from heisenhound.bench import (Case, eval_e2e, eval_triage, load_cases, on_text, sie_classifier,
+from heisenhound.bench import (Case, eval_e2e, eval_triage, load_cases, on_text, prior_classifier, sie_classifier,
                                write_summary)
 from heisenhound.cli import app
 from heisenhound.gitutil import head_sha
@@ -587,3 +587,182 @@ def test_cached_bge_m3_knn_beats_fakesie_baseline_offline():
     top3 = sum(1 for c in labelled if c.cause in knn3(c)[:3])
     assert top1 >= 10
     assert top3 >= 20
+
+
+def _knn_reference(vecs, labels, own, k, power):
+    """Plain-cosine kNN written independently of bench.knn_classifier, for parity checks."""
+    import numpy as np
+    from heisenhound.config import CAUSE_LABELS
+    order_of = {c: i for i, c in enumerate(CAUSE_LABELS)}
+    sims = vecs @ vecs[own]
+    nbrs = [j for j in np.argsort(-sims, kind="stable") if j != own][:k]
+    votes = {}
+    for j in nbrs:
+        votes[labels[j]] = votes.get(labels[j], 0.0) + max(float(sims[j]), 0.0) ** power
+    ranked = sorted((c for c in votes if votes[c] > 0), key=lambda c: (-votes[c], order_of[c]))
+    freq = {}
+    for j, c in enumerate(labels):
+        if j != own:
+            freq[c] = freq.get(c, 0) + 1
+    return ranked + sorted((c for c in CAUSE_LABELS if c not in ranked), key=lambda c: (-freq.get(c, 0), order_of[c]))
+
+
+def _unit(rows):
+    import numpy as np
+    m = np.asarray(rows, dtype=float)
+    return m / np.linalg.norm(m, axis=1, keepdims=True)
+
+
+def test_knn_unused_slots_fill_by_label_frequency(tmp_path):
+    from heisenhound.bench import knn_classifier
+    spec = {"q": ("timing", [1, 0, 0]), "near": ("network", [0.99, 0.14, 0]),
+            "e1": ("environment", [0, 1, 0]), "e2": ("environment", [0, 0, 1])}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=c) for cid, (c, _) in spec.items()]
+    sie = VecSIE({f"marker_{cid}": v for cid, (_, v) in spec.items()})
+    # k=1: only `near` votes. environment has 2 other cases, every other label 0 (timing's only case
+    # is the held-out query), so environment must take slot 2 instead of label order's "timing".
+    assert knn_classifier(sie, cases, k=1)(cases[0]) == [
+        "network", "environment", "timing", "concurrency", "test_order", "resource_leak", "nondeterminism"]
+
+
+def test_knn_hub_correction_demotes_the_hub_exactly(tmp_path):
+    import numpy as np
+    from heisenhound.bench import knn_classifier
+    ids = ["q", "hub", "match", "o1", "o2"]
+    labels = ["timing", "concurrency", "timing", "environment", "environment"]
+    vecs = _unit([[1.0, 0.35, 0.0],    # q (held out)
+                  [1.0, 0.0, 0.0],     # hub: close to q and to o1/o2
+                  [0.75, 0.66, 0.0],   # true match: a bit less close to q, close to nothing else
+                  [0.97, -0.05, 0.24],
+                  [0.97, -0.05, -0.24]])
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=lab)
+             for cid, lab in zip(ids, labels)]
+    sie = VecSIE({f"marker_{cid}": v for cid, v in zip(ids, vecs)})
+
+    m = 1
+    S = vecs @ vecs.T
+    def r(j):  # mean of j's m closest cases, excluding j itself and the held-out query (index 0)
+        return float(np.sort([S[j, x] for x in range(5) if x not in (j, 0)])[::-1][:m].mean())
+    r_q = float(np.sort(S[0, 1:])[::-1][:m].mean())
+    csls = {j: 2 * S[0, j] - r_q - r(j) for j in range(1, 5)}
+    assert S[0, 1] > S[0, 2]          # plain cosine: the hub is the nearest neighbour ...
+    assert csls[2] > csls[1]          # ... CSLS: the true match beats it
+    assert max(csls, key=csls.get) == 2
+
+    assert knn_classifier(sie, cases, k=1)(cases[0])[0] == "concurrency"
+    assert knn_classifier(sie, cases, k=1, hub_correction=m)(cases[0])[0] == "timing"
+
+
+def test_knn_hub_correction_none_is_plain_cosine(tmp_path):
+    import numpy as np
+    from heisenhound.bench import knn_classifier
+    rng = np.random.default_rng(0)
+    labels = ["timing", "timing", "concurrency", "environment", "environment", "network", "nondeterminism", "timing"]
+    vecs = _unit(rng.normal(size=(len(labels), 6)))
+    cases = [_case(tmp_path, f"c{i}", f"FAILED a.py::test_c{i} - marker_c{i}\n", cause=lab) for i, lab in enumerate(labels)]
+    sie = VecSIE({f"marker_c{i}": v for i, v in enumerate(vecs)})
+    for k, power in ((1, 1.0), (3, 1.0), (3, 32.0), (5, 2.0)):
+        default = knn_classifier(sie, cases, k=k, power=power)
+        none = knn_classifier(sie, cases, k=k, power=power, hub_correction=None)
+        for i, c in enumerate(cases):
+            assert none(c) == default(c) == _knn_reference(vecs, labels, i, k, power)
+
+
+def test_knn_hub_correction_handles_unseen_queries_and_tiny_sets(tmp_path):
+    from heisenhound.bench import knn_classifier
+    from heisenhound.config import CAUSE_LABELS
+    spec = {"a": ("timing", [1, 0]), "b": ("network", [0, 1])}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=c) for cid, (c, _) in spec.items()]
+    new = _case(tmp_path, "new", "FAILED a.py::test_new - marker_new\n", cause="timing")
+    sie = VecSIE({"marker_a": [1, 0], "marker_b": [0, 1], "marker_new": [0.9, 0.1]})
+    clf = knn_classifier(sie, cases, k=1, hub_correction=5)  # m larger than the set
+    assert sorted(clf(new)) == sorted(CAUSE_LABELS) and clf(new)[0] == "timing"
+    assert sorted(clf(cases[0])) == sorted(CAUSE_LABELS)  # 1 other case: r(j) has nothing left, = 0
+
+
+@pytest.mark.parametrize("m", [0, -2])
+def test_knn_rejects_hub_correction_below_one(tmp_path, m):
+    from heisenhound.bench import knn_classifier
+    with pytest.raises(ValueError, match="hub_correction must be >= 1"):
+        knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], hub_correction=m)
+
+
+def test_knn_frequency_fill_and_hub_correction_offline(tmp_path):
+    """Cached bge-m3 vectors of query_text() for the 26 labelled bench cases; any cache miss is an
+    SIE call and fails the test. Uses a copy of the cache, so the real file is never written."""
+    import shutil
+    from heisenhound import config
+    from heisenhound.bench import _labelled, knn_classifier
+    from heisenhound.sie_layer import RealSIE
+
+    db = REPO_ROOT / ".heisenhound" / "cache" / "sie.sqlite"
+    cases_path = REPO_ROOT / "bench" / "cases.yaml"
+    if not db.exists() or not cases_path.exists():
+        pytest.skip("cached sie.sqlite or bench/cases.yaml not available")
+    shutil.copy(db, tmp_path / "sie.sqlite")
+
+    class NoNetwork:
+        def __getattr__(self, name):
+            raise AssertionError(f"cache miss: SIE.{name} would be called")
+
+    sie = RealSIE(client=NoNetwork(), cache_path=tmp_path / "sie.sqlite")
+    sie.embed_model = config.EMBED_MODEL  # BAAI/bge-m3, whatever .env says
+    labelled = _labelled(load_cases(cases_path))
+    if len(labelled) != 26:
+        pytest.skip(f"expected the 26-case benchmark, found {len(labelled)}")
+    try:
+        sie.embed([c.query_text() for c in labelled])
+    except AssertionError:
+        pytest.skip("this machine's SIE cache has no bge-m3 vectors for the benchmark")
+
+    def score(**kw):
+        fn = knn_classifier(sie, labelled, **kw)
+        return (sum(fn(c)[:1] == [c.cause] for c in labelled), sum(c.cause in fn(c)[:3] for c in labelled))
+
+    assert score(k=5) == (9, 18)
+    assert score(k=3, power=32.0) == (10, 20)
+    assert score(k=3, power=32.0, hub_correction=5) == (10, 21)
+    assert score(k=5, hub_correction=5) == (10, 22)
+    # flat region, not a lucky point: neighbouring settings give the same numbers
+    assert {score(k=k, power=p, hub_correction=m) for k in (5, 9) for p in (1.0, 32.0) for m in (5, 8)} == {(10, 22)}
+    # the no-SIE prior already gets 22/26 top-3 on this label mix; top-1 is where kNN adds signal
+    prior = prior_classifier(labelled)
+    assert (sum(prior(c)[0] == c.cause for c in labelled), sum(c.cause in prior(c)[:3] for c in labelled)) == (0, 22)
+    assert sie.calls == 0
+
+
+def test_knn_large_power_keeps_tiny_positive_votes(tmp_path):
+    """0.01 ** 200 underflows to 0.0; scores are scaled by the best one first, so `network` still wins
+    instead of being dropped into the frequency fill behind `environment`."""
+    import math
+    from heisenhound.bench import knn_classifier
+    assert 0.01 ** 200 == 0.0  # the failure mode being guarded
+    spec = {"q": ("timing", [1, 0, 0]), "a": ("network", [0.01, math.sqrt(1 - 1e-4), 0]),
+            "e1": ("environment", [-0.5, 0, math.sqrt(0.75)]), "e2": ("environment", [-0.5, 0, -math.sqrt(0.75)])}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=c) for cid, (c, _) in spec.items()]
+    sie = VecSIE({f"marker_{cid}": v for cid, (_, v) in spec.items()})
+    assert knn_classifier(sie, cases, k=3, power=200.0)(cases[0])[:2] == ["network", "environment"]
+    assert knn_classifier(sie, cases, k=3, power=1.0)(cases[0])[:2] == ["network", "environment"]
+
+
+def test_prior_classifier_is_leave_one_out_label_frequency(tmp_path):
+    from heisenhound.config import CAUSE_LABELS
+    causes = ["timing", "timing", "environment", "environment", "environment", "network"]
+    cases = [_case(tmp_path, f"c{i}", BARE_FRAGMENT, cause=c) for i, c in enumerate(causes)]
+    prior = prior_classifier(cases)
+    # an environment case sees 2 environment, 2 timing, 1 network -> tie broken by CAUSE_LABELS order
+    assert prior(cases[2])[:3] == ["timing", "environment", "network"]
+    # the network case sees no other network case: network drops to 0 and ties with the unseen labels
+    assert prior(cases[5]) == ["environment", "timing", "concurrency", "test_order", "resource_leak",
+                               "network", "nondeterminism"]
+    # a case outside the set sees every labelled case
+    outsider = Case(id="new", nodeid="a::b", cause="timing")
+    assert prior(outsider)[:3] == ["environment", "timing", "network"]
+    assert sorted(prior(outsider)) == sorted(CAUSE_LABELS)
+    assert prior_classifier([])(outsider) == list(CAUSE_LABELS)
+
+
+def test_main_triage_reports_the_label_prior_row(offline_env, tmp_path):
+    res, _ = _main(toy_cases(tmp_path), tmp_path / "out")
+    row = res["triage"]["summary"]["label prior (leave-one-out, no SIE)"]
+    assert row["n"] == 3 and row["llm_tokens"] == 0

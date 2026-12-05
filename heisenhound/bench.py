@@ -206,22 +206,31 @@ def keyword_classifier(fake=None) -> Classifier:
 
 
 def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None,
-                   power: float = 1.0) -> CaseClassifier:
+                   power: float = 1.0, hub_correction: int | None = None) -> CaseClassifier:
     """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures.
     Leave-one-out is keyed by `case.id`, so two cases with identical text still see each other
     (and never themselves). Learns the repo's own failure vocabulary instead of relying on
     zero-shot label descriptions.
 
-    Each neighbour votes max(sim, 0) ** `power`. power=1 is a plain similarity-weighted vote; a large
-    power (e.g. 16) lets the closest neighbour decide top-1 while the other k-1 still fill ranks 2-3.
-    On the 26-case log-only view (bge-m3, offline) power=16 gives top-1 10/26 and top-3 19/26 vs 9/26
-    and 18/26 at power=1; that is one case each, so the default stays 1 until a live re-run checks the
-    log+test source view (see bench/README.md)."""
+    Each neighbour votes max(score, 0) ** `power`; score is cosine similarity, or with
+    `hub_correction=m` the CSLS score `2*sim(q, j) - r(q) - r(j)`, where `r(x)` is the mean similarity
+    of x to its m closest cases other than x and the held-out query. That demotes "hub" cases that
+    are close to everything (short, generic failures). None = plain similarity (unchanged).
+
+    Labels with positive votes come first; the rest are ordered by how often they occur among the
+    other labelled cases (then `CAUSE_LABELS` order), so a label with no labelled case never takes a
+    top-3 slot ahead of one that has cases.
+
+    Offline, 26 cases, cached bge-m3 `query_text` vectors: k=5 gives 9/26 top-1, 18/26 top-3;
+    k=5, hub_correction=5 gives 10/26, 22/26 (k 5-13, power 1-32 and m 5-8 all give the same; nested
+    leave-one-out picks it). Read top-3 next to `prior_classifier`, which also gets 22/26 here."""
     import numpy as np
     if k < 1:
         raise ValueError(f"knn_classifier: k must be >= 1, got {k}")
     if not power > 0:
         raise ValueError(f"knn_classifier: power must be > 0, got {power}")
+    if hub_correction is not None and hub_correction < 1:
+        raise ValueError(f"knn_classifier: hub_correction must be >= 1 or None, got {hub_correction}")
     labelled = _labelled(cases)
     if not labelled:  # nothing to vote with: default label order, no SIE calls
         return lambda case: list(CAUSE_LABELS)
@@ -229,19 +238,70 @@ def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case],
     texts = [text_of(c) for c in labelled]
     index = {c.id: i for i, c in enumerate(labelled)}
     vecs = sie.embed(texts)
+    cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
+    sim_mat = np.asarray(vecs @ vecs.T, dtype=np.float64)
+
+    def mean_top(rows: np.ndarray, m: int) -> np.ndarray:
+        """Row-wise mean of the m largest finite entries (-inf marks excluded cells); 0 if none."""
+        top = -np.sort(-rows, axis=1)[:, :m]
+        ok = np.isfinite(top)
+        n = ok.sum(axis=1)
+        return np.where(n > 0, np.where(ok, top, 0.0).sum(axis=1) / np.maximum(n, 1), 0.0)
+
+    def hub_scores(raw: np.ndarray, own: int) -> np.ndarray:
+        excl = sim_mat.copy()
+        np.fill_diagonal(excl, -np.inf)  # a case is not its own neighbour
+        q_row = raw.copy()
+        if own >= 0:
+            excl[:, own] = -np.inf  # the held-out query must not shape anyone's r(j)
+            q_row[own] = -np.inf
+        r = mean_top(excl, hub_correction)
+        r_q = float(mean_top(q_row[None, :], hub_correction)[0])
+        return 2.0 * raw - r_q - r
 
     def classify(case: Case) -> list[str]:
         own = index.get(case.id, -1)
         q = vecs[own] if own >= 0 else sie.embed([text_of(case)])[0]
-        sims = vecs @ q
-        # stable: equal similarities keep case order, so the k-th neighbour is reproducible
-        order = [i for i in np.argsort(-sims, kind="stable") if i != own][:k]  # leave one out
+        raw = np.asarray(vecs @ q, dtype=np.float64)
+        scores = hub_scores(raw, own) if hub_correction is not None else raw
+        # stable: equal scores keep case order, so the k-th neighbour is reproducible
+        order = [i for i in np.argsort(-scores, kind="stable") if i != own][:k]  # leave one out
+        # Divide by the best positive score before the power: every label's total shrinks by the same
+        # factor, so the ranking is unchanged, but small scores (CSLS is often ~0.01) can't underflow
+        # to 0.0 at a large power and silently drop a voted label into the frequency fill.
+        top = max((float(scores[i]) for i in order), default=0.0)
+        scale = top if top > 0 else 1.0
         votes: dict[str, float] = {}
         for i in order:
-            votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0) ** power
-        cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
-        ranked = sorted(votes, key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
-        return ranked + [c for c in CAUSE_LABELS if c not in ranked]
+            votes[labelled[i].cause] = (votes.get(labelled[i].cause, 0.0)
+                                        + (max(float(scores[i]), 0.0) / scale) ** power)
+        ranked = sorted((c for c in votes if votes[c] > 0),
+                        key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
+        freq: dict[str, int] = {}
+        for i, c in enumerate(labelled):
+            if i != own:
+                freq[c.cause] = freq.get(c.cause, 0) + 1
+        filler = sorted((c for c in CAUSE_LABELS if c not in ranked),
+                        key=lambda c: (-freq.get(c, 0), cause_order.get(c, len(cause_order))))
+        return ranked + filler
+    return classify
+
+
+def prior_classifier(cases: list[Case]) -> CaseClassifier:
+    """No-SIE baseline: rank causes by how often they occur among the *other* labelled cases
+    (leave-one-out by `case.id`; ties in `CAUSE_LABELS` order). Any classifier's top-3 should be read
+    against this: on a set dominated by 3 labels, always guessing those 3 already scores well."""
+    labelled = _labelled(cases)
+    cause_order = {c: i for i, c in enumerate(CAUSE_LABELS)}
+    counts: dict[str, int] = {}
+    for c in labelled:
+        counts[c.cause] = counts.get(c.cause, 0) + 1
+    ids = {c.id for c in labelled}
+
+    def classify(case: Case) -> list[str]:
+        own = case.cause if case.id in ids else None
+        freq = {c: n - (c == own) for c, n in counts.items()}
+        return sorted(CAUSE_LABELS, key=lambda c: (-freq.get(c, 0), cause_order[c]))
     return classify
 
 
@@ -536,6 +596,7 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
         keywords = on_text(keyword_classifier(FakeSIE()), text_of=Case.clue_text)
         classifiers = {f"SIE ({type(sie).__name__})": (on_text(sie_classifier(sie)), None),
                        f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
+                       "label prior (leave-one-out, no SIE)": (prior_classifier(cases), None),
                        "keyword baseline": (keywords, None)}
         found, total = source_coverage(cases, repo) if repo and Path(repo).is_dir() else (0, len(_labelled(cases)))
         if found == 0:
