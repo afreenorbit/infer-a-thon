@@ -15,6 +15,7 @@ from heisenhound.runner import PytestRunner
 from heisenhound.sie_layer import FakeSIE
 
 FIX = Path(__file__).parent / "fixtures"
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def toy_cases(tmp_path) -> Path:
@@ -551,3 +552,38 @@ def test_fused_knn_power_and_weights_offline():
     top3 = sum(1 for c in labelled if c.cause in fn(c)[:3])
     assert top1 >= 8
     assert top3 >= 17
+
+def test_cached_bge_m3_knn_beats_fakesie_baseline_offline():
+    import json
+    import sqlite3
+    import numpy as np
+    from heisenhound import config
+    from heisenhound.bench import _labelled, knn_classifier
+    from heisenhound.sie_layer import DiskCache, _content_tail, _normalize, MAX_EMBED_CHARS
+
+    db_path = REPO_ROOT / ".heisenhound" / "cache" / "sie.sqlite"
+    cases_path = REPO_ROOT / "bench" / "cases.yaml"
+    if not db_path.exists() or not cases_path.exists():
+        pytest.skip("cached sie.sqlite or bench/cases.yaml not available")
+
+    con = sqlite3.connect(db_path)
+    cache_map = {k: json.loads(v) for k, v in con.execute("SELECT k, v FROM c").fetchall()}
+    labelled = _labelled(load_cases(cases_path))
+
+    class CachedOnlyEmbedder:
+        calls = 0
+
+        def embed(self, texts):
+            rows = []
+            for t in texts:
+                k = DiskCache.key("embed", config.EMBED_MODEL, _content_tail(t or "", MAX_EMBED_CHARS))
+                if k not in cache_map:
+                    pytest.skip(f"missing cached embedding for {config.EMBED_MODEL}")
+                rows.append(cache_map[k])
+            return _normalize(np.asarray(rows, dtype=np.float32))
+
+    knn3 = knn_classifier(CachedOnlyEmbedder(), labelled, k=3, power=32.0)
+    top1 = sum(1 for c in labelled if knn3(c)[:1] == [c.cause])
+    top3 = sum(1 for c in labelled if c.cause in knn3(c)[:3])
+    assert top1 >= 10
+    assert top3 >= 20
