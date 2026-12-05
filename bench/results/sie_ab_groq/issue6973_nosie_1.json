@@ -1,0 +1,117 @@
+{
+  "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+  "status": "no_repro",
+  "use_sie": false,
+  "message": "could not force the failure with a matching signature - not confident, stopping",
+  "cause": [],
+  "facts": {},
+  "similar_fixes": [],
+  "ci_signature": "test_upload_directory :: KeyError :: KeyError: 'tcp://127.0.0.1:55563' :: test_client.py",
+  "baseline": {
+    "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 122.23,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": null,
+  "signature": null,
+  "fix_with_repro": null,
+  "fix_without_repro": null,
+  "repro_diff": "",
+  "fix_diff": "",
+  "fix_explanation": "",
+  "blocked": [
+    {
+      "stage": "repro",
+      "attempt": 1,
+      "reasons": [
+        "a reproducer may only insert lines; it changes/removes 1 existing line(s)",
+        "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'await c.register_plugin(plugin)')"
+      ],
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n-        await c.register_plugin(plugin)\n+        await c.register_plugin(plugin)\n+        # Give workers time to restart after the plugin registration\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n"
+    },
+    {
+      "stage": "repro",
+      "attempt": 3,
+      "reasons": [
+        "a reproducer may only insert lines; it changes/removes 2 existing line(s)",
+        "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'plugin = UploadDirectory(tmp_path, restart_workers=True, upd')"
+      ],
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n-    plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n-    await c.register_plugin(plugin)\n+    plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n+    await c.register_plugin(plugin)\n+    await asyncio.sleep(1)  # heisenhound-repro\n"
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "blocked",
+      "detail": "a reproducer may only insert lines; it changes/removes 1 existing line(s); every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'await c.register_plugin(plugin)')",
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n-        await c.register_plugin(plugin)\n+        await c.register_plugin(plugin)\n+        # Give workers time to restart after the plugin registration\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 2,
+      "outcome": "not_failing",
+      "detail": "0/20 failed (4s)",
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     @gen_cluster(client=True, Worker=Nanny)\n     async def test_upload_directory(c, s, a, b, tmp_path):\n         from dask.distributed import UploadDirectory\n+        from distributed.nanny import Nanny as _Nanny  # heisenhound-repro\n+        _orig_restart = _Nanny.restart  # heisenhound-repro\n+        async def _delayed_restart(self, *args, **kwargs):  # heisenhound-repro\n+            await asyncio.sleep(0.5)  # heisenhound-repro\n+            return await _orig_restart(self, *args, **kwargs)  # heisenhound-repro\n+        _Nanny.restart = _delayed_restart  # heisenhound-repro\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+          "count": 20,
+          "passed": 0,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 4.06,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "stage": "repro",
+      "n": 3,
+      "outcome": "blocked",
+      "detail": "a reproducer may only insert lines; it changes/removes 2 existing line(s); every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'plugin = UploadDirectory(tmp_path, restart_workers=True, upd')",
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n-    plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n-    await c.register_plugin(plugin)\n+    plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n+    await c.register_plugin(plugin)\n+    await asyncio.sleep(1)  # heisenhound-repro\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 4,
+      "outcome": "not_failing",
+      "detail": "0/20 failed (118s)",
+      "diff": "--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    await asyncio.sleep(0.1)  # heisenhound-repro\n@@\n     results = await c.run(f)\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 118.4,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 4,
+  "llm_tokens": 21495,
+  "llm_cost_usd": 0.0,
+  "sie_calls": 0,
+  "seconds": 349.4,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

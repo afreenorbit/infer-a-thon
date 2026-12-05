@@ -277,6 +277,12 @@ On these four cases a strong model did not need SIE's triage context: same succe
 its place as the CI-vs-local judge (it caught every false reproduction of the weaker model and #9053's
 wrong-line reproducers), on retrieval, and on cheap cause triage.
 
+**Weaker model (Groq gpt-oss-120b), 3 cases, one run per mode** ([details](bench/results/sie_ab_groq/SUMMARY.md)):
+**0/3 verified fixes with SIE and 0/3 without.** SIE did not make the weaker model succeed. It changed what
+the agent *reported*: without SIE the agent accepted a reproducer that failed 30/30 with an invented-API
+`AttributeError` (CI had `FutureCancelledError`), burned 4 fix attempts on it and ended `no_fix`. With SIE the
+same case ended `no_repro: not confident`. One run per cell, so this shows behaviour, not a rate.
+
 ## 10. Tests
 
 ```bash

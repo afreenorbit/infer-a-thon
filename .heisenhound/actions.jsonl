@@ -878,3 +878,135 @@
 {"ts": "2026-12-05T11:30:38", "kind": "run", "stage": "fix_without_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 7.5, "summary": "0/30 failed (7s)"}
 {"ts": "2026-12-05T11:30:39", "kind": "approval", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "approved": true}
 {"ts": "2026-12-05T11:30:39", "kind": "done", "status": "approved", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 212.9}
+{"ts": "2026-12-05T11:54:03", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [{"cause": "test_order", "score": 0.53}], "similar": ["Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)", "Mark test_gather_dep* as xfail (#5432)", "Fix flaky test_WorkerPlugin_overwrite (#5398)"]}
+{"ts": "2026-12-05T11:54:03", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T11:54:15", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 11.7, "summary": "4/30 failed (12s)"}
+{"ts": "2026-12-05T11:54:15", "kind": "llm_request", "task": "TASK", "chars": 11171}
+{"ts": "2026-12-05T11:54:17", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T11:54:17", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T11:54:30", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 13.1, "summary": "0/30 failed (13s)"}
+{"ts": "2026-12-05T11:54:30", "kind": "signature", "attempt": 1, "same": false, "score": 0.0, "reason": "no local failures to compare", "local_signature": null}
+{"ts": "2026-12-05T11:54:30", "kind": "llm_request", "task": "TASK", "chars": 13445}
+{"ts": "2026-12-05T11:54:37", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 3 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (3 untagged, e.g. 'await a.close()')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await a.close()"]}
+{"ts": "2026-12-05T11:54:37", "kind": "blocked", "stage": "repro", "attempt": 2, "reasons": ["a reproducer may only insert lines; it changes/removes 3 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (3 untagged, e.g. 'await a.close()')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await a.close()"]}
+{"ts": "2026-12-05T11:54:37", "kind": "llm_request", "task": "TASK", "chars": 12660}
+{"ts": "2026-12-05T11:55:18", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [{"cause": "test_order", "score": 0.688}], "similar": ["Fix flaky test_as_completed_async_for_cancel (#6072)", "Fix flaky test_cancel_fire_and_forget (#6099)", "Fix flaky test_in_flight_lost_after_resumed (#6372)"]}
+{"ts": "2026-12-05T11:55:18", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:55:29", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 4, "errors": 0, "passed": 26, "seconds": 10.6, "summary": "4/30 failed (11s)"}
+{"ts": "2026-12-05T11:55:29", "kind": "llm_request", "task": "TASK", "chars": 13677}
+{"ts": "2026-12-05T11:55:33", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'future = c1.submit(inc, 1)')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T11:55:33", "kind": "blocked", "stage": "repro", "attempt": 1, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'future = c1.submit(inc, 1)')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T11:55:33", "kind": "llm_request", "task": "TASK", "chars": 14931}
+{"ts": "2026-12-05T11:56:01", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": false, "reasons": ["a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T11:56:01", "kind": "blocked", "stage": "repro", "attempt": 2, "reasons": ["a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T11:56:01", "kind": "llm_request", "task": "TASK", "chars": 14372}
+{"ts": "2026-12-05T11:56:39", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T11:56:39", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:56:54", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 14.6, "summary": "0/30 failed (15s)"}
+{"ts": "2026-12-05T11:56:54", "kind": "signature", "attempt": 3, "same": false, "score": 0.0, "reason": "no local failures to compare", "local_signature": null}
+{"ts": "2026-12-05T11:56:54", "kind": "llm_request", "task": "TASK", "chars": 15958}
+{"ts": "2026-12-05T11:57:00", "kind": "patch_check", "stage": "repro", "attempt": 4, "allowed": false, "reasons": ["a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T11:57:00", "kind": "blocked", "stage": "repro", "attempt": 4, "reasons": ["a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c1.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T11:57:00", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 104.5}
+{"ts": "2026-12-05T11:57:01", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "cause": [], "similar": []}
+{"ts": "2026-12-05T11:57:01", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:57:12", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 8, "errors": 0, "passed": 22, "seconds": 10.5, "summary": "8/30 failed (11s)"}
+{"ts": "2026-12-05T11:57:12", "kind": "llm_request", "task": "TASK", "chars": 9095}
+{"ts": "2026-12-05T11:57:29", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 2 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'future = c1.submit(inc, 1)')"]}
+{"ts": "2026-12-05T11:57:29", "kind": "blocked", "stage": "repro", "attempt": 1, "reasons": ["a reproducer may only insert lines; it changes/removes 2 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'future = c1.submit(inc, 1)')"]}
+{"ts": "2026-12-05T11:57:29", "kind": "llm_request", "task": "TASK", "chars": 9943}
+{"ts": "2026-12-05T11:58:01", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T11:58:02", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:58:18", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 16.0, "summary": "30/30 failed (16s)"}
+{"ts": "2026-12-05T11:58:18", "kind": "llm_request", "task": "TASK", "chars": 11465}
+{"ts": "2026-12-05T11:58:24", "kind": "patch_check", "stage": "fix", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T11:58:24", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:58:39", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 15.3, "summary": "30/30 failed (15s)"}
+{"ts": "2026-12-05T11:58:39", "kind": "llm_request", "task": "TASK", "chars": 13318}
+{"ts": "2026-12-05T11:59:02", "kind": "patch_check", "stage": "fix", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T11:59:02", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:59:18", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 15.9, "summary": "30/30 failed (16s)"}
+{"ts": "2026-12-05T11:59:18", "kind": "llm_request", "task": "TASK", "chars": 13360}
+{"ts": "2026-12-05T11:59:44", "kind": "patch_check", "stage": "fix", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T11:59:44", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T11:59:59", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 14.9, "summary": "30/30 failed (15s)"}
+{"ts": "2026-12-05T11:59:59", "kind": "llm_request", "task": "TASK", "chars": 13464}
+{"ts": "2026-12-05T12:00:26", "kind": "patch_check", "stage": "fix", "attempt": 4, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:00:26", "kind": "run_start", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30}
+{"ts": "2026-12-05T12:00:41", "kind": "run", "stage": "fix_with_repro", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "count": 30, "failed": 30, "errors": 0, "passed": 0, "seconds": 15.1, "summary": "30/30 failed (15s)"}
+{"ts": "2026-12-05T12:00:41", "kind": "done", "status": "no_fix", "nodeid": "distributed/tests/test_client.py::test_mixing_clients_same_scheduler", "seconds": 220.1}
+{"ts": "2026-12-05T12:00:43", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [{"cause": "test_order", "score": 0.53}], "similar": ["Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)", "Mark test_gather_dep* as xfail (#5432)", "Fix flaky test_WorkerPlugin_overwrite (#5398)"]}
+{"ts": "2026-12-05T12:00:43", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T12:00:53", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 3, "errors": 0, "passed": 27, "seconds": 10.4, "summary": "3/30 failed (10s)"}
+{"ts": "2026-12-05T12:00:53", "kind": "llm_request", "task": "TASK", "chars": 11171}
+{"ts": "2026-12-05T12:00:56", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:00:56", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T12:01:05", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 8.6, "summary": "0/30 failed (9s)"}
+{"ts": "2026-12-05T12:01:05", "kind": "signature", "attempt": 1, "same": false, "score": 0.0, "reason": "no local failures to compare", "local_signature": null}
+{"ts": "2026-12-05T12:01:05", "kind": "llm_request", "task": "TASK", "chars": 13292}
+{"ts": "2026-12-05T12:01:13", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": false, "reasons": ["every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'await _orig_close()')"]}
+{"ts": "2026-12-05T12:01:13", "kind": "blocked", "stage": "repro", "attempt": 2, "reasons": ["every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'await _orig_close()')"]}
+{"ts": "2026-12-05T12:01:13", "kind": "llm_request", "task": "TASK", "chars": 12231}
+{"ts": "2026-12-05T12:01:46", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:01:46", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T12:02:09", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 22.9, "summary": "0/30 failed (23s)"}
+{"ts": "2026-12-05T12:02:09", "kind": "signature", "attempt": 3, "same": false, "score": 0.0, "reason": "no local failures to compare", "local_signature": null}
+{"ts": "2026-12-05T12:02:09", "kind": "llm_request", "task": "TASK", "chars": 13292}
+{"ts": "2026-12-05T12:02:19", "kind": "patch_check", "stage": "repro", "attempt": 4, "allowed": false, "reasons": ["a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T12:02:19", "kind": "blocked", "stage": "repro", "attempt": 4, "reasons": ["a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c.close()  # heisenhound-repro"]}
+{"ts": "2026-12-05T12:02:19", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 96.2}
+{"ts": "2026-12-05T12:02:21", "kind": "triage", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "cause": [], "similar": []}
+{"ts": "2026-12-05T12:02:21", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T12:02:31", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 3, "errors": 0, "passed": 27, "seconds": 10.9, "summary": "3/30 failed (11s)"}
+{"ts": "2026-12-05T12:02:31", "kind": "llm_request", "task": "TASK", "chars": 12717}
+{"ts": "2026-12-05T12:03:01", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:03:01", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T12:03:23", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 22.5, "summary": "0/30 failed (23s)"}
+{"ts": "2026-12-05T12:03:23", "kind": "llm_request", "task": "TASK", "chars": 14669}
+{"ts": "2026-12-05T12:03:35", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 2 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'await a.close()')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await a.close()"]}
+{"ts": "2026-12-05T12:03:35", "kind": "blocked", "stage": "repro", "attempt": 2, "reasons": ["a reproducer may only insert lines; it changes/removes 2 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'await a.close()')", "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await a.close()"]}
+{"ts": "2026-12-05T12:03:35", "kind": "llm_request", "task": "TASK", "chars": 13748}
+{"ts": "2026-12-05T12:04:10", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:04:10", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30}
+{"ts": "2026-12-05T12:04:32", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "count": 30, "failed": 0, "errors": 0, "passed": 30, "seconds": 22.4, "summary": "0/30 failed (22s)"}
+{"ts": "2026-12-05T12:04:32", "kind": "llm_request", "task": "TASK", "chars": 14884}
+{"ts": "2026-12-05T12:04:50", "kind": "patch_check", "stage": "repro", "attempt": 4, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:04:50", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_actor.py::test_failed_worker", "seconds": 149.4}
+{"ts": "2026-12-05T12:04:54", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [{"cause": "test_order", "score": 0.474}], "similar": ["Fix flaky `test_call_stack_future` (#9277)", "Fix server hanging on aborted TCP comms (flaky `test_RetireWorker_stress`) (#9315)", "Make test_reconnect async (#6000)"]}
+{"ts": "2026-12-05T12:04:54", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-05T12:06:57", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 123.2, "summary": "0/20 failed (123s)"}
+{"ts": "2026-12-05T12:06:57", "kind": "llm_request", "task": "TASK", "chars": 13857}
+{"ts": "2026-12-05T12:07:03", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')"]}
+{"ts": "2026-12-05T12:07:03", "kind": "blocked", "stage": "repro", "attempt": 1, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')"]}
+{"ts": "2026-12-05T12:07:03", "kind": "llm_request", "task": "TASK", "chars": 16013}
+{"ts": "2026-12-05T12:07:39", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')"]}
+{"ts": "2026-12-05T12:07:39", "kind": "blocked", "stage": "repro", "attempt": 2, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')"]}
+{"ts": "2026-12-05T12:07:39", "kind": "llm_request", "task": "TASK", "chars": 15465}
+{"ts": "2026-12-05T12:08:22", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:08:22", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-05T12:09:48", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 20, "errors": 0, "passed": 0, "seconds": 86.2, "summary": "20/20 failed (86s)"}
+{"ts": "2026-12-05T12:09:48", "kind": "signature", "attempt": 3, "same": false, "score": 0.0, "reason": "different exception: CI KeyError vs local AttributeError", "local_signature": "test_upload_directory :: AttributeError :: AttributeError: type object 'Worker' has no attribute 'restart'. Did you mean: 'start'? :: test_client.py:test_upload_directory"}
+{"ts": "2026-12-05T12:09:48", "kind": "llm_request", "task": "TASK", "chars": 15393}
+{"ts": "2026-12-05T12:09:53", "kind": "patch_check", "stage": "repro", "attempt": 4, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:09:53", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-05T12:12:09", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 135.8, "summary": "0/20 failed (136s)"}
+{"ts": "2026-12-05T12:12:09", "kind": "signature", "attempt": 4, "same": false, "score": 0.0, "reason": "no local failures to compare", "local_signature": null}
+{"ts": "2026-12-05T12:12:09", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 437.6}
+{"ts": "2026-12-05T12:12:11", "kind": "triage", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "cause": [], "similar": []}
+{"ts": "2026-12-05T12:12:11", "kind": "run_start", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-05T12:14:13", "kind": "run", "stage": "confirm", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 122.2, "summary": "0/20 failed (122s)"}
+{"ts": "2026-12-05T12:14:13", "kind": "llm_request", "task": "TASK", "chars": 14932}
+{"ts": "2026-12-05T12:14:15", "kind": "patch_check", "stage": "repro", "attempt": 1, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'await c.register_plugin(plugin)')"]}
+{"ts": "2026-12-05T12:14:15", "kind": "blocked", "stage": "repro", "attempt": 1, "reasons": ["a reproducer may only insert lines; it changes/removes 1 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (1 untagged, e.g. 'await c.register_plugin(plugin)')"]}
+{"ts": "2026-12-05T12:14:15", "kind": "llm_request", "task": "TASK", "chars": 15767}
+{"ts": "2026-12-05T12:14:40", "kind": "patch_check", "stage": "repro", "attempt": 2, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:14:40", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-05T12:14:44", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 0, "seconds": 4.1, "summary": "0/20 failed (4s)"}
+{"ts": "2026-12-05T12:14:44", "kind": "llm_request", "task": "TASK", "chars": 16367}
+{"ts": "2026-12-05T12:15:26", "kind": "patch_check", "stage": "repro", "attempt": 3, "allowed": false, "reasons": ["a reproducer may only insert lines; it changes/removes 2 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'plugin = UploadDirectory(tmp_path, restart_workers=True, upd')"]}
+{"ts": "2026-12-05T12:15:26", "kind": "blocked", "stage": "repro", "attempt": 3, "reasons": ["a reproducer may only insert lines; it changes/removes 2 existing line(s)", "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'plugin = UploadDirectory(tmp_path, restart_workers=True, upd')"]}
+{"ts": "2026-12-05T12:15:26", "kind": "llm_request", "task": "TASK", "chars": 15872}
+{"ts": "2026-12-05T12:16:01", "kind": "patch_check", "stage": "repro", "attempt": 4, "allowed": true, "reasons": []}
+{"ts": "2026-12-05T12:16:01", "kind": "run_start", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20}
+{"ts": "2026-12-05T12:18:00", "kind": "run", "stage": "repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "count": 20, "failed": 0, "errors": 0, "passed": 20, "seconds": 118.4, "summary": "0/20 failed (118s)"}
+{"ts": "2026-12-05T12:18:00", "kind": "done", "status": "no_repro", "nodeid": "distributed/tests/test_client.py::test_upload_directory", "seconds": 349.4}

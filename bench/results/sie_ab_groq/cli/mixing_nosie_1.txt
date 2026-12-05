@@ -1,0 +1,40 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  confirm: 8/30 failed (11s)
+→ LLM TASK (9,095 chars of context)
+  🛑 BLOCKED (repro #1): a reproducer may only insert lines; it changes/removes
+2 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (2 untagged, e.g. 'future = c1.submit(inc, 1)')
+→ LLM TASK (9,943 chars of context)
+  repro #2: patch passed policy check
+  running repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  repro: 30/30 failed (16s)
+→ LLM TASK (11,465 chars of context)
+  fix #1: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_with_repro: 30/30 failed (15s)
+→ LLM TASK (13,318 chars of context)
+  fix #2: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_with_repro: 30/30 failed (16s)
+→ LLM TASK (13,360 chars of context)
+  fix #3: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_with_repro: 30/30 failed (15s)
+→ LLM TASK (13,464 chars of context)
+  fix #4: patch passed policy check
+  running fix_with_repro: 30x 
+distributed/tests/test_client.py::test_mixing_clients_same_scheduler...
+  fix_with_repro: 30/30 failed (15s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_fix — no fix survived verification                                       │
+│ LLM tokens 29,730 ($0.00) · SIE calls 0 · 220s                              │
+│ report: bench/results/sie_ab_groq/mixing_nosie_1.json /                     │
+│ bench\results\sie_ab_groq\mixing_nosie_1.md                                 │
+└─────────────────────────────────────────────────────────────────────────────┘

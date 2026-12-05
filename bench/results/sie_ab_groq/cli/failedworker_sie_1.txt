@@ -1,0 +1,30 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.53}] similar=['Fix flaky 
+`test_worker_who_has_clears_after_failed_connection` (#6832)', 'Mark 
+test_gather_dep* as xfail (#5432)', 'Fix flaky test_WorkerPlugin_overwrite 
+(#5398)']
+  running confirm: 30x distributed/tests/test_actor.py::test_failed_worker...
+  confirm: 3/30 failed (10s)
+→ LLM TASK (11,171 chars of context)
+  repro #1: patch passed policy check
+  running repro: 30x distributed/tests/test_actor.py::test_failed_worker...
+  repro: 0/30 failed (9s)
+  ✗ signature mismatch 0.00 — no local failures to compare
+→ LLM TASK (13,292 chars of context)
+  🛑 BLOCKED (repro #2): every line a reproducer adds must carry `# 
+heisenhound-repro` (2 untagged, e.g. 'await _orig_close()')
+→ LLM TASK (12,231 chars of context)
+  repro #3: patch passed policy check
+  running repro: 30x distributed/tests/test_actor.py::test_failed_worker...
+  repro: 0/30 failed (23s)
+  ✗ signature mismatch 0.00 — no local failures to compare
+→ LLM TASK (13,292 chars of context)
+  🛑 BLOCKED (repro #4): a reproducer must delay/reorder, not destroy state 
+(close/cancel/kill/del/raise): await c.close()  # heisenhound-repro
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 18,590 ($0.00) · SIE calls 0 · 96s                               │
+│ report: bench/results/sie_ab_groq/failedworker_sie_1.json /                 │
+│ bench\results\sie_ab_groq\failedworker_sie_1.md                             │
+└─────────────────────────────────────────────────────────────────────────────┘

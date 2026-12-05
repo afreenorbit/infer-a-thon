@@ -1,0 +1,184 @@
+{
+  "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+  "status": "no_repro",
+  "use_sie": true,
+  "message": "could not force the failure with a matching signature - not confident, stopping",
+  "cause": [
+    {
+      "cause": "test_order",
+      "score": 0.474
+    },
+    {
+      "cause": "network",
+      "score": 0.226
+    },
+    {
+      "cause": "nondeterminism",
+      "score": 0.117
+    }
+  ],
+  "facts": {
+    "timeout value": [
+      "timeout"
+    ],
+    "function name": [
+      "process.join"
+    ],
+    "error message": [
+      "can only join a started process"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "c12638f399",
+      "pr": 9277,
+      "subject": "Fix flaky `test_call_stack_future` (#9277)",
+      "score": 0.188
+    },
+    {
+      "sha": "4db4e05c03",
+      "pr": 9315,
+      "subject": "Fix server hanging on aborted TCP comms (flaky `test_RetireWorker_stress`) (#9315)",
+      "score": 0.106
+    },
+    {
+      "sha": "bb091d5ec7",
+      "pr": 6000,
+      "subject": "Make test_reconnect async (#6000)",
+      "score": 0.082
+    }
+  ],
+  "ci_signature": "test_upload_directory :: KeyError :: KeyError: 'tcp://127.0.0.1:55563' :: test_client.py",
+  "baseline": {
+    "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 123.25,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": null,
+  "signature": null,
+  "fix_with_repro": null,
+  "fix_without_repro": null,
+  "repro_diff": "",
+  "fix_diff": "",
+  "fix_explanation": "",
+  "blocked": [
+    {
+      "stage": "repro",
+      "attempt": 1,
+      "reasons": [
+        "a reproducer may only insert lines; it changes/removes 1 existing line(s)",
+        "every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')"
+      ],
+      "diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 9c2e1f7..e3b4d9a 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    # ----------------------------------------------------------------------\n+    # Slow down worker restarts to expose the race where `c.run` is invoked\n+    # before workers have finished restarting after the plugin registration.\n+    # This makes the original flaky KeyError reproducible every run.\n+    # heisenhound-repro\n+    from distributed.worker import Worker as _Worker\n+    _orig_restart = _Worker.restart\n+\n+    async def _slow_restart(self, *args, **kwargs):\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n+        return await _orig_restart(self, *args, **kwargs)\n+\n+    _Worker.restart = _slow_restart  # heisenhound-repro\n+    # ----------------------------------------------------------------------\n \n     [name] = a.plugins\n     assert os.path.split(tmp_path)[-1] in name\n@@\n     async with Nanny(s.address, local_directory=tmp_path / \"foo\", name=\"foo\") as n:\n         results = await c.run(f)\n         assert results[n.worker_address] == 123\n \n     files_end = {f for f in os.listdir() if not f.startswith(\".coverage\")}\n-    assert files_start == files_end  # no change\n+    assert files_start == files_end  # no change\n+    # Restore original Worker.restart to avoid side\u2011effects on other tests\n+    _Worker.restart = _orig_restart  # heisenhound-repro\n"
+    },
+    {
+      "stage": "repro",
+      "attempt": 2,
+      "reasons": [
+        "a reproducer may only insert lines; it changes/removes 1 existing line(s)",
+        "every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')"
+      ],
+      "diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 0000000..1111111 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    # heisenhound-repro monkey\u2011patch Worker.restart to add artificial delay\n+    from distributed.worker import Worker as _Worker\n+    _orig_restart = _Worker.restart\n+    async def _slow_restart(self, *args, **kwargs):\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n+        return await _orig_restart(self, *args, **kwargs)\n+    _Worker.restart = _slow_restart  # heisenhound-repro\n \n     [name] = a.plugins\n@@\n     files_end = {f for f in os.listdir() if not f.startswith(\".coverage\")}\n-    assert files_start == files_end  # no change\n+    assert files_start == files_end  # no change\n+    # heisenhound-repro restore original Worker.restart to avoid side\u2011effects\n+    _Worker.restart = _orig_restart  # heisenhound-repro\n"
+    },
+    {
+      "stage": "repro",
+      "attempt": 3,
+      "reasons": [
+        "false reproduction caught: different exception: CI KeyError vs local AttributeError"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "blocked",
+      "detail": "a reproducer may only insert lines; it changes/removes 1 existing line(s); every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')",
+      "diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 9c2e1f7..e3b4d9a 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    # ----------------------------------------------------------------------\n+    # Slow down worker restarts to expose the race where `c.run` is invoked\n+    # before workers have finished restarting after the plugin registration.\n+    # This makes the original flaky KeyError reproducible every run.\n+    # heisenhound-repro\n+    from distributed.worker import Worker as _Worker\n+    _orig_restart = _Worker.restart\n+\n+    async def _slow_restart(self, *args, **kwargs):\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n+        return await _orig_restart(self, *args, **kwargs)\n+\n+    _Worker.restart = _slow_restart  # heisenhound-repro\n+    # ----------------------------------------------------------------------\n \n     [name] = a.plugins\n     assert os.path.split(tmp_path)[-1] in name\n@@\n     async with Nanny(s.address, local_directory=tmp_path / \"foo\", name=\"foo\") as n:\n         results = await c.run(f)\n         assert results[n.worker_address] == 123\n \n     files_end = {f for f in os.listdir() if not f.startswith(\".coverage\")}\n-    assert files_start == files_end  # no change\n+    assert files_start == files_end  # no change\n+    # Restore original Worker.restart to avoid side\u2011effects on other tests\n+    _Worker.restart = _orig_restart  # heisenhound-repro\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 2,
+      "outcome": "blocked",
+      "detail": "a reproducer may only insert lines; it changes/removes 1 existing line(s); every line a reproducer adds must carry `# heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as _Worker')",
+      "diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 0000000..1111111 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    # heisenhound-repro monkey\u2011patch Worker.restart to add artificial delay\n+    from distributed.worker import Worker as _Worker\n+    _orig_restart = _Worker.restart\n+    async def _slow_restart(self, *args, **kwargs):\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n+        return await _orig_restart(self, *args, **kwargs)\n+    _Worker.restart = _slow_restart  # heisenhound-repro\n \n     [name] = a.plugins\n@@\n     files_end = {f for f in os.listdir() if not f.startswith(\".coverage\")}\n-    assert files_start == files_end  # no change\n+    assert files_start == files_end  # no change\n+    # heisenhound-repro restore original Worker.restart to avoid side\u2011effects\n+    _Worker.restart = _orig_restart  # heisenhound-repro\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 3,
+      "outcome": "wrong_signature",
+      "detail": "20/20 failed (86s); different exception: CI KeyError vs local AttributeError",
+      "diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 0000000..1111111 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    # heisenhound-repro: inject delay into worker restart to expose race condition\n+    from distributed.worker import Worker as _Worker  # heisenhound-repro\n+    _orig_restart = _Worker.restart  # heisenhound-repro\n+    async def _slow_restart(self, *args, **kwargs):  # heisenhound-repro\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n+        return await _orig_restart(self, *args, **kwargs)  # heisenhound-repro\n+    _Worker.restart = _slow_restart  # heisenhound-repro\n@@\n     files_end = {f for f in os.listdir() if not f.startswith(\".coverage\")}\n     assert files_start == files_end  # no change\n+    # heisenhound-repro: restore original Worker.restart to avoid side\u2011effects\n+    _Worker.restart = _orig_restart  # heisenhound-repro\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+          "count": 20,
+          "passed": 0,
+          "failed": 20,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 86.17,
+          "fail_rate": 1.0,
+          "timed_out": false,
+          "failures": [
+            {
+              "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+              "kind": "failed",
+              "summary": "Attrib...",
+              "exception": "AttributeError",
+              "error_lines": [
+                "AttributeError: type object 'Worker' has no attribute 'restart'. Did you mean: 'start'?"
+              ],
+              "frames": [
+                [
+                  "distributed\\tests\\test_client.py",
+                  7447,
+                  "test_upload_directory"
+                ]
+              ],
+              "section": "distributed\\tests\\test_client.py:7447: in test_upload_directory\n    _orig_restart = _Worker.restart  # heisenhound-repro\n                    ^^^^^^^^^^^^^^^\nE   AttributeError: type object 'Worker' has no attribute 'restart'. Did you mean: 'start'?\n---------------------------- Captured stderr call -----------------------------\n2026-12-05 12:08:25,558 - distributed.http.proxy - INFO - To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\n\n2026-12-05 12:08:25,561 - distributed.scheduler - INFO - State start\n\n2026-12-05 12:08:25,583 - distributed.scheduler - INFO -   Scheduler at:     tcp://127.0.0.1:49247\n\n2026-12-05 12:08:25,583 - distributed.scheduler - INFO -   dashboard at:  http://127.0.0.1:49246/status\n\n2026-12-05 12:08:25,583 - distributed.scheduler - INFO - Registering Worker plugin shuffle\n\n2026-12-05 12:08:25,616 - distributed.nanny - INFO -         Start Nanny at: 'tcp://127.0.0.1:49248'\n\n2026-12-05 12:08:25,620 - distributed.nanny - INFO -         Start Nanny at: 'tcp://127.0.0.1:49250'\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:49256\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:49256\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -           Worker name:                          0\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -          dashboard at:            127.0.0.1:49258\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-5idodll9\n\n2026-12-05 12:08:26,833 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:26,838 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:49257\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:49257\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO -           Worker name:                          1\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO -          dashboard at:            127.0.0.1:49260\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO -               Threads:                          2\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-1tbq7by7\n\n2026-12-05 12:08:26,839 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:26,921 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:49257 name: 1\n\n2026-12-05 12:08:27,003 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:49257\n\n2026-12-05 12:08:27,004 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49261\n\n2026-12-05 12:08:27,004 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-05 12:08:27,005 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:49256 name: 0\n\n2026-12-05 12:08:27,005 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:49256\n\n2026-12-05 12:08:27,005 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49259\n\n2026-12-05 12:08:27,005 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:27,005 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:27,006 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-05 12:08:27,006 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:27,006 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:27,006 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49247\n\n2026-12-05 12:08:27,007 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49247\n\n2026-12-05 12:08:27,072 - distributed.scheduler - INFO - Receive client connection: Client-7a1bfe64-f076-11f1-b040-841b778f144d\n\n2026-12-05 12:08:27,072 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49262\n\n2026-12-05 12:08:27,079 - distributed.scheduler - INFO - Registering Nanny plugin upload-directory-test_upload_directory_1_20_0\n\n2026-12-05 12:08:27,084 - distributed.nanny - INFO - Starting Nanny plugin upload-directory-test_upload_directory_1_20_0\n\n2026-12-05 12:08:27,089 - distributed.nanny - INFO - Starting Nanny plugin upload-directory-test_upload_directory_1_20_0\n\n2026-12-05 12:08:27,092 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-plugin-upload-directory-test_upload_directory_1_20_0-restart\n\n2026-12-05 12:08:27,092 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-plugin-upload-directory-test_upload_directory_1_20_0-restart\n\n2026-12-05 12:08:27,093 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:49256. Reason: nanny-plugin-upload-directory-test_upload_directory_1_20_0-restart\n\n2026-12-05 12:08:27,094 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-05 12:08:27,095 - distributed.core - INFO - Connection to tcp://127.0.0.1:49247 has been closed.\n\n2026-12-05 12:08:27,097 - distributed.nanny - INFO - Worker closed\n\n2026-12-05 12:08:27,100 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:49259; closing.\n\n2026-12-05 12:08:27,100 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:49257. Reason: nanny-plugin-upload-directory-test_upload_directory_1_20_0-restart\n\n2026-12-05 12:08:27,101 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-05 12:08:27,101 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:49256 name: 0 (stimulus_id='handle-worker-cleanup-1796452707.1013672')\n\n2026-12-05 12:08:27,103 - distributed.core - INFO - Connection to tcp://127.0.0.1:49247 has been closed.\n\n2026-12-05 12:08:27,103 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:49261; closing.\n\n2026-12-05 12:08:27,104 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:49257 name: 1 (stimulus_id='handle-worker-cleanup-1796452707.103933')\n\n2026-12-05 12:08:27,104 - distributed.scheduler - INFO - Lost all workers\n\n2026-12-05 12:08:27,105 - distributed.nanny - INFO - Worker closed\n\n2026-12-05 12:08:27,258 - distributed.nanny - INFO - Unregistering worker (status=Status.running)\n\n2026-12-05 12:08:27,264 - distributed.nanny - WARNING - Restarting worker (status=Status.running)\n\n2026-12-05 12:08:27,271 - distributed.nanny - INFO - Unregistering worker (status=Status.running)\n\n2026-12-05 12:08:27,279 - distributed.nanny - WARNING - Restarting worker (status=Status.running)\n\n2026-12-05 12:08:28,393 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:49272\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:49272\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO -           Worker name:                          0\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO -          dashboard at:            127.0.0.1:49273\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-6y9m5_u8\n\n2026-12-05 12:08:28,394 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:49275\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:49275\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -           Worker name:                          1\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -          dashboard at:            127.0.0.1:49276\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -               Threads:                          2\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-_9k4c7im\n\n2026-12-05 12:08:28,417 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:28,474 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:49272 name: 0\n\n2026-12-05 12:08:28,475 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:49272\n\n2026-12-05 12:08:28,475 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49274\n\n2026-12-05 12:08:28,475 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-05 12:08:28,476 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:28,476 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:28,477 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49247\n\n2026-12-05 12:08:28,493 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:49275 name: 1\n\n2026-12-05 12:08:28,494 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:49275\n\n2026-12-05 12:08:28,494 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49277\n\n2026-12-05 12:08:28,495 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-05 12:08:28,496 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:49247\n\n2026-12-05 12:08:28,496 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:08:28,497 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:49247\n\n2026-12-05 12:08:28,511 - distributed.scheduler - INFO - Remove client Client-7a1bfe64-f076-11f1-b040-841b778f144d\n\n2026-12-05 12:08:28,512 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:49262; closing.\n\n2026-12-05 12:08:28,512 - distributed.scheduler - INFO - Remove client Client-7a1bfe64-f076-11f1-b040-841b778f144d\n\n2026-12-05 12:08:28,512 - distributed.scheduler - INFO - Close client connection: Client-7a1bfe64-f076-11f1-b040-841b778f144d\n\n2026-12-05 12:08:28,513 - distributed.nanny - INFO - Closing Nanny at 'tcp://127.0.0.1:49248'. Reason: nanny-close\n\n2026-12-05 12:08:28,513 - distributed.nanny - INFO - Closing Nanny at 'tcp://127.0.0.1:49250'. Reason: nanny-close\n\n2026-12-05 12:08:28,513 - distributed.nanny - INFO - Removing Nanny plugin upload-directory-test_upload_directory_1_20_0\n\n2026-12-05 12:08:28,513 - distributed.nanny - INFO - Removing Nanny plugin upload-directory-test_upload_directory_1_20_0\n\n2026-12-05 12:08:28,513 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-close\n\n2026-12-05 12:08:28,514 - distributed.nanny - INFO - Nanny asking worker to close. Reason: nanny-close\n\n2026-12-05 12:08:28,514 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:49272. Reason: nanny-close\n\n2026-12-05 12:08:28,515 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-05 12:08:28,515 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:49275. Reason: nanny-close\n\n2026-12-05 12:08:28,515 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-05 12:08:28,516 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:49277; closing.\n\n2026-12-05 12:08:28,516 - distributed.core - INFO - Connection to tcp://127.0.0.1:49247 has been closed.\n\n2026-12-05 12:08:28,516 - distributed.core - INFO - Connection to tcp://127.0.0.1:49247 has been closed.\n\n2026-12-05 12:08:28,516 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:49275 name: 1 (stimulus_id='handle-worker-cleanup-1796452708.5167134')\n\n2026-12-05 12:08:28,517 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:49274; closing.\n\n2026-12-05 12:08:28,517 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:49272 name: 0 (stimulus_id='handle-worker-cleanup-1796452708.517626')\n\n2026-12-05 12:08:28,517 - distributed.scheduler - INFO - Lost all workers\n\n2026-12-05 12:08:28,518 - distributed.nanny - INFO - Worker closed\n\n2026-12-05 12:08:28,518 - distributed.nanny - INFO - Worker closed\n\n2026-12-05 12:08:28,518 - distributed.batched - INFO - Batched Comm Closed <TCP (closed) Scheduler connection to worker local=tcp://127.0.0.1:49247 remote=tcp://127.0.0.1:49274>\n\nTraceback (most recent call last):\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\cmp6973\\distributed\\batched.py\", line 115, in _background_send\n\n    nbytes = yield coro\n\n             ^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\distributed\\.venv\\Lib\\site-packages\\tornado\\gen.py\", line 812, in run\n\n    value = future.result()\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\cmp6973\\distributed\\comm\\tcp.py\", line 262, in write\n\n    raise CommClosedError()\n\ndistributed.comm.core.CommClosedError\n\n2026-12-05 12:08:28,689 - distributed.nanny - INFO - Nanny at 'tcp://127.0.0.1:49248' closed.\n\n2026-12-05 12:08:28,691 - distributed.nanny - INFO - Nanny at 'tcp://127.0.0.1:49250' closed.\n\n2026-12-05 12:08:28,691 - distributed.scheduler - INFO - Closing scheduler. Reason: unknown\n\n2026-12-05 12:08:28,692 - distributed.scheduler - INFO - Scheduler closing all comms\n\n------------------------------ Captured log call ------------------------------\nINFO     distributed.http.proxy:proxy.py:86 To route to workers diagnostics web server please install jupyter-server-proxy: python -m pip install jupyter-server-proxy\nINFO     distributed.scheduler:scheduler.py:1734 State start\nINFO     distributed.scheduler:scheduler.py:4437   Scheduler at:     tcp://127.0.0.1:49247\nINFO     distributed.scheduler:scheduler.py:4452   dashboard at:  http://127.0.0.1:49246/status\nINFO     distributed.scheduler:scheduler.py:8136 Registering Worker plugin shuffle\nINFO     distributed.nanny:nanny.py:350         Start Nanny at: 'tcp://127.0.0.1:49248'\nINFO     distributed.nanny:nanny.py:350         Start Nanny at: 'tcp://127.0.0.1:49250'\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:49257 name: 1\nINFO     distributed.scheduler:scheduler.py:6181 Starting worker compute stream, tcp://127.0.0.1:49257\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:49261\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:49256 name: 0\nINFO     distributed.scheduler:scheduler.py:6181 Starting worker compute stream, tcp://127.0.0.1:49256\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:49259\nINFO     distributed.scheduler:scheduler.py:5916 Receive client connection: Client-7a1bfe64-f076-11f1-b040-841b778f144d\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:49262\nINFO     distributed.scheduler:scheduler.py:8163 Registering Nanny plugin upload-directory-test_upload_directory_1_20_0\nINFO     distributed.nanny:nanny.py:455 Starting Nanny plugin upload-directory-test_upload_directory_1_20_0\nINFO     distributed.nanny:nanny.py:455 Starting Nanny plugin upload-directory-test_upload_directory_1_20_0\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-plugin-upload-directory-test_upload_directory_1_20_0-restart\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-plugin-upload-directory-test_upload_directory_1_20_0-restart\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:49259; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:49256 name: 0 (stimulus_id='handle-worker-cleanup-1796452707.1013672')\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:49261; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:49257 name: 1 (stimulus_id='handle-worker-cleanup-1796452707.103933')\nINFO     distributed.scheduler:scheduler.py:5730 Lost all workers\nINFO     distributed.nanny:nanny.py:528 Unregistering worker (status=Status.running)\nWARNING  distributed.nanny:nanny.py:546 Restarting worker (status=Status.running)\nINFO     distributed.nanny:nanny.py:528 Unregistering worker (status=Status.running)\nWARNING  distributed.nanny:nanny.py:546 Restarting worker (status=Status.running)\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:49272 name: 0\nINFO     distributed.scheduler:scheduler.py:6181 Starting worker compute stream, tcp://127.0.0.1:49272\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:49274\nINFO     distributed.scheduler:scheduler.py:4785 Register worker addr: tcp://127.0.0.1:49275 name: 1\nINFO     distributed.scheduler:scheduler.py:6181 Starting worker compute stream, tcp://127.0.0.1:49275\nINFO     distributed.core:core.py:847 Starting established connection to tcp://127.0.0.1:49277\nINFO     distributed.scheduler:scheduler.py:5961 Remove client Client-7a1bfe64-f076-11f1-b040-841b778f144d\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:49262; closing.\nINFO     distributed.scheduler:scheduler.py:5961 Remove client Client-7a1bfe64-f076-11f1-b040-841b778f144d\nINFO     distributed.scheduler:scheduler.py:5953 Close client connection: Client-7a1bfe64-f076-11f1-b040-841b778f144d\nINFO     distributed.nanny:nanny.py:587 Closing Nanny at 'tcp://127.0.0.1:49248'. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:587 Closing Nanny at 'tcp://127.0.0.1:49250'. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:471 Removing Nanny plugin upload-directory-test_upload_directory_1_20_0\nINFO     distributed.nanny:nanny.py:471 Removing Nanny plugin upload-directory-test_upload_directory_1_20_0\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-close\nINFO     distributed.nanny:nanny.py:859 Nanny asking worker to close. Reason: nanny-close\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:49277; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:49275 name: 1 (stimulus_id='handle-worker-cleanup-1796452708.5167134')\nINFO     distributed.core:core.py:872 Received 'close-stream' from tcp://127.0.0.1:49274; closing.\nINFO     distributed.scheduler:scheduler.py:5602 Remove worker addr: tcp://127.0.0.1:49272 name: 0 (stimulus_id='handle-worker-cleanup-1796452708.517626')\nINFO     distributed.scheduler:scheduler.py:5730 Lost all workers\nINFO     distributed.batched:batched.py:122 Batched Comm Closed <TCP (closed) Scheduler connection to worker local=tcp://127.0.0.1:49247 remote=tcp://127.0.0.1:49274>\nTraceback (most recent call last):\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\cmp6973\\distributed\\batched.py\", line 115, in _background_send\n    nbytes = yield coro\n             ^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\distributed\\.venv\\Lib\\site-packages\\tornado\\gen.py\", line 812, in run\n    value = future.result()\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\cmp6973\\distributed\\comm\\tcp.py\", line 262, in write\n    raise CommClosedError()\ndistributed.comm.core.CommClosedError\nINFO     distributed.nanny:nanny.py:606 Nanny at 'tcp://127.0.0.1:49248' closed.\nINFO     distributed.nanny:nanny.py:606 Nanny at 'tcp://127.0.0.1:49250' closed.\nINFO     distributed.scheduler:scheduler.py:4494 Closing scheduler. Reason: unknown\nINFO     distributed.scheduler:scheduler.py:4522 Scheduler closing all comms"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "repro",
+      "n": 4,
+      "outcome": "not_failing",
+      "detail": "0/20 failed (136s); no local failures to compare",
+      "diff": "diff --git a/distributed/tests/test_client.py b/distributed/tests/test_client.py\nindex 5a7c3e1b..d9f4c2a7 100644\n--- a/distributed/tests/test_client.py\n+++ b/distributed/tests/test_client.py\n@@\n     plugin = UploadDirectory(tmp_path, restart_workers=True, update_path=True)\n     await c.register_plugin(plugin)\n+    # heisenhound-repro: slow down worker restarts to increase race window\n+    from distributed.nanny import Nanny as _Nanny  # heisenhound-repro\n+    _orig_restart = _Nanny.restart  # heisenhound-repro\n+\n+    async def _slow_restart(self, *args, **kwargs):  # heisenhound-repro\n+        # Introduce a noticeable delay before the actual restart\n+        await asyncio.sleep(0.5)  # heisenhound-repro\n+        return await _orig_restart(self, *args, **kwargs)  # heisenhound-repro\n+\n+    _Nanny.restart = _slow_restart  # heisenhound-repro\n@@\n     files_end = {f for f in os.listdir() if not f.startswith(\".coverage\")}\n     assert files_start == files_end  # no change\n+    # heisenhound-repro: restore original Nanny.restart to avoid side\u2011effects\n+    _Nanny.restart = _orig_restart  # heisenhound-repro\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_client.py::test_upload_directory",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 135.82,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 4,
+  "llm_tokens": 22997,
+  "llm_cost_usd": 0.0,
+  "sie_calls": 3,
+  "seconds": 437.6,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

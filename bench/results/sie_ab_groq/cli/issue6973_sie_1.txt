@@ -1,0 +1,36 @@
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.474}] similar=['Fix flaky 
+`test_call_stack_future` (#9277)', 'Fix server hanging on aborted TCP comms 
+(flaky `test_RetireWorker_stress`) (#9315)', 'Make test_reconnect async 
+(#6000)']
+  running confirm: 20x 
+distributed/tests/test_client.py::test_upload_directory...
+  confirm: 0/20 failed (123s)
+→ LLM TASK (13,857 chars of context)
+  🛑 BLOCKED (repro #1): a reproducer may only insert lines; it changes/removes
+1 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as 
+_Worker')
+→ LLM TASK (16,013 chars of context)
+  🛑 BLOCKED (repro #2): a reproducer may only insert lines; it changes/removes
+1 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (5 untagged, e.g. 'from distributed.worker import Worker as 
+_Worker')
+→ LLM TASK (15,465 chars of context)
+  repro #3: patch passed policy check
+  running repro: 20x distributed/tests/test_client.py::test_upload_directory...
+  repro: 20/20 failed (86s)
+  ✗ signature mismatch 0.00 — different exception: CI KeyError vs local 
+AttributeError
+→ LLM TASK (15,393 chars of context)
+  repro #4: patch passed policy check
+  running repro: 20x distributed/tests/test_client.py::test_upload_directory...
+  repro: 0/20 failed (136s)
+  ✗ signature mismatch 0.00 — no local failures to compare
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 22,997 ($0.00) · SIE calls 3 · 438s                              │
+│ report: bench/results/sie_ab_groq/issue6973_sie_1.json /                    │
+│ bench\results\sie_ab_groq\issue6973_sie_1.md                                │
+└─────────────────────────────────────────────────────────────────────────────┘

@@ -72,6 +72,11 @@ code never count).
   tokens 23.4k vs 22.0k; every no-SIE reproducer also matched CI when checked afterwards. No measurable
   difference with a strong model. With the weaker Groq gpt-oss-120b, the SIE signature check rejected
   **every** wrong-exception reproducer ([report](bench/results/runs/mixing_clients_groq.md)).
+- **With vs without SIE, weaker model** (Groq gpt-oss-120b, 3 cases × 1 run per mode, SIE on Serverless,
+  [SUMMARY](bench/results/sie_ab_groq/SUMMARY.md)): **0/3 verified with SIE, 0/3 without**, so SIE did not
+  raise the success rate. Without SIE the agent accepted a reproducer that failed 30/30 with an invented-API
+  `AttributeError` (CI: `FutureCancelledError`), spent 4 fix attempts on it and ended `no_fix`. With SIE the
+  same case ended `no_repro: not confident`. n = 1 per cell; read it as behaviour, not a rate.
 - **Triage benchmark, SIE Serverless, merged code** (26 real distributed failures, hand labels from the
   fix diffs, bge-m3 embeddings, [SUMMARY](bench/results_serverless/SUMMARY.md)): past-fix retrieval Hit@3
   **38% dense → 42% with the SIE reranker** (0 leaks). Cause classification: top-1 is weak for every cheap

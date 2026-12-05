@@ -1,0 +1,185 @@
+{
+  "nodeid": "distributed/tests/test_actor.py::test_failed_worker",
+  "status": "no_repro",
+  "use_sie": true,
+  "message": "could not force the failure with a matching signature - not confident, stopping",
+  "cause": [
+    {
+      "cause": "test_order",
+      "score": 0.53
+    },
+    {
+      "cause": "nondeterminism",
+      "score": 0.22
+    },
+    {
+      "cause": "concurrency",
+      "score": 0.091
+    }
+  ],
+  "facts": {
+    "test name": [
+      "distributed"
+    ],
+    "file path": [
+      "/tests/test_actor.py"
+    ],
+    "error message": [
+      "OSError"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "ac487b80b4",
+      "pr": 6832,
+      "subject": "Fix flaky `test_worker_who_has_clears_after_failed_connection` (#6832)",
+      "score": 0.989
+    },
+    {
+      "sha": "6a0217e4d7",
+      "pr": 5432,
+      "subject": "Mark test_gather_dep* as xfail (#5432)",
+      "score": 0.701
+    },
+    {
+      "sha": "51a63ea808",
+      "pr": 5398,
+      "subject": "Fix flaky test_WorkerPlugin_overwrite (#5398)",
+      "score": 0.559
+    }
+  ],
+  "ci_signature": "test_failed_worker :: OSError :: OSError: ... :: ",
+  "baseline": {
+    "nodeid": "distributed/tests/test_actor.py::test_failed_worker",
+    "count": 30,
+    "passed": 27,
+    "failed": 3,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 10.43,
+    "fail_rate": 0.1,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "distributed/tests/test_actor.py::test_failed_worker",
+        "kind": "failed",
+        "summary": "OSError: U...",
+        "exception": "OSError",
+        "error_lines": [
+          "OSError: Unable to contact Actor's worker"
+        ],
+        "frames": [
+          [
+            "distributed\\tests\\test_actor.py",
+            295,
+            "test_failed_worker"
+          ],
+          [
+            "distributed\\actor.py",
+            307,
+            "_result"
+          ],
+          [
+            "distributed\\actor.py",
+            288,
+            "unwrap"
+          ]
+        ],
+        "section": "distributed\\tests\\test_actor.py:295: in test_failed_worker\n    await counter.increment()\ndistributed\\actor.py:307: in _result\n    return out.unwrap()\n           ^^^^^^^^^^^^\ndistributed\\actor.py:288: in unwrap\n    raise self._e\nE   OSError: Unable to contact Actor's worker\n---------------------------- Captured stderr call -----------------------------\n2026-12-05 12:00:45,623 - distributed.scheduler - INFO - State start\n\n2026-12-05 12:00:45,641 - distributed.scheduler - INFO -   Scheduler at:     tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,641 - distributed.scheduler - INFO -   dashboard at:  http://127.0.0.1:65140/status\n\n2026-12-05 12:00:45,642 - distributed.scheduler - INFO - Registering Worker plugin shuffle\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:65142\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:65142\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -           Worker name:                          0\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -          dashboard at:            127.0.0.1:65143\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -               Threads:                          1\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-ljfs0p_z\n\n2026-12-05 12:00:45,677 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -       Start worker at:      tcp://127.0.0.1:65145\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -          Listening to:      tcp://127.0.0.1:65145\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -           Worker name:                          1\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -          dashboard at:            127.0.0.1:65146\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO - Waiting to connect to:      tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -               Threads:                          2\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -                Memory:                  15.33 GiB\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO -       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-bvc3m9ma\n\n2026-12-05 12:00:45,679 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:00:45,682 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:65145 name: 1\n\n2026-12-05 12:00:45,683 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:65145\n\n2026-12-05 12:00:45,683 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:65147\n\n2026-12-05 12:00:45,683 - distributed.scheduler - INFO - Register worker addr: tcp://127.0.0.1:65142 name: 0\n\n2026-12-05 12:00:45,684 - distributed.scheduler - INFO - Starting worker compute stream, tcp://127.0.0.1:65142\n\n2026-12-05 12:00:45,684 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:65144\n\n2026-12-05 12:00:45,686 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-05 12:00:45,687 - distributed.worker - INFO - Starting Worker plugin shuffle\n\n2026-12-05 12:00:45,687 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,687 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:00:45,687 - distributed.worker - INFO -         Registered to:      tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,688 - distributed.worker - INFO - -------------------------------------------------\n\n2026-12-05 12:00:45,688 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,688 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:65141\n\n2026-12-05 12:00:45,693 - distributed.scheduler - INFO - Receive client connection: Client-671b72a3-f075-11f1-87dc-841b778f144d\n\n2026-12-05 12:00:45,693 - distributed.core - INFO - Starting established connection to tcp://127.0.0.1:65148\n\n2026-12-05 12:00:45,727 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:65142. Reason: worker-close\n\n2026-12-05 12:00:45,728 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-05 12:00:45,729 - distributed.core - INFO - Connection to tcp://127.0.0.1:65141 has been closed.\n\n2026-12-05 12:00:45,730 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:65144; closing.\n\n2026-12-05 12:00:45,730 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:65142 name: 0 (stimulus_id='handle-worker-cleanup-1796452245.730864')\n\n2026-12-05 12:00:46,745 - distributed.scheduler - ERROR - broadcast to tcp://127.0.0.1:65142 failed: OSError: Timed out trying to connect to tcp://127.0.0.1:65142 after 1 s\n\n2026-12-05 12:00:46,745 - distributed.core - ERROR - Exception while handling op proxy\n\nTraceback (most recent call last):\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\utils.py\", line 1928, in wait_for\n\n    return await fut\n\n           ^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\comm\\tcp.py\", line 547, in connect\n\n    stream = await self.client.connect(\n\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n        ip, port, max_buffer_size=MAX_BUFFER_SIZE, **kwargs\n\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n    )\n\n    ^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\distributed\\.venv\\Lib\\site-packages\\tornado\\tcpclient.py\", line 333, in connect\n\n    af, addr, stream = await connector.start(connect_timeout=timeout)\n\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nasyncio.exceptions.CancelledError\n\n\n\nThe above exception was the direct cause of the following exception:\n\n\n\nTraceback (most recent call last):\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\comm\\core.py\", line 342, in connect\n\n    comm = await wait_for(\n\n           ^^^^^^^^^^^^^^^\n\n    ...<2 lines>...\n\n    )\n\n    ^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\utils.py\", line 1927, in wait_for\n\n    async with asyncio.timeout(timeout):\n\n               ~~~~~~~~~~~~~~~^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\asyncio\\timeouts.py\", line 114, in __aexit__\n\n    raise TimeoutError from exc_val\n\nTimeoutError\n\n\n\nThe above exception was the direct cause of the following exception:\n\n\n\nTraceback (most recent call last):\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\core.py\", line 834, in _handle_comm\n\n    result = await result\n\n             ^^^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\scheduler.py\", line 6787, in proxy\n\n    d = await self.broadcast(msg=msg, workers=[worker], serializers=serializers)\n\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\scheduler.py\", line 6777, in broadcast\n\n    results = await All([send_message(address) for address in addresses])\n\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\utils.py\", line 274, in All\n\n    result = await tasks.next()\n\n             ^^^^^^^^^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\scheduler.py\", line 6752, in send_message\n\n    comm = await self.rpc.connect(addr)\n\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\core.py\", line 1485, in connect\n\n    return await self._connect(addr=addr, timeout=timeout)\n\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\core.py\", line 1429, in _connect\n\n    comm = await connect(\n\n           ^^^^^^^^^^^^^^\n\n    ...<4 lines>...\n\n    )\n\n    ^\n\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\comm\\core.py\", line 368, in connect\n\n    raise OSError(\n\n        f\"Timed out trying to connect to {addr} after {timeout} s\"\n\n    ) from active_exception\n\nOSError: Timed out trying to connect to tcp://127.0.0.1:65142 after 1 s\n\n2026-12-05 12:00:46,909 - distributed.scheduler - INFO - Remove client Client-671b72a3-f075-11f1-87dc-841b778f144d\n\n2026-12-05 12:00:46,909 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:65148; closing.\n\n2026-12-05 12:00:46,909 - distributed.scheduler - INFO - Remove client Client-671b72a3-f075-11f1-87dc-841b778f144d\n\n2026-12-05 12:00:46,910 - distributed.scheduler - INFO - Close client connection: Client-671b72a3-f075-11f1-87dc-841b778f144d\n\n2026-12-05 12:00:46,910 - distributed.worker - INFO - Stopping worker at tcp://127.0.0.1:65145. Reason: worker-close\n\n2026-12-05 12:00:46,911 - distributed.worker - INFO - Removing Worker plugin shuffle\n\n2026-12-05 12:00:46,912 - distributed.core - INFO - Connection to tcp://127.0.0.1:65141 has been closed.\n\n2026-12-05 12:00:46,913 - distributed.core - INFO - Received 'close-stream' from tcp://127.0.0.1:65147; closing.\n\n2026-12-05 12:00:46,913 - distributed.scheduler - INFO - Remove worker addr: tcp://127.0.0.1:65145 name: 1 (stimulus_id='handle-worker-cleanup-1796452246.9134026')\n\n2026-12-05 12:00:46,913 - distributed.scheduler - INFO - Lost all workers\n\n2026-12-05 12:00:46,915 - distributed.scheduler - INFO - Closing scheduler. Reason: unknown\n\n2026-12-05 12:00:46,915 - distributed.scheduler - INFO - Scheduler closing all comms\n\n------------------------------ Captured log call ------------------------------\nINFO     distributed.scheduler:scheduler.py:1762 State start\nINFO     distributed.scheduler:scheduler.py:4465   Scheduler at:     tcp://127.0.0.1:65141\nINFO     distributed.scheduler:scheduler.py:4480   dashboard at:  http://127.0.0.1:65140/status\nINFO     distributed.scheduler:scheduler.py:8177 Registering Worker plugin shuffle\nINFO     distributed.worker:worker.py:1463       Start worker at:      tcp://127.0.0.1:65142\nINFO     distributed.worker:worker.py:1464          Listening to:      tcp://127.0.0.1:65142\nINFO     distributed.worker:worker.py:1467           Worker name:                          0\nINFO     distributed.worker:worker.py:1469          dashboard at:            127.0.0.1:65143\nINFO     distributed.worker:worker.py:1470 Waiting to connect to:      tcp://127.0.0.1:65141\nINFO     distributed.worker:worker.py:1471 -------------------------------------------------\nINFO     distributed.worker:worker.py:1472               Threads:                          1\nINFO     distributed.worker:worker.py:1474                Memory:                  15.33 GiB\nINFO     distributed.worker:worker.py:1478       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-ljfs0p_z\nINFO     distributed.worker:worker.py:1191 -------------------------------------------------\nINFO     distributed.worker:worker.py:1463       Start worker at:      tcp://127.0.0.1:65145\nINFO     distributed.worker:worker.py:1464          Listening to:      tcp://127.0.0.1:65145\nINFO     distributed.worker:worker.py:1467           Worker name:                          1\nINFO     distributed.worker:worker.py:1469          dashboard at:            127.0.0.1:65146\nINFO     distributed.worker:worker.py:1470 Waiting to connect to:      tcp://127.0.0.1:65141\nINFO     distributed.worker:worker.py:1471 -------------------------------------------------\nINFO     distributed.worker:worker.py:1472               Threads:                          2\nINFO     distributed.worker:worker.py:1474                Memory:                  15.33 GiB\nINFO     distributed.worker:worker.py:1478       Local Directory: C:\\Users\\ADMIN\\AppData\\Local\\Temp\\dask-scratch-space\\worker-bvc3m9ma\nINFO     distributed.worker:worker.py:1191 -------------------------------------------------\nINFO     distributed.scheduler:scheduler.py:4813 Register worker addr: tcp://127.0.0.1:65145 name: 1\nINFO     distributed.scheduler:scheduler.py:6219 Starting worker compute stream, tcp://127.0.0.1:65145\nINFO     distributed.core:core.py:883 Starting established connection to tcp://127.0.0.1:65147\nINFO     distributed.scheduler:scheduler.py:4813 Register worker addr: tcp://127.0.0.1:65142 name: 0\nINFO     distributed.scheduler:scheduler.py:6219 Starting worker compute stream, tcp://127.0.0.1:65142\nINFO     distributed.core:core.py:883 Starting established connection to tcp://127.0.0.1:65144\nINFO     distributed.worker:worker.py:1893 Starting Worker plugin shuffle\nINFO     distributed.worker:worker.py:1893 Starting Worker plugin shuffle\nINFO     distributed.worker:worker.py:1258         Registered to:      tcp://127.0.0.1:65141\nINFO     distributed.worker:worker.py:1259 -------------------------------------------------\nINFO     distributed.worker:worker.py:1258         Registered to:      tcp://127.0.0.1:65141\nINFO     distributed.worker:worker.py:1259 -------------------------------------------------\nINFO     distributed.core:core.py:883 Starting established connection to tcp://127.0.0.1:65141\nINFO     distributed.core:core.py:883 Starting established connection to tcp://127.0.0.1:65141\nINFO     distributed.scheduler:scheduler.py:5954 Receive client connection: Client-671b72a3-f075-11f1-87dc-841b778f144d\nINFO     distributed.core:core.py:883 Starting established connection to tcp://127.0.0.1:65148\nINFO     distributed.worker:worker.py:1567 Stopping worker at tcp://127.0.0.1:65142. Reason: worker-close\nINFO     distributed.worker:worker.py:1909 Removing Worker plugin shuffle\nINFO     distributed.core:core.py:893 Connection to tcp://127.0.0.1:65141 has been closed.\nINFO     distributed.core:core.py:908 Received 'close-stream' from tcp://127.0.0.1:65144; closing.\nINFO     distributed.scheduler:scheduler.py:5631 Remove worker addr: tcp://127.0.0.1:65142 name: 0 (stimulus_id='handle-worker-cleanup-1796452245.730864')\nERROR    distributed.scheduler:scheduler.py:6762 broadcast to tcp://127.0.0.1:65142 failed: OSError: Timed out trying to connect to tcp://127.0.0.1:65142 after 1 s\nERROR    distributed.core:core.py:844 Exception while handling op proxy\nTraceback (most recent call last):\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\utils.py\", line 1928, in wait_for\n    return await fut\n           ^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\comm\\tcp.py\", line 547, in connect\n    stream = await self.client.connect(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n        ip, port, max_buffer_size=MAX_BUFFER_SIZE, **kwargs\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\distributed\\.venv\\Lib\\site-packages\\tornado\\tcpclient.py\", line 333, in connect\n    af, addr, stream = await connector.start(connect_timeout=timeout)\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nasyncio.exceptions.CancelledError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\comm\\core.py\", line 342, in connect\n    comm = await wait_for(\n           ^^^^^^^^^^^^^^^\n    ...<2 lines>...\n    )\n    ^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\utils.py\", line 1927, in wait_for\n    async with asyncio.timeout(timeout):\n               ~~~~~~~~~~~~~~~^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\asyncio\\timeouts.py\", line 114, in __aexit__\n    raise TimeoutError from exc_val\nTimeoutError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\core.py\", line 834, in _handle_comm\n    result = await result\n             ^^^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\scheduler.py\", line 6787, in proxy\n    d = await self.broadcast(msg=msg, workers=[worker], serializers=serializers)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\scheduler.py\", line 6777, in broadcast\n    results = await All([send_message(address) for address in addresses])\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\utils.py\", line 274, in All\n    result = await tasks.next()\n             ^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\scheduler.py\", line 6752, in send_message\n    comm = await self.rpc.connect(addr)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\core.py\", line 1485, in connect\n    return await self._connect(addr=addr, timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\core.py\", line 1429, in _connect\n    comm = await connect(\n           ^^^^^^^^^^^^^^\n    ...<4 lines>...\n    )\n    ^\n  File \"C:\\Users\\ADMIN\\heisenhound-work\\wt\\failed_worker\\distributed\\comm\\core.py\", line 368, in connect\n    raise OSError(\n        f\"Timed out trying to connect to {addr} after {timeout} s\"\n    ) from active_exception\nOSError: Timed out trying to connect to tcp://127.0.0.1:65142 after 1 s\nINFO     distributed.scheduler:scheduler.py:5999 Remove client Client-671b72a3-f075-11f1-87dc-841b778f144d\nINFO     distributed.core:core.py:908 Received 'close-stream' from tcp://127.0.0.1:65148; closing.\nINFO     distributed.scheduler:scheduler.py:5999 Remove client Client-671b72a3-f075-11f1-87dc-841b778f144d\nINFO     distributed.scheduler:scheduler.py:5991 Close client connection: Client-671b72a3-f075-11f1-87dc-841b778f144d\nINFO     distributed.worker:worker.py:1567 Stopping worker at tcp://127.0.0.1:65145. Reason: worker-close\nINFO     distributed.worker:worker.py:1909 Removing Worker plugin shuffle\nINFO     distributed.core:core.py:893 Connection to tcp://127.0.0.1:65141 has been closed.\nINFO     distributed.core:core.py:908 Received 'close-stream' from tcp://127.0.0.1:65147; closing.\nINFO     distributed.scheduler:scheduler.py:5631 Remove worker addr: tcp://127.0.0.1:65145 name: 1 (stimulus_id='handle-worker-cleanup-1796452246.9134026')\nINFO     distributed.scheduler:scheduler.py:5769 Lost all workers\nINFO     distributed.scheduler:scheduler.py:4522 Closing scheduler. Reason: unknown\nINFO     distributed.scheduler:scheduler.py:4550 Scheduler closing all comms"
+      }
+    ]
+  },
+  "repro": null,
+  "signature": null,
+  "fix_with_repro": null,
+  "fix_without_repro": null,
+  "repro_diff": "",
+  "fix_diff": "",
+  "fix_explanation": "",
+  "blocked": [
+    {
+      "stage": "repro",
+      "attempt": 2,
+      "reasons": [
+        "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'await _orig_close()')"
+      ],
+      "diff": "diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py\nindex 9c1e2f7..d4b3a9c 100644\n--- a/distributed/tests/test_actor.py\n+++ b/distributed/tests/test_actor.py\n@@\n     future = c.submit(Counter, actor=True, workers=[a.address])\n     await wait(future)\n     counter = await future\n+\n+    # Start the worker shutdown in the background but make the awaited close a no\u2011op\n+    _orig_close = a.close  # heisenhound-repro\n+    async def _background_close():  # heisenhound-repro\n+        await _orig_close()\n+    asyncio.create_task(_background_close())  # heisenhound-repro\n+    async def _noop_close():  # heisenhound-repro\n+        return\n+    a.close = _noop_close  # heisenhound-repro\n+\n     await a.close()\n \n     with pytest.raises(RuntimeError, match=\"Worker holding Actor was lost\"):\n         await counter.increment()\n"
+    },
+    {
+      "stage": "repro",
+      "attempt": 4,
+      "reasons": [
+        "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c.close()  # heisenhound-repro"
+      ],
+      "diff": "diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py\nindex 9c1e2f7..d4b3a9c 100644\n--- a/distributed/tests/test_actor.py\n+++ b/distributed/tests/test_actor.py\n@@\n     counter = await future\n \n     await a.close()\n+    await c.close()  # heisenhound-repro\n \n     with pytest.raises(RuntimeError, match=\"Worker holding Actor was lost\"):\n         await counter.increment()\n"
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "not_failing",
+      "detail": "0/30 failed (9s); no local failures to compare",
+      "diff": "diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py\nindex 9c1e2f7..d4b3a9c 100644\n--- a/distributed/tests/test_actor.py\n+++ b/distributed/tests/test_actor.py\n@@\n     counter = await future\n \n     await a.close()\n+    await asyncio.sleep(0.05)  # heisenhound-repro\n \n     with pytest.raises(RuntimeError, match=\"Worker holding Actor was lost\"):\n         await counter.increment()\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_actor.py::test_failed_worker",
+          "count": 30,
+          "passed": 30,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 8.64,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "stage": "repro",
+      "n": 2,
+      "outcome": "blocked",
+      "detail": "every line a reproducer adds must carry `# heisenhound-repro` (2 untagged, e.g. 'await _orig_close()')",
+      "diff": "diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py\nindex 9c1e2f7..d4b3a9c 100644\n--- a/distributed/tests/test_actor.py\n+++ b/distributed/tests/test_actor.py\n@@\n     future = c.submit(Counter, actor=True, workers=[a.address])\n     await wait(future)\n     counter = await future\n+\n+    # Start the worker shutdown in the background but make the awaited close a no\u2011op\n+    _orig_close = a.close  # heisenhound-repro\n+    async def _background_close():  # heisenhound-repro\n+        await _orig_close()\n+    asyncio.create_task(_background_close())  # heisenhound-repro\n+    async def _noop_close():  # heisenhound-repro\n+        return\n+    a.close = _noop_close  # heisenhound-repro\n+\n     await a.close()\n \n     with pytest.raises(RuntimeError, match=\"Worker holding Actor was lost\"):\n         await counter.increment()\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 3,
+      "outcome": "not_failing",
+      "detail": "0/30 failed (23s); no local failures to compare",
+      "diff": "diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py\nindex 9c1e2f7..d4b3a9c 100644\n--- a/distributed/tests/test_actor.py\n+++ b/distributed/tests/test_actor.py\n@@\n     counter = await future\n \n     await a.close()\n+    await asyncio.sleep(0.5)  # heisenhound-repro\n \n     with pytest.raises(RuntimeError, match=\"Worker holding Actor was lost\"):\n         await counter.increment()\n",
+      "stats": [
+        {
+          "nodeid": "distributed/tests/test_actor.py::test_failed_worker",
+          "count": 30,
+          "passed": 30,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 22.88,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    },
+    {
+      "stage": "repro",
+      "n": 4,
+      "outcome": "blocked",
+      "detail": "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): await c.close()  # heisenhound-repro",
+      "diff": "diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py\nindex 9c1e2f7..d4b3a9c 100644\n--- a/distributed/tests/test_actor.py\n+++ b/distributed/tests/test_actor.py\n@@\n     counter = await future\n \n     await a.close()\n+    await c.close()  # heisenhound-repro\n \n     with pytest.raises(RuntimeError, match=\"Worker holding Actor was lost\"):\n         await counter.increment()\n",
+      "stats": []
+    }
+  ],
+  "llm_calls": 4,
+  "llm_tokens": 18590,
+  "llm_cost_usd": 0.0,
+  "sie_calls": 0,
+  "seconds": 96.2,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

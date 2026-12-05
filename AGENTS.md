@@ -34,8 +34,10 @@ Done this session:
   images regenerated with 5 cases + 3 new run screenshots (`python scripts/make_readme_images.py --upstream-repo <repo>`;
   set `PYTHONUTF8=1` on Windows). SUBMISSION.md updated. `PROGRESS_UPDATE.md` moved to `docs/`.
 
-Not done: the with/without-SIE A/B (12/12 vs 12/12) was not repeated on the merged code; e2e cases 1, 3, 4, 5 not
-re-run on Serverless; demo video.
+Not done: the strong-model with/without-SIE A/B (12/12 vs 12/12) was not repeated on the merged code. A
+weak-model A/B (Groq, 3 cases × 1 run per mode, SIE on Serverless) was run: 0/3 vs 0/3 verified, SIE only changed
+the honesty of the verdict (`scripts/sie_ab_groq.ps1`, `bench/results/sie_ab_groq/SUMMARY.md`). e2e cases 1, 3, 4, 5
+not re-run on Serverless; demo video.
 
 Skipped open issues (reasons): #6820 test rewritten upstream; #6843 xfail on Windows + needs bokeh;
 #6953 gen_test timeout raises from a different line on py3.14; #8795 test rewritten; #6902/#6838 300 s timeouts.

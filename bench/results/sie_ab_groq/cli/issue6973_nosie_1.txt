@@ -1,0 +1,29 @@
+SIE: RealSIE
+TRIAGE cause=[] similar=[]
+  running confirm: 20x 
+distributed/tests/test_client.py::test_upload_directory...
+  confirm: 0/20 failed (122s)
+→ LLM TASK (14,932 chars of context)
+  🛑 BLOCKED (repro #1): a reproducer may only insert lines; it changes/removes
+1 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (1 untagged, e.g. 'await c.register_plugin(plugin)')
+→ LLM TASK (15,767 chars of context)
+  repro #2: patch passed policy check
+  running repro: 20x distributed/tests/test_client.py::test_upload_directory...
+  repro: 0/20 failed (4s)
+→ LLM TASK (16,367 chars of context)
+  🛑 BLOCKED (repro #3): a reproducer may only insert lines; it changes/removes
+2 existing line(s); every line a reproducer adds must carry `# 
+heisenhound-repro` (2 untagged, e.g. 'plugin = UploadDirectory(tmp_path, 
+restart_workers=True, upd')
+→ LLM TASK (15,872 chars of context)
+  repro #4: patch passed policy check
+  running repro: 20x distributed/tests/test_client.py::test_upload_directory...
+  repro: 0/20 failed (118s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ no_repro — could not force the failure with a matching signature - not      │
+│ confident, stopping                                                         │
+│ LLM tokens 21,495 ($0.00) · SIE calls 0 · 349s                              │
+│ report: bench/results/sie_ab_groq/issue6973_nosie_1.json /                  │
+│ bench\results\sie_ab_groq\issue6973_nosie_1.md                              │
+└─────────────────────────────────────────────────────────────────────────────┘
