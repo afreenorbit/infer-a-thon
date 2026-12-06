@@ -1,0 +1,1 @@
+["The mac jobs never ran, but all green on windows. Rerunning now to double check, but this may have been sufficient.", "There are a bunch of other failures, but I haven't seen `test_exit_callback` in any of them. Merging for now, since it can't make things worse (and may have fixed things)."]

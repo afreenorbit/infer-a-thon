@@ -87,6 +87,8 @@
   parent_sha: e20dcb7a02832c94903160ea9405fa97cd9e4db2
   nodeid: distributed/tests/test_client.py::test_mixing_clients_same_scheduler
   cause: concurrency
+  failure_log: logs/mixing_clients_same_scheduler.local.log
+  failure_source: natural failure of the pre-fix test on the dev machine (8/30 runs failed, 2026-12-01).
   reproducible_here: false
   notes: 'scout: 0/30 failed pre-fix on this machine'
   subject: Fix flaky `test_mixing_clients_same_scheduler` (#9229)
@@ -468,6 +470,8 @@
   parent_sha: d956ef6b7ae09634fe9307e9da1e2de1fc487e8d
   nodeid: distributed/shuffle/tests/test_shuffle_extension.py::test_get_partition
   cause: nondeterminism
+  failure_log: logs/get_partition.log
+  failure_source: https://github.com/dask/distributed/issues/5688 (comments)
   subject: Fix flaky `test_shuffle_extension.py::test_get_partition` (#5689)
 - id: dump_cluster_unresponsive_remote_worker
   pr: 5679

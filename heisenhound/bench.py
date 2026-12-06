@@ -353,6 +353,20 @@ def sie_then_llm_classifier(llm, shortlister: CaseClassifier, cases: list[Case],
     return classify
 
 
+def agreement_gated_fusion(a: CaseClassifier, b: CaseClassifier, extra: CaseClassifier,
+                           extra_weight: float) -> CaseClassifier:
+    """RRF of `a` and `b`; `extra` joins (at `extra_weight`) only when `a` and `b` disagree at rank 1.
+    When the two main voters agree, a weak third signal can't reshuffle ranks 2-3 either."""
+    pair = fused_classifier(a, b)
+    triple = fused_classifier(a, b, extra, weights=(1.0, 1.0, extra_weight))
+
+    def classify(case: Case) -> list[str]:
+        ra, rb = a(case) or [], b(case) or []
+        agree = bool(ra) and bool(rb) and ra[0] == rb[0]
+        return pair(case) if agree else triple(case)
+    return classify
+
+
 def memo_by_id(fn: CaseClassifier) -> CaseClassifier:
     """Cache a classifier's answer per `case.id`, so a fusion row can reuse an LLM row's answers without
     paying for (or re-sampling) a second LLM call."""
@@ -699,6 +713,9 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                 # KEYWORD_W as the kNN+keywords row, so it mostly breaks hub-vs-LLM ties. 0 extra LLM calls.
                 classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords (RRF 1:1:{KEYWORD_W}) ({name})"] = (
                     fused_classifier(knn_ctx_hub, shortlisted, keywords, weights=(1.0, 1.0, KEYWORD_W)), None)
+                # v8: same three voters, but keywords only vote when hub kNN and the LLM disagree at rank 1.
+                classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords only on disagreement ({name})"] = (
+                    agreement_gated_fusion(knn_ctx_hub, shortlisted, keywords, KEYWORD_W), None)
             else:
                 skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source",
                             "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)",

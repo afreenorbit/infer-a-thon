@@ -16,6 +16,13 @@ from heisenhound.sie_layer import FakeSIE
 
 FIX = Path(__file__).parent / "fixtures"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Cases given a failure log in v9. The cached-metric tests pin numbers measured on the 26 cases before
+# that, so they leave these out (the v9 run itself uses all labelled cases).
+ADDED_IN_V9 = {"get_partition", "mixing_clients_same_scheduler"}
+
+
+def _pre_v9(labelled):
+    return [c for c in labelled if c.id not in ADDED_IN_V9]
 
 
 def toy_cases(tmp_path) -> Path:
@@ -552,7 +559,7 @@ def test_fused_knn_power_and_weights_offline():
     from heisenhound.bench import load_cases, _labelled, knn_classifier, keyword_classifier, fused_classifier, on_text
     from heisenhound.sie_layer import FakeSIE
 
-    labelled = _labelled("bench/cases.yaml" if False else __import__("pathlib").Path("bench/cases.yaml")) if False else _labelled(load_cases("bench/cases.yaml"))
+    labelled = _pre_v9(_labelled(load_cases("bench/cases.yaml")))
     knn = knn_classifier(FakeSIE(), labelled, k=5, power=16.0)
     kw = on_text(keyword_classifier())
     fn = fused_classifier(knn, kw, weights=(2.0, 1.0))
@@ -576,7 +583,7 @@ def test_cached_bge_m3_knn_beats_fakesie_baseline_offline():
 
     con = sqlite3.connect(db_path)
     cache_map = {k: json.loads(v) for k, v in con.execute("SELECT k, v FROM c").fetchall()}
-    labelled = _labelled(load_cases(cases_path))
+    labelled = _pre_v9(_labelled(load_cases(cases_path)))
 
     class CachedOnlyEmbedder:
         calls = 0
@@ -715,7 +722,7 @@ def test_knn_frequency_fill_and_hub_correction_offline(tmp_path):
 
     sie = RealSIE(client=NoNetwork(), cache_path=tmp_path / "sie.sqlite")
     sie.embed_model = config.EMBED_MODEL  # BAAI/bge-m3, whatever .env says
-    labelled = _labelled(load_cases(cases_path))
+    labelled = _pre_v9(_labelled(load_cases(cases_path)))
     if len(labelled) != 26:
         pytest.skip(f"expected the 26-case benchmark, found {len(labelled)}")
     try:
@@ -940,6 +947,9 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
     assert bal in s and s[bal]["llm_tokens"] == 0
     kwrow = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords (RRF 1:1:0.35) ({model})"
     assert kwrow in s and s[kwrow]["llm_tokens"] == 0
+    gated = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords only on disagreement ({model})"
+    assert gated in s and s[gated]["llm_tokens"] == 0
+    assert scripted.calls == 7 * 2                                       # gated row adds no LLM calls
     assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
 
 
@@ -966,3 +976,37 @@ def test_keyword_voter_breaks_hub_llm_ties_but_cannot_outvote_an_agreement():
     agree = lambda c: ["environment", "timing", "concurrency"]
     kw_conc = lambda c: ["concurrency"]
     assert fused_classifier(hub, agree, kw_conc, weights=(1, 1, KEYWORD_W))(None)[0] == "environment"
+
+
+def test_agreement_gated_fusion_uses_keywords_only_on_disagreement():
+    from heisenhound.bench import KEYWORD_W, agreement_gated_fusion, fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    llm_disagree = lambda c: ["timing", "environment", "concurrency"]
+    llm_agree = lambda c: ["environment", "concurrency", "timing"]
+    kw = lambda c: ["timing", "nondeterminism"]
+    # disagreement at rank 1: identical to the ungated 1:1:w fusion (keywords break the tie)
+    assert agreement_gated_fusion(hub, llm_disagree, kw, KEYWORD_W)(None) == \
+        fused_classifier(hub, llm_disagree, kw, weights=(1, 1, KEYWORD_W))(None)
+    assert agreement_gated_fusion(hub, llm_disagree, kw, KEYWORD_W)(None)[0] == "timing"
+    # agreement: keywords ignored entirely. Here both main voters rank concurrency 2nd (2/3); a keyword
+    # vote for timing would lift timing to 1/4 + 1/4 + 0.35/2 = 0.675 and push concurrency to 3rd.
+    hub2 = lambda c: ["environment", "concurrency", "timing"]
+    gated = agreement_gated_fusion(hub2, llm_agree, kw, KEYWORD_W)(None)
+    assert gated == fused_classifier(hub2, llm_agree)(None)
+    assert gated[:3] == ["environment", "concurrency", "timing"]
+    ungated = fused_classifier(hub2, llm_agree, kw, weights=(1, 1, KEYWORD_W))(None)
+    assert ungated[:3] == ["environment", "timing", "concurrency"]    # the reshuffle the gate prevents
+    # empty rankings never count as agreement
+    assert agreement_gated_fusion(lambda c: [], llm_agree, kw, KEYWORD_W)(None)[0] in {"environment", "timing"}
+
+
+def test_v9_logs_are_wired_in_and_carry_no_diagnosis_prose():
+    from heisenhound.bench import _labelled
+    cases = {c.id: c for c in _labelled(load_cases(REPO_ROOT / "bench" / "cases.yaml"))}
+    assert ADDED_IN_V9 <= set(cases)
+    assert cases["get_partition"].cause == "nondeterminism"
+    for cid in ADDED_IN_V9:
+        lines = cases[cid].failure_text().splitlines()
+        assert lines[0].startswith("# source: ")
+        assert not [l for l in lines[1:] if l.startswith("# ")]   # header only; no human explanation
+        assert cases[cid].query_text().strip()                     # parses into something classifiable

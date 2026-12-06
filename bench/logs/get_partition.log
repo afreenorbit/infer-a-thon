@@ -1,0 +1,15 @@
+# source: https://github.com/dask/distributed/issues/5688 (comments)
+>           assert_frame_equal(expected, result)
+
+distributed\shuffle\tests\test_shuffle_extension.py:279: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+pandas\_libs\testing.pyx:52: in pandas._libs.testing.assert_almost_equal
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+>   ???
+E   AssertionError: DataFrame.index are different
+E   
+E   DataFrame.index values are different (66.66667 %)
+E   [left]:  Int64Index([3, 3, 7], dtype='int64')
+E   [right]: Int64Index([3, 7, 3], dtype='int64')
