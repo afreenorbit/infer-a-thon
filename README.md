@@ -58,7 +58,7 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. The SIE reviewer adds a second layer: it caught **16/16** sneaky cheats that the regex policy let through (regex: **0/16**), and wrongly flagged 1 of 32 verified honest fixes. |
 | **Keeps secrets out of the LLM** | Regex + SIE `pii-redact` removed **95%** of the secrets planted in 26 real CI logs (regex alone: 77%), and kept the error line the agent needs every time. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 185 offline tests pass (`pytest -q`), plus every real run committed as evidence. |
+| **Tested** | 242 offline tests pass (`python -m pytest -q -m "not live"`, no network), plus every real run committed as evidence. |
 
 ---
 
@@ -379,6 +379,12 @@ What this does and doesn't show:
 - **The LLM step can run on SIE too.** With the same prompts, the SIE-hosted `Qwen/Qwen3.8-27B-FP8` reaches
   **92% top-3** on log + source (35% top-1), and 42% / 92% with the SIE kNN shortlist. That matches Claude at
   top-3 but trails it at top-1 ([bench/results_experiments/triage_sie_llm/SUMMARY.md](bench/results_experiments/triage_sie_llm/SUMMARY.md)).
+- **Later runs (v7–v13) fuse the SIE kNN vote with several Qwen reads, at 0 extra LLM tokens.** On 28 cases
+  the best row reaches **17/28 (61%) top-1 and 26/28 (93%) top-3** in v13: rank fusion of hub-corrected SIE kNN,
+  two Qwen reads and keyword cues, where `timing` only stays first if 2 of 3 independent Qwen reads agree. That
+  is one run of a rule chosen on earlier runs, and Qwen answers move by 1–10 of 28 between identical runs, so
+  treat it as promising, not settled. Every fusion row in v13 replays exactly from the saved rankings. Details,
+  per-run tokens and SIE credits: [bench/results_experiments/README.md](bench/results_experiments/README.md), section T.
 
 Past-fix retrieval Hit@3: **38% dense → 42% with the SIE reranker**, 0 leaks (a case can only retrieve
 fixes older than itself). Against a plain BM25 keyword baseline on the cases that have a relevant past fix
@@ -448,8 +454,8 @@ Reading it honestly:
 ## 10. Tests
 
 ```bash
-python -m pytest -q          # 185 passed, offline, no network (about 3 minutes)
-python -m pytest -q -m live  # opt-in: talks to real SIE / LLM endpoints
+python -m pytest -q -m "not live"   # 242 passed, 1 deselected; offline, no network (about 4 minutes)
+python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 
 - **Unit tests** for log parsing, the anti-cheat policy, the command policy, patching, signatures, the SIE

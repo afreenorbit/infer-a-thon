@@ -569,6 +569,16 @@ def eval_e2e(cases: list[Case], repo: str | Path, factory: AgentFactory,
 # summary
 # ------------------------------------------------------------------------------------------
 
+def portable_path(path) -> str | None:
+    """Last component of a local path, for files that get committed: `C:\\Users\\me\\Temp\\distributed` and
+    `/home/me/distributed/` both give `distributed`. Keeps user names and machine layouts out of results.
+    None/'' stays None."""
+    if not path:
+        return None
+    parts = [p for p in str(path).replace("\\", "/").split("/") if p]
+    return parts[-1] if parts else str(path)
+
+
 def _section_lines(name: str, res: dict) -> list[str]:
     """SUMMARY.md lines for one result section. Raises KeyError/TypeError on a malformed section."""
     lines: list[str] = []
@@ -586,7 +596,7 @@ def _section_lines(name: str, res: dict) -> list[str]:
         meta = res.get("meta")
         if isinstance(meta, dict):  # older triage.json files have no meta
             lines += ["", f"Run: SIE `{meta.get('sie')}` ({meta.get('embed_model')}), repo "
-                          f"`{meta.get('repo')}` {'found' if meta.get('repo_found') else 'MISSING'}, "
+                          f"`{portable_path(meta.get('repo'))}` {'found' if meta.get('repo_found') else 'MISSING'}, "
                           f"test source {meta.get('test_source_resolved')}, LLM rows "
                           f"{'on' if meta.get('llm') else 'off'}, shortlist from {meta.get('shortlist_source')}."]
             if meta.get("skipped_rows"):
@@ -703,8 +713,8 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
         knn_ctx = None
         if found == 0:
             # Without sources these rows would silently be log-only; leave them out instead.
-            skip_reason = f"TARGET_REPO {repo!r} does not exist" if not repo_ok else \
-                f"no test source resolved in {repo!r} for any of {total} cases"
+            skip_reason = f"TARGET_REPO {portable_path(repo)!r} does not exist" if not repo_ok else \
+                f"no test source resolved in {portable_path(repo)!r} for any of {total} cases"
             skipped += ["SIE kNN log+test source", "SIE kNN log+test source, hub-corrected",
                         "SIE kNN log+source + keywords (fusion)"]
             say(f"warning: {skip_reason}; skipping the log+test source rows (kNN, fusion, LLM)")
@@ -806,7 +816,7 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
         results["triage"]["meta"] = {
             "sie": sname, "embed_model": getattr(sie, "embed_model", None),
             "knn": {"k": 5, "hub_correction_row_m": HUB_M, "text": "query_text"},
-            "repo": str(repo) if repo else None, "repo_found": repo_ok,
+            "repo": portable_path(repo), "repo_found": repo_ok,
             "test_source_resolved": f"{found}/{total}",
             "shortlist_source": "log+test source kNN" if knn_ctx is not None else "log-only kNN",
             "decisive_shortlist_source": f"log+test source kNN, hub-corrected m={HUB_M}" if knn_ctx is not None else None,

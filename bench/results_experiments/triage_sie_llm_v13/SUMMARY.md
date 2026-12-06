@@ -32,4 +32,4 @@
 | SIE hub kNN m=5 + kNN-shortlist LLM + keywords only on disagreement (Qwen/Qwen3.8-27B-FP8) | 28 | 54% | 89% | 1.1 | 0 |
 | always `environment` (majority) | 28 | 29% | — | 0 | 0 |
 
-Run: SIE `RealSIE` (BAAI/bge-m3), repo `C:\Users\achsa\AppData\Local\Temp\hh_distributed` found, test source 28/28, LLM rows on, shortlist from log+test source kNN.
+Run: SIE `RealSIE` (BAAI/bge-m3), repo `hh_distributed` found, test source 28/28, LLM rows on, shortlist from log+test source kNN.

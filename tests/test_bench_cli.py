@@ -1140,3 +1140,43 @@ def test_committed_v13_rows_replay_exactly_and_v12_is_refused():
     if v12.exists():
         with pytest.raises(ValueError, match="no full 'ranked' list"):
             stored_rankings(json.loads(v12.read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("raw, want", [
+    (r"C:\Users\someone\AppData\Local\Temp\hh_distributed", "hh_distributed"),
+    ("/home/someone/work/distributed/", "distributed"),
+    ("../distributed", "distributed"),
+    ("distributed", "distributed"),
+    ("", None),
+    (None, None),
+])
+def test_portable_path_keeps_only_the_last_component(raw, want):
+    from heisenhound.bench import portable_path
+    assert portable_path(raw) == want
+
+
+def test_saved_results_carry_no_local_repo_path(offline_env, tmp_path):
+    missing = tmp_path / "someone" / "private" / "distributed"
+    res, _ = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(missing))
+    meta = res["triage"]["meta"]
+    assert meta["repo"] == "distributed" and "private" not in meta["skip_reason"]
+    for f in ("triage.json", "SUMMARY.md"):
+        text = (tmp_path / "out" / f).read_text(encoding="utf-8")
+        assert "private" not in text and "someone" not in text
+    assert "repo `distributed` MISSING" in (tmp_path / "out" / "SUMMARY.md").read_text(encoding="utf-8")
+
+
+def test_summary_of_an_old_run_with_a_full_path_shows_only_the_folder(tmp_path):
+    from heisenhound.bench import write_summary
+    tri = {"summary": {"x": {"n": 1, "top1": 1.0, "top3": 1.0, "ms_per_case": 0, "llm_tokens": 0}}, "rows": [],
+           "meta": {"sie": "FakeSIE", "repo": r"C:\Users\someone\Temp\hh_distributed", "repo_found": True,
+                    "test_source_resolved": "1/1", "llm": False, "shortlist_source": "log-only kNN"}}
+    text = write_summary({"triage": tri}, tmp_path).read_text(encoding="utf-8")
+    assert "repo `hh_distributed` found" in text and "someone" not in text
+
+
+def test_cli_bench_rejects_unknown_only_ids_with_exit_2(offline_env, tmp_path):
+    out = tmp_path / "out"
+    r = CliRunner().invoke(app, ["bench", str(toy_cases(tmp_path)), "--offline", "--out", str(out), "--only", "toy,nope"])
+    assert r.exit_code == 2 and "unknown case id" in r.output and "nope" in r.output
+    assert not out.exists()                                       # nothing written on a bad argument
