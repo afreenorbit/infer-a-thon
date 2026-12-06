@@ -15,7 +15,7 @@ disk (`.heisenhound/cache/*.sqlite`), so re-running costs nothing.
 |---|---|---|---|---|
 | G | Does a second guardrail layer catch cheating "fixes" that the regex policy misses? | regex: **0/16** sneaky cheats, 1/6 real ones | SIE-hosted Qwen3.5-4B: **16/16**, ~1 s, ~460 tokens / patch; Qwen3.8-27B: **16/16** and **3/6** real | **clear win** |
 | P | Can we strip secrets/PII from CI logs before they reach Claude? | regex scanner: **60/78** (77%) | regex + SIE `pii-redact`: **74/78** (95%); diagnosis info kept 26/26 | **clear win** (layered) |
-| T | Can triage run on SIE alone, with no Claude? | Claude Opus, log + source: 50% top-1 / 88% top-3 | SIE hub-corrected kNN, 0 LLM tokens: 46% / 85%; + SIE-hosted Qwen3.8-27B (RRF with kNN-shortlist read): **54% / 96%** (same in 2 runs) | **win on this set** (by 1 case at top-1; n=26) |
+| T | Can triage run on SIE alone, with no Claude? | Claude Opus, log + source: 50% top-1 / 88% top-3 | SIE hub-corrected kNN, 0 LLM tokens: 46% / 85%; + SIE-hosted Qwen3.8-27B (RRF with kNN-shortlist read): **54% / 96%** (same in 2 runs) | **on par with Claude** (1 case ahead at top-1, within run-to-run noise; n=26) |
 | R | Does SIE retrieval beat lexical search (BM25) for past fixes? | BM25 Hit@3 50% (log), 55% (log + source) | best SIE combination 59% / 64% | **small, noisy** (n=22, 1 case = 4.5 pts) |
 
 ## G. SIE as a second anti-cheat guardrail ([guardrail.md](guardrail.md), `scripts/exp_guardrail.py`)
@@ -66,13 +66,14 @@ The two are complementary. Regex is good at fixed formats (`ghp_…`, URLs with 
 format: names and ad-hoc keys such as `export DASK_CLOUD_KEY='…'`. Redaction never destroyed the exception, the
 failing test name, or the error line that triage needs.
 
-## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v6/SUMMARY.md](triage_sie_llm_v6/SUMMARY.md))
+## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v7/SUMMARY.md](triage_sie_llm_v7/SUMMARY.md))
 
 Same 26 hand-labelled cases and prompts as the Claude run in [../results_hybrid](../results_hybrid/SUMMARY.md).
 The LLM is `Qwen/Qwen3.8-27B-FP8` on SIE's OpenAI-compatible endpoint (`LLM_PROVIDER=sie`, which uses
 `SIE_API_KEY`). Embeddings: `BAAI/bge-m3`. Test source resolved for **26/26** cases from a dask/distributed
 checkout (`TARGET_REPO`). Each SUMMARY.md ends with a `Run:` line saying what the run actually had.
-Top-1 / top-3 out of 26 (1 case = 3.8 points); LLM tokens are totals over the 26 cases in v6.
+Top-1 / top-3 out of 26 (1 case = 3.8 points); LLM tokens are totals over the 26 cases in v6. The v4–v6 runs
+are kept in git history (commit `f42a884`); only the latest full run, v7, is in the repo.
 
 | classifier | v4 | v5 | v6 | LLM tokens |
 |---|---|---|---|---|
@@ -91,8 +92,8 @@ Top-1 / top-3 out of 26 (1 case = 3.8 points); LLM tokens are totals over the 26
 
 The "0 extra" rows reuse the answers of the Qwen rows above them (`memo_by_id`), so they make no LLM calls.
 
-- **Best row: hub kNN + kNN-shortlist Qwen, 54% top-1 / 96% top-3, the same in v5 and v6.** It beats Claude Opus
-  log + source (50% / 88%) on these 26 cases, by one case at top-1. 1 of 26 predictions changed between the two
+- **Best row: hub kNN + kNN-shortlist Qwen, 54% top-1 / 96% top-3, the same in v5 and v6.** That is on par with
+  Claude Opus log + source (50% / 88%) on these 26 cases: one case ahead at top-1, which is within run-to-run noise. 1 of 26 predictions changed between the two
   runs; the score did not.
 - **Hub correction is the biggest single gain.** It demotes "hub" cases that are close to everything (short,
   generic failures). On log + source it lifts kNN from 9/26 / 19/26 to 12/26 / 22/26 at zero LLM tokens.
@@ -124,12 +125,8 @@ no holds.
 
 | folder | what it is |
 |---|---|
-| `triage_sie_llm/` | Commit `8e55fe0`: a degraded run. No repo, so no test source; no LLM configured, so no LLM rows. Kept as a record; superseded. The first full run (42% / 92% shortlist row) is in git history at `5cd0c30`. |
-| `triage_sie_llm_v2/` | Repo found (26/26), hub-corrected rows added, no LLM rows (no LLM key was set). |
-| `triage_sie_llm_v3/` | v2 + `LLM_PROVIDER=sie` LLM rows. 76.3k LLM tokens. |
-| `triage_sie_llm_v4/` | v3 + hub-kNN shortlist with the root-cause prompt + its fusion with hub kNN. 100.5k LLM tokens. |
-| `triage_sie_llm_v5/` | v4 + root-cause prompt without shortlist + hub-kNN fusions with each Qwen read. 126.5k LLM tokens. |
-| `triage_sie_llm_v6/` | v5 + the 2:1:1 balanced fusion; repeat of v5 for variance. 126.5k LLM tokens. **Current.** |
+| `triage_sie_llm/` | The first full run with SIE-hosted Qwen rows (commit `5cd0c30`): Qwen log + source 35% / 92%, kNN shortlist → Qwen 42% / 92%. The main README cites this one. |
+| `triage_sie_llm_v7/` | Latest full run: hub-corrected kNN rows, `LLM_PROVIDER=sie` Qwen rows and every fusion above, plus a keywords fusion row. **Current.** Earlier runs v2–v6 are in git history at `f42a884`. |
 
 ## R. Past-fix retrieval vs BM25 ([retrieval.md](retrieval.md), [rerank4b/retrieval.md](rerank4b/retrieval.md))
 
@@ -150,7 +147,7 @@ Don't lead with retrieval as the SIE story.
    see, at 1/32 false flags. SIE `pii-redact` raises secret removal from 77% to 95% before any log leaves the machine.
    Both are "guardrails", which the Infer-a-thon brief lists as an SIE capability.
 2. **SIE makes it cheaper and more open.** Hub-corrected SIE kNN gives 46% top-1 / 85% top-3 at zero LLM tokens.
-   Fused with an SIE-hosted open model it reaches 54% / 96%, vs Claude Opus 50% / 88% (n=26, two runs).
+   Fused with an SIE-hosted open model it reaches 54% / 96%, on par with Claude Opus at 50% / 88% (n=26, two runs).
 3. **SIE doesn't raise the fix rate with a strong model** (12/12 vs 12/12). Say so. It changes *honesty* with weak
    models (see `../results/sie_ab_groq`).
 
