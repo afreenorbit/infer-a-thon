@@ -933,6 +933,8 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
         assert s[old]["llm_tokens"] > 0                                  # existing rows still pay for their calls
     bal = f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) ({model})"
     assert bal in s and s[bal]["llm_tokens"] == 0
+    kwrow = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords (RRF 1:1:0.35) ({model})"
+    assert kwrow in s and s[kwrow]["llm_tokens"] == 0
     assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
 
 
@@ -944,3 +946,18 @@ def test_balanced_fusion_weights_sie_like_both_llm_reads_together():
     # outvote the kNN. 2:1:1: both score 5/3 exactly and the tie goes to the first classifier (hub kNN).
     assert fused_classifier(hub, sl, rk)(None)[0] == "timing"
     assert fused_classifier(hub, sl, rk, weights=(2.0, 1.0, 1.0))(None)[0] == "environment"
+
+
+def test_keyword_voter_breaks_hub_llm_ties_but_cannot_outvote_an_agreement():
+    from heisenhound.bench import KEYWORD_W, fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    llm = lambda c: ["timing", "environment", "concurrency"]
+    kw_timing = lambda c: ["timing", "concurrency"]
+    no_kw = lambda c: []                                          # keyword_classifier abstains on no match
+    # mirrored hub/LLM rankings tie exactly; without keywords the tie goes to hub kNN
+    assert fused_classifier(hub, llm, no_kw, weights=(1, 1, KEYWORD_W))(None)[0] == "environment"
+    assert fused_classifier(hub, llm, kw_timing, weights=(1, 1, KEYWORD_W))(None)[0] == "timing"
+    # when hub and LLM agree, a 0.35 keyword vote for another label can't flip rank 1
+    agree = lambda c: ["environment", "timing", "concurrency"]
+    kw_conc = lambda c: ["concurrency"]
+    assert fused_classifier(hub, agree, kw_conc, weights=(1, 1, KEYWORD_W))(None)[0] == "environment"

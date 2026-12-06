@@ -29,6 +29,7 @@ DEFAULT_OUT = "bench/results"
 # CSLS hub correction for the extra kNN rows in `main`. Chosen offline on cached bge-m3 query_text
 # vectors by nested leave-one-out (k 5-13, power 1-32, m 5-8 all give 10/26 top-1, 22/26 top-3).
 HUB_M = 5
+KEYWORD_W = 0.35  # weight of the keyword voter in fusion rows (unchanged since the first kNN+keywords row)
 
 
 def _clip_head_tail(text: str, limit: int) -> str:
@@ -648,7 +649,8 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             classifiers[f"SIE kNN log+test source ({sname})"] = (knn_ctx, None)
             knn_ctx_hub = knn_classifier(sie, cases, text_of=ctx, hub_correction=HUB_M)
             classifiers[f"SIE kNN log+test source, hub-corrected m={HUB_M} ({sname})"] = (knn_ctx_hub, None)
-            classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords, weights=(1.0, 0.35)), None)
+            classifiers["SIE kNN log+source + keywords (fusion)"] = (
+                fused_classifier(knn_ctx, keywords, weights=(1.0, KEYWORD_W)), None)
         llm_ran = False
         if llm_baseline and not settings.has_llm:
             say("warning: --llm-baseline given but no LLM is configured; skipping the LLM rows "
@@ -693,6 +695,10 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                 # Chosen on stored v4+v5 answers (14/26 top-1 in both, vs 13 and 14 for hub + shortlist).
                 classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) ({name})"] = (
                     fused_classifier(knn_ctx_hub, shortlisted, ranked, weights=(2.0, 1.0, 1.0)), None)
+                # v7: a third, text-only voter (keywords on clue_text, [] when nothing matches) at the same
+                # KEYWORD_W as the kNN+keywords row, so it mostly breaks hub-vs-LLM ties. 0 extra LLM calls.
+                classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords (RRF 1:1:{KEYWORD_W}) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, shortlisted, keywords, weights=(1.0, 1.0, KEYWORD_W)), None)
             else:
                 skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source",
                             "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)",
