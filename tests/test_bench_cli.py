@@ -774,3 +774,63 @@ def test_main_triage_reports_the_label_prior_row(offline_env, tmp_path):
     res, _ = _main(toy_cases(tmp_path), tmp_path / "out")
     row = res["triage"]["summary"]["label prior (leave-one-out, no SIE)"]
     assert row["n"] == 3 and row["llm_tokens"] == 0
+
+
+def test_main_triage_adds_hub_corrected_knn_row_and_run_meta_without_repo(offline_env, tmp_path):
+    res, say = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(tmp_path / "missing-repo"))
+    tri = res["triage"]
+    assert "SIE kNN (FakeSIE)" in tri["summary"]  # unchanged plain row, comparable with old runs
+    assert "SIE kNN, hub-corrected m=5 (FakeSIE)" in tri["summary"]
+    meta = tri["meta"]
+    assert meta["repo_found"] is False and meta["test_source_resolved"] == "0/3"
+    assert "SIE kNN log+test source" in meta["skipped_rows"] and "does not exist" in meta["skip_reason"]
+    assert meta["shortlist_source"] == "log-only kNN" and meta["llm"] is False
+    assert not any(v for k, v in meta.items() if k in ("label", "labels", "cause"))  # no ground truth
+    summary = (tmp_path / "out" / "SUMMARY.md").read_text(encoding="utf-8")
+    assert "MISSING" in summary and "Not comparable with runs that include them" in summary
+
+
+def test_main_triage_meta_with_repo_has_both_source_rows(offline_env, tmp_path, toy_repo):
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_flaky, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    res, _ = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo))
+    names = set(res["triage"]["summary"])
+    assert {"SIE kNN log+test source (FakeSIE)", "SIE kNN log+test source, hub-corrected m=5 (FakeSIE)",
+            "SIE kNN log+source + keywords (fusion)"} <= names
+    meta = res["triage"]["meta"]
+    assert meta["repo_found"] and meta["test_source_resolved"] == "2/2" and meta["skipped_rows"] == []
+    assert meta["shortlist_source"] == "log+test source kNN"
+
+
+def test_main_runs_source_free_llm_rows_when_repo_is_missing(offline_env, tmp_path, monkeypatch):
+    from heisenhound import config, llm as llm_mod
+    scripted = ScriptedLLM(["network, timing, concurrency"] * 30)
+    monkeypatch.setattr(config.Settings, "has_llm", property(lambda self: True))
+    monkeypatch.setattr(llm_mod, "make_llm", lambda settings: scripted)
+    res, _ = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(tmp_path / "missing"), llm_baseline=True)
+    names = set(res["triage"]["summary"])
+    model = getattr(scripted, "model", config.Settings().llm_model)
+    assert f"LLM ranked, key lines only, no SIE ({model})" in names
+    assert f"SIE kNN shortlist -> LLM, key lines only ({model})" in names
+    assert not any("log + test source" in n or "log+test source, ranked" in n for n in names)
+    meta = res["triage"]["meta"]
+    assert meta["llm"] and "LLM log+test source, ranked" in meta["skipped_rows"]
+    assert scripted.calls == 9  # raw-log, key lines, shortlist: 3 rows x 3 cases; nothing reads the repo
+
+
+def test_main_warns_when_llm_baseline_has_no_llm(offline_env, tmp_path):
+    _, say = _main(toy_cases(tmp_path), tmp_path / "out", llm_baseline=True)
+    assert "no LLM is configured" in say.text()
+
+
+def test_summary_renders_old_triage_json_without_meta(tmp_path):
+    from heisenhound.bench import write_summary
+    old = {"summary": {"x": {"n": 1, "top1": 1.0, "top3": 1.0, "ms_per_case": 0, "llm_tokens": 0}}, "rows": []}
+    text = write_summary({"triage": old}, tmp_path).read_text(encoding="utf-8")
+    assert "| x | 1 |" in text and "Run:" not in text

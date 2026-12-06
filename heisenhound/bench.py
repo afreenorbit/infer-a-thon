@@ -26,6 +26,9 @@ from .logparse import Failure, parse_log, tail, traceback_clues
 _NO_NODEID_RE = re.compile(r"^(FAILED|ERROR)(  - |(?=\n)|$)")
 MAX_CLUES = 25
 DEFAULT_OUT = "bench/results"
+# CSLS hub correction for the extra kNN rows in `main`. Chosen offline on cached bge-m3 query_text
+# vectors by nested leave-one-out (k 5-13, power 1-32, m 5-8 all give 10/26 top-1, 22/26 top-3).
+HUB_M = 5
 
 
 def _clip_head_tail(text: str, limit: int) -> str:
@@ -498,6 +501,15 @@ def _section_lines(name: str, res: dict) -> list[str]:
         m = s.get("majority_class")
         if m:
             lines.append(f"| always `{m['label']}` (majority) | {m['n']} | {m['top1']:.0%} | — | 0 | 0 |")
+        meta = res.get("meta")
+        if isinstance(meta, dict):  # older triage.json files have no meta
+            lines += ["", f"Run: SIE `{meta.get('sie')}` ({meta.get('embed_model')}), repo "
+                          f"`{meta.get('repo')}` {'found' if meta.get('repo_found') else 'MISSING'}, "
+                          f"test source {meta.get('test_source_resolved')}, LLM rows "
+                          f"{'on' if meta.get('llm') else 'off'}, shortlist from {meta.get('shortlist_source')}."]
+            if meta.get("skipped_rows"):
+                lines.append(f"Skipped ({meta.get('skip_reason') or 'no test source'}): "
+                             + ", ".join(meta["skipped_rows"]) + ". Not comparable with runs that include them.")
     elif name == "retrieval":
         lines += ["## 10c. Past-fix retrieval (no leakage: only ancestors of the pre-fix commit)", "",
                   "| retrieval | n | Hit@3 (same test file / touched file) | leaks |", "|---|---|---|---|"]
@@ -594,41 +606,67 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
     if "triage" in run:
         # Keywords read clue_text() (query_text + nodeid + traceback clues); SIE rows keep query_text().
         keywords = on_text(keyword_classifier(FakeSIE()), text_of=Case.clue_text)
-        classifiers = {f"SIE ({type(sie).__name__})": (on_text(sie_classifier(sie)), None),
-                       f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
+        sname = type(sie).__name__
+        knn_log = knn_classifier(sie, cases)
+        classifiers = {f"SIE ({sname})": (on_text(sie_classifier(sie)), None),
+                       f"SIE kNN ({sname})": (knn_log, None),
+                       f"SIE kNN, hub-corrected m={HUB_M} ({sname})": (
+                           knn_classifier(sie, cases, hub_correction=HUB_M), None),
                        "label prior (leave-one-out, no SIE)": (prior_classifier(cases), None),
                        "keyword baseline": (keywords, None)}
-        found, total = source_coverage(cases, repo) if repo and Path(repo).is_dir() else (0, len(_labelled(cases)))
+        repo_ok = bool(repo and Path(repo).is_dir())
+        found, total = source_coverage(cases, repo) if repo_ok else (0, len(_labelled(cases)))
+        skipped: list[str] = []
+        skip_reason = ""
+        knn_ctx = None
         if found == 0:
             # Without sources these rows would silently be log-only; leave them out instead.
-            why = f"TARGET_REPO {repo!r} does not exist" if not (repo and Path(repo).is_dir()) else \
+            skip_reason = f"TARGET_REPO {repo!r} does not exist" if not repo_ok else \
                 f"no test source resolved in {repo!r} for any of {total} cases"
-            say(f"warning: {why}; skipping the log+test source rows (kNN, fusion, LLM)")
+            skipped += ["SIE kNN log+test source", "SIE kNN log+test source, hub-corrected",
+                        "SIE kNN log+source + keywords (fusion)"]
+            say(f"warning: {skip_reason}; skipping the log+test source rows (kNN, fusion, LLM)")
         else:
             if found < total:
                 say(f"warning: test source resolved for only {found}/{total} cases in {repo!r}; "
                     f"the others use log text only in the log+test source rows")
             ctx = (lambda c: c.context_text(repo))
             knn_ctx = knn_classifier(sie, cases, text_of=ctx)
-            classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
+            classifiers[f"SIE kNN log+test source ({sname})"] = (knn_ctx, None)
+            classifiers[f"SIE kNN log+test source, hub-corrected m={HUB_M} ({sname})"] = (
+                knn_classifier(sie, cases, text_of=ctx, hub_correction=HUB_M), None)
             classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords, weights=(1.0, 0.35)), None)
+        llm_ran = False
+        if llm_baseline and not settings.has_llm:
+            say("warning: --llm-baseline given but no LLM is configured; skipping the LLM rows")
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
+            from .agent import llm_rank_causes
             llm = make_llm(settings)
-            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (
-                on_text(llm_classifier(llm)), llm)
-            if found:
-                classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
+            llm_ran = True
+            name = getattr(llm, "model", settings.llm_model)
+            classifiers[f"LLM raw-log ({name})"] = (on_text(llm_classifier(llm)), llm)
+            # These two read key lines only, so they need no repo. Their shortlist comes from the
+            # log+source kNN when sources resolve, else from the log-only kNN.
+            classifiers[f"LLM ranked, key lines only, no SIE ({name})"] = (  # control for the compact SIE row
+                (lambda c: llm_rank_causes(llm, c.query_text())), llm)
+            classifiers[f"SIE kNN shortlist -> LLM, key lines only ({name})"] = (
+                sie_then_llm_classifier(llm, knn_ctx or knn_log, cases, repo, compact=True), llm)
+            if knn_ctx is not None:
+                classifiers[f"LLM log+test source, ranked ({name})"] = (
                     llm_context_classifier(llm, cases, repo), llm)
-                name = getattr(llm, "model", settings.llm_model)
-                from .agent import llm_rank_causes
-                classifiers[f"LLM ranked, key lines only, no SIE ({name})"] = (  # control for the compact SIE row
-                    (lambda c: llm_rank_causes(llm, c.query_text())), llm)
-                classifiers[f"SIE kNN shortlist -> LLM, key lines only ({name})"] = (
-                    sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=True), llm)
                 classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (
                     sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False), llm)
+            else:
+                skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source"]
         results["triage"] = eval_triage(cases, classifiers)
+        results["triage"]["meta"] = {
+            "sie": sname, "embed_model": getattr(sie, "embed_model", None),
+            "knn": {"k": 5, "hub_correction_row_m": HUB_M, "text": "query_text"},
+            "repo": str(repo) if repo else None, "repo_found": repo_ok,
+            "test_source_resolved": f"{found}/{total}",
+            "shortlist_source": "log+test source kNN" if knn_ctx is not None else "log-only kNN",
+            "llm": llm_ran, "skipped_rows": skipped, "skip_reason": skip_reason}
         say(results["triage"]["summary"])
     if "retrieval" in run:
         from .history import FixIndex
