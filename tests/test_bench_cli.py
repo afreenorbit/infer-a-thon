@@ -931,3 +931,16 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
                    for r in rows if r["classifier"] == f)
     for old in (f"LLM log+test source, ranked ({model})", f"SIE kNN shortlist -> LLM, log + test source ({model})"):
         assert s[old]["llm_tokens"] > 0                                  # existing rows still pay for their calls
+    bal = f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) ({model})"
+    assert bal in s and s[bal]["llm_tokens"] == 0
+    assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
+
+
+def test_balanced_fusion_weights_sie_like_both_llm_reads_together():
+    from heisenhound.bench import fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    sl = rk = lambda c: ["timing", "environment", "concurrency"]
+    # 1:1:1: timing 1/3+1/2+1/2 = 1.33 beats environment 1/2+1/3+1/3 = 1.17, so two agreeing LLM reads
+    # outvote the kNN. 2:1:1: both score 5/3 exactly and the tie goes to the first classifier (hub kNN).
+    assert fused_classifier(hub, sl, rk)(None)[0] == "timing"
+    assert fused_classifier(hub, sl, rk, weights=(2.0, 1.0, 1.0))(None)[0] == "environment"

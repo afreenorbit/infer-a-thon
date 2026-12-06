@@ -689,6 +689,10 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                                      ("kNN-shortlist LLM", shortlisted)):
                     classifiers[f"SIE hub kNN m={HUB_M} + {label} (RRF 1:1, reuses its answers) ({name})"] = (
                         fused_classifier(knn_ctx_hub, other), None)
+                # v6: two LLM reads plus the hub kNN at weight 2, so SIE and LLM evidence weigh the same.
+                # Chosen on stored v4+v5 answers (14/26 top-1 in both, vs 13 and 14 for hub + shortlist).
+                classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, shortlisted, ranked, weights=(2.0, 1.0, 1.0)), None)
             else:
                 skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source",
                             "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)",
