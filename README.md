@@ -58,7 +58,7 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. The SIE reviewer adds a second layer: it caught **16/16** sneaky cheats that the regex policy let through (regex: **0/16**), and wrongly flagged 1 of 32 verified honest fixes. |
 | **Keeps secrets out of the LLM** | Regex + SIE `pii-redact` removed **95%** of the secrets planted in 26 real CI logs (regex alone: 77%), and kept the error line the agent needs every time. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 246 offline tests pass (`python -m pytest -q -m "not live"`, no network), plus every real run committed as evidence. |
+| **Tested** | 250 offline tests pass (`python -m pytest -q -m "not live"`, no network), plus every real run committed as evidence. |
 
 ---
 
@@ -161,8 +161,8 @@ flowchart LR
 
 ## 5. How we use SIE (Superlinked Inference Engine)
 
-SIE is the part that *reads, remembers and guards*. One endpoint, six capabilities, all behind a small
-interface (`sie_layer.py`, `guard.py`) with an offline fallback so tests never touch the network.
+SIE is the part that *reads, remembers and guards*. One SIE account and API key cover the seven models below, all
+behind small interfaces (`sie_layer.py`, `guard.py`, `llm.py`) with offline fakes so tests never touch the network.
 
 | SIE call | model | what Heisenhound does with it |
 |---|---|---|
@@ -172,6 +172,7 @@ interface (`sie_layer.py`, `guard.py`) with an offline fallback so tests never t
 | `score` (rerank) | `Qwen/Qwen3-Reranker-0.6B` (Serverless) or `BAAI/bge-reranker-*` (self-hosted) | Reorders the retrieved past fixes so the most relevant three go to the LLM. |
 | `extract` (PII) | `superlinked/pii-redact` | **Guardrail:** finds secrets and personal data in the CI log so they are masked before the log text reaches the LLM (together with a regex scanner). |
 | `chat_completions` | `Qwen/Qwen3.5-4B` | **Guardrail:** a small reviewer model reads every proposed fix and blocks the ones that hide the failure instead of fixing the race. |
+| `chat_completions` (OpenAI-compatible, `LLM_PROVIDER=sie`) | `Qwen/Qwen3.8-27B-FP8` | **The LLM itself, on SIE.** Same prompts as Claude, billed to the same SIE key. Measured on the triage benchmark: ranked causes, root-cause reads and the pick from the SIE kNN shortlist (§9). |
 
 ### Where SIE pays off: with vs without SIE
 
@@ -232,8 +233,20 @@ check (`check_neutralizes_repro`), and both layers run.
   **zero LLM tokens** and under 3 ms per case.
 
 SIE runs **self-hosted** in Docker (`ghcr.io/superlinked/sie-server`, CPU) or on **SIE Serverless**
-(`SIE_API_KEY`). The same code targets both. All SIE results are cached on disk
-(`.heisenhound/cache/sie.sqlite`), so reruns don't pay twice.
+(`SIE_API_KEY`). The same code targets both.
+
+**Caching, reuse and exact replay** (why reruns and new benchmark rows are cheap):
+- **Disk cache.** `RealSIE` stores every `extract`, `encode`, `score`, PII and reviewer result in
+  `.heisenhound/cache/sie.sqlite` (git-ignored), keyed by a hash of call kind, model and input. A rerun pays only
+  for inputs it hasn't seen; `calls` and `cache_hits` count both.
+- **A stable cache key.** The benchmark embeds and classifies `Case.query_text()`, which we never change. New
+  signals (nodeid, `>` source lines, chained exceptions) go into `Case.clue_text()`, which only the keyword voter
+  reads, so old cache entries stay valid.
+- **No second LLM call.** Fusion rows reuse the Qwen answers of the single-read rows through `memo_by_id`, so in v13
+  all 12 fusion rows cost 0 extra LLM tokens.
+- **Exact replay.** From v13 on, every result row stores its full ranking (`ranked`). `stored_rankings` and
+  `replay_classifier` rebuild all 12 v13 fusion rows from `triage.json` exactly, with 0 SIE calls and 0 tokens.
+  Files from v12 and earlier keep only the top 3, so `stored_rankings` refuses them instead of guessing ranks 4–7.
 
 > Serverless note: when we ran on Serverless (see §9) `BAAI/bge-reranker-v2-m3` and
 > `knowledgator/gliclass-large-v3.0` were not hosted, so those runs used `Qwen/Qwen3-Reranker-0.6B` and
@@ -381,10 +394,13 @@ What this does and doesn't show:
   top-3 but trails it at top-1 ([bench/results_experiments/triage_sie_llm/SUMMARY.md](bench/results_experiments/triage_sie_llm/SUMMARY.md)).
 - **Later runs (v7–v13) fuse the SIE kNN vote with several Qwen reads, at 0 extra LLM tokens.** On 28 cases
   the best row reaches **17/28 (61%) top-1 and 26/28 (93%) top-3** in v13: rank fusion of hub-corrected SIE kNN,
-  two Qwen reads and keyword cues, where `timing` only stays first if 2 of 3 independent Qwen reads agree. That
-  is one run of a rule chosen on earlier runs, and Qwen answers move by 1–10 of 28 between identical runs, so
-  treat it as promising, not settled. Every fusion row in v13 replays exactly from the saved rankings. Details,
-  per-run tokens and SIE credits: [bench/results_experiments/README.md](bench/results_experiments/README.md), section T.
+  two Qwen reads and keyword cues, where `timing` only stays first if at least 2 of the 3 Qwen reads that don't see
+  the plain kNN shortlist also put it first (`corroborated_first`; otherwise ranks 1 and 2 swap, so top-3 can't move).
+  The whole v13 pass used 133,913 Qwen tokens and 2,731.92 SIE credits (the change in the key's total spend, which is
+  26,246.70 across all our experiments). With n = 28 one case is 3.6 points, v13 is the first live run of a rule
+  chosen on earlier runs, and Qwen answers move by 1–10 of 28 between identical runs, so treat it as promising, not
+  settled. Every fusion row in v13 replays exactly from the saved rankings. Details, per-run tokens and SIE credits:
+  [bench/results_experiments/README.md](bench/results_experiments/README.md), section T.
 
 Past-fix retrieval Hit@3: **38% dense → 42% with the SIE reranker**, 0 leaks (a case can only retrieve
 fixes older than itself). Against a plain BM25 keyword baseline on the cases that have a relevant past fix
@@ -454,7 +470,7 @@ Reading it honestly:
 ## 10. Tests
 
 ```bash
-python -m pytest -q -m "not live"   # 246 passed, 1 deselected; offline, no network (about 4 minutes)
+python -m pytest -q -m "not live"   # 250 passed, 1 deselected; offline, no network (about 4 minutes)
 python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 
