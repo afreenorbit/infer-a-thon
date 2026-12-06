@@ -2,7 +2,12 @@
 
 **An AI agent that makes a flaky test fail on purpose, fixes it, and proves the fix by running the test.**
 
-Built for the **Infer-a-Thon (Superlinked × GeekRoom), Track 2: Agentic Engineering**.
+Built for the **Infer-a-Thon (Superlinked × GeekRoom), Track 2: Agentic Engineering** by
+**Team InferOps**: Achsah Grace W. and Afreen Hossain.
+
+[![Watch the Heisenhound demo video (2:31)](docs/img/demo-video.jpg)](https://youtu.be/eKXMnETGi8k)
+
+**▶ [Demo video](https://youtu.be/eKXMnETGi8k)** (2:31, click the image above) · **[Slides](https://docs.google.com/presentation/d/1dVaawdqH2ire3ENgY5m_yAjbIbn4Hg_E/edit?usp=sharing)**
 
 ![Five real dask/distributed flaky tests: forced to fail every time, then fixed](docs/img/evidence.png)
 
