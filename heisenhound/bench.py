@@ -330,12 +330,12 @@ def fused_classifier(*classifiers: CaseClassifier, weights: tuple[float, ...] | 
     return classify
 
 
-def llm_context_classifier(llm, cases: list[Case], repo) -> CaseClassifier:
+def llm_context_classifier(llm, cases: list[Case], repo, decisive: bool = False) -> CaseClassifier:
     """LLM sees the failure *and* the test source, and ranks three causes. Keyed by `case.id`, so
     cases with identical query text each get their own context."""
     from .agent import llm_rank_causes
     by_id = {c.id: c for c in cases}
-    return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo))
+    return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo), decisive=decisive)
 
 def sie_then_llm_classifier(llm, shortlister: CaseClassifier, cases: list[Case], repo, compact: bool,
                             n_short: int = 3, decisive: bool = False) -> CaseClassifier:
@@ -667,10 +667,11 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             classifiers[f"SIE kNN shortlist -> LLM, key lines only ({name})"] = (
                 sie_then_llm_classifier(llm, knn_ctx or knn_log, cases, repo, compact=True), llm)
             if knn_ctx is not None:
-                classifiers[f"LLM log+test source, ranked ({name})"] = (
-                    llm_context_classifier(llm, cases, repo), llm)
-                classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (
-                    sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False), llm)
+                # memo_by_id only caches; these two rows behave exactly as before.
+                ranked = memo_by_id(llm_context_classifier(llm, cases, repo))
+                shortlisted = memo_by_id(sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False))
+                classifiers[f"LLM log+test source, ranked ({name})"] = (ranked, llm)
+                classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (shortlisted, llm)
                 # New: hub-corrected shortlist + root-cause prompt, and its RRF fusion with the hub kNN.
                 # The fusion row reuses that row's answers (memo_by_id): 0 extra LLM tokens, no re-sampling.
                 decisive = memo_by_id(sie_then_llm_classifier(llm, knn_ctx_hub, cases, repo, compact=False,
@@ -679,9 +680,19 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                     decisive, llm)
                 classifiers[f"SIE hub kNN m={HUB_M} + decisive LLM (RRF 1:1, reuses its answers) ({name})"] = (
                     fused_classifier(knn_ctx_hub, decisive), None)
+                # v5: a fusion only helps if the LLM vote is independent of the kNN vote. With the hub
+                # shortlist in the prompt, v4's decisive Qwen copied kNN's top-1 on 12/26 cases. So add a
+                # decisive read that never sees the shortlist, and fuse hub kNN with each independent read.
+                independent = memo_by_id(llm_context_classifier(llm, cases, repo, decisive=True))
+                classifiers[f"LLM log+test source, ranked, decisive, no shortlist ({name})"] = (independent, llm)
+                for label, other in (("independent decisive LLM", independent), ("LLM ranked", ranked),
+                                     ("kNN-shortlist LLM", shortlisted)):
+                    classifiers[f"SIE hub kNN m={HUB_M} + {label} (RRF 1:1, reuses its answers) ({name})"] = (
+                        fused_classifier(knn_ctx_hub, other), None)
             else:
                 skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source",
-                            "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)"]
+                            "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)",
+                            "LLM log+test source, ranked, decisive, no shortlist", "SIE hub kNN + LLM fusions"]
         results["triage"] = eval_triage(cases, classifiers)
         results["triage"]["meta"] = {
             "sie": sname, "embed_model": getattr(sie, "embed_model", None),

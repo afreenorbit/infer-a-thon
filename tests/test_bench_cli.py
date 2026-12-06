@@ -880,8 +880,9 @@ def test_main_adds_hub_shortlist_decisive_and_fusion_rows_with_repo(offline_env,
     old = f"SIE kNN shortlist -> LLM, log + test source ({model})"
     assert {dec, fus, old} <= set(s)                            # existing shortlist row kept
     assert s[fus]["llm_tokens"] == 0 and s[dec]["llm_tokens"] > 0
-    assert sum(DECISIVE_GUIDE in p[1] for p in scripted.prompts) == 2  # 2 cases, fusion made no new calls
-    assert scripted.calls == 6 * 2                              # 6 LLM-calling rows x 2 cases (fusion: 0)
+    # decisive guide: the shortlisted decisive row + the independent decisive row, 2 cases each
+    assert sum(DECISIVE_GUIDE in p[1] for p in scripted.prompts) == 2 * 2
+    assert scripted.calls == 7 * 2                              # 7 LLM-calling rows x 2 cases (fusions: 0)
     assert res["triage"]["meta"]["decisive_shortlist_source"] == "log+test source kNN, hub-corrected m=5"
 
 
@@ -892,3 +893,41 @@ def test_summary_md_is_utf8_without_bom(tmp_path):
     raw = write_summary({"triage": tri}, tmp_path).read_bytes()
     assert not raw.startswith(b"\xef\xbb\xbf")
     assert "| — | 0 | 0 |".encode("utf-8") in raw and "â€”".encode("utf-8") not in raw
+
+
+def test_llm_rank_causes_decisive_adds_guide_and_no_shortlist():
+    from heisenhound.agent import DECISIVE_GUIDE, llm_rank_causes
+    plain, sharp = ScriptedLLM(["timing"]), ScriptedLLM(["environment, timing"])
+    llm_rank_causes(plain, "TimeoutError in test_x")
+    assert llm_rank_causes(sharp, "TimeoutError in test_x", decisive=True)[:2] == ["environment", "timing"]
+    assert DECISIVE_GUIDE not in plain.prompts[0][1]                 # existing ranked row unchanged
+    assert DECISIVE_GUIDE in sharp.prompts[0][1]
+    assert "embedding search" not in sharp.prompts[0][1]             # independent of the kNN shortlist
+
+
+def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, monkeypatch):
+    from heisenhound import config, llm as llm_mod
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_flaky, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    scripted = ScriptedLLM(["network, timing, concurrency"] * 40)
+    monkeypatch.setattr(config.Settings, "has_llm", property(lambda self: True))
+    monkeypatch.setattr(llm_mod, "make_llm", lambda settings: scripted)
+    res, _ = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo), llm_baseline=True)
+    s, rows = res["triage"]["summary"], res["triage"]["rows"]
+    model = getattr(scripted, "model", config.Settings().llm_model)
+    ind = f"LLM log+test source, ranked, decisive, no shortlist ({model})"
+    fus = [f"SIE hub kNN m=5 + {x} (RRF 1:1, reuses its answers) ({model})"
+           for x in ("independent decisive LLM", "LLM ranked", "kNN-shortlist LLM")]
+    assert ind in s and s[ind]["llm_tokens"] > 0
+    for f in fus:
+        assert s[f]["llm_tokens"] == 0
+        assert all(r["predicted"][0] in {"network", "timing", "concurrency", "environment"}
+                   for r in rows if r["classifier"] == f)
+    for old in (f"LLM log+test source, ranked ({model})", f"SIE kNN shortlist -> LLM, log + test source ({model})"):
+        assert s[old]["llm_tokens"] > 0                                  # existing rows still pay for their calls
