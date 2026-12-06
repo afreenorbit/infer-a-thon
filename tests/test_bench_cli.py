@@ -935,6 +935,9 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
     assert bal in s and s[bal]["llm_tokens"] == 0
     kwrow = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords (RRF 1:1:0.35) ({model})"
     assert kwrow in s and s[kwrow]["llm_tokens"] == 0
+    gated = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords only on disagreement ({model})"
+    assert gated in s and s[gated]["llm_tokens"] == 0
+    assert scripted.calls == 7 * 2                                       # gated row adds no LLM calls
     assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
 
 
@@ -961,3 +964,25 @@ def test_keyword_voter_breaks_hub_llm_ties_but_cannot_outvote_an_agreement():
     agree = lambda c: ["environment", "timing", "concurrency"]
     kw_conc = lambda c: ["concurrency"]
     assert fused_classifier(hub, agree, kw_conc, weights=(1, 1, KEYWORD_W))(None)[0] == "environment"
+
+
+def test_agreement_gated_fusion_uses_keywords_only_on_disagreement():
+    from heisenhound.bench import KEYWORD_W, agreement_gated_fusion, fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    llm_disagree = lambda c: ["timing", "environment", "concurrency"]
+    llm_agree = lambda c: ["environment", "concurrency", "timing"]
+    kw = lambda c: ["timing", "nondeterminism"]
+    # disagreement at rank 1: identical to the ungated 1:1:w fusion (keywords break the tie)
+    assert agreement_gated_fusion(hub, llm_disagree, kw, KEYWORD_W)(None) == \
+        fused_classifier(hub, llm_disagree, kw, weights=(1, 1, KEYWORD_W))(None)
+    assert agreement_gated_fusion(hub, llm_disagree, kw, KEYWORD_W)(None)[0] == "timing"
+    # agreement: keywords ignored entirely. Here both main voters rank concurrency 2nd (2/3); a keyword
+    # vote for timing would lift timing to 1/4 + 1/4 + 0.35/2 = 0.675 and push concurrency to 3rd.
+    hub2 = lambda c: ["environment", "concurrency", "timing"]
+    gated = agreement_gated_fusion(hub2, llm_agree, kw, KEYWORD_W)(None)
+    assert gated == fused_classifier(hub2, llm_agree)(None)
+    assert gated[:3] == ["environment", "concurrency", "timing"]
+    ungated = fused_classifier(hub2, llm_agree, kw, weights=(1, 1, KEYWORD_W))(None)
+    assert ungated[:3] == ["environment", "timing", "concurrency"]    # the reshuffle the gate prevents
+    # empty rankings never count as agreement
+    assert agreement_gated_fusion(lambda c: [], llm_agree, kw, KEYWORD_W)(None)[0] in {"environment", "timing"}
