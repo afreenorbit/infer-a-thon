@@ -56,6 +56,56 @@ def get(kind: str, repo: str, number: int) -> dict | None:
     return data
 
 
+def get_comments(repo: str, number: int) -> list[str]:
+    """Comment bodies of an issue or PR (the issues endpoint serves both), cached in bench/raw/."""
+    RAW.mkdir(parents=True, exist_ok=True)
+    cache = RAW / f"comments-{number}.json"
+    if cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "heisenhound-bench"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    r = httpx.get(f"https://api.github.com/repos/{repo}/issues/{number}/comments",
+                  params={"per_page": 100}, headers=headers, timeout=30)
+    if r.status_code == 403 and r.headers.get("x-ratelimit-remaining") == "0":
+        raise RateLimited(r.headers.get("x-ratelimit-reset"))
+    bodies = [] if r.status_code == 404 else [c.get("body") or "" for c in r.json()]
+    cache.write_text(json.dumps(bodies), encoding="utf-8")
+    return bodies
+
+
+def test_name_of(nodeid: str) -> str:
+    """`a/b.py::test_x[p]` -> `test_x`."""
+    return nodeid.split("::")[-1].split("[")[0]
+
+
+SOURCE_LINE_RE = re.compile(r"^>\s+(\S.*?)\s*$", re.M)
+
+
+def block_matches_test(block: str, test_name: str, test_file: str = "", test_source: str = "") -> bool:
+    """A comment block belongs to the case if it names the test, or if it names the test's file and
+    every pytest `>` source line in it occurs in the test's source at the pre-fix commit."""
+    if test_name and test_name in block:
+        return True
+    # `>   ???` is pytest's placeholder for source it couldn't read (compiled code): not a test line
+    lines = [l for l in SOURCE_LINE_RE.findall(block.replace("\r", "")) if l.strip("?")]
+    if not (test_file and test_source and lines):
+        return False
+    if test_file.rsplit("/", 1)[-1] not in block.replace("\\", "/"):
+        return False
+    norm = lambda s: " ".join(s.split())
+    src = norm(test_source)
+    return all(norm(l) in src for l in lines)
+
+
+def comment_failure_blocks(bodies: list[str], test_name: str, test_file: str = "",
+                           test_source: str = "") -> list[str]:
+    """Failure blocks from comments that belong to the failing test (`block_matches_test`). Comments often
+    paste other tests' CI failures, so unmatched blocks are dropped. Prose is dropped, as for bodies."""
+    return [b for body in bodies for b in failure_blocks(body)
+            if block_matches_test(b, test_name, test_file, test_source)]
+
+
 def failure_blocks(markdown: str) -> list[str]:
     blocks = re.findall(r"```[^\n]*\n(.*?)```", markdown, re.S)
     blocks += re.findall(r"<pre>(.*?)</pre>", markdown, re.S)
@@ -66,6 +116,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cases")
     ap.add_argument("--repo", default="dask/distributed")
+    ap.add_argument("--comments", action="store_true",
+                    help="also search PR/issue comments (blocks must belong to the failing test)")
+    ap.add_argument("--source-repo", default="",
+                    help="local checkout of --repo; lets a comment block match by the test's pre-fix source lines")
     args = ap.parse_args()
     cases = yaml.safe_load(Path(args.cases).read_text(encoding="utf-8"))
     LOGS.mkdir(parents=True, exist_ok=True)
@@ -84,6 +138,7 @@ def main() -> int:
             for n in list(dict.fromkeys(refs))[:2]:
                 iss = get("issue", args.repo, n)
                 sources.append((iss.get("html_url") or f"issue #{n}", iss.get("body", "")))
+            numbers = [c["pr"]] + list(dict.fromkeys(refs))[:2]
             for url, body in sources:
                 blocks = failure_blocks(body)
                 if blocks:
@@ -93,7 +148,26 @@ def main() -> int:
                     print(f"OK   {c['id']:45s} <- {url}")
                     break
             else:
-                print(f"--   {c['id']:45s} no traceback in PR/issue")
+                hit = None
+                if args.comments:
+                    nodeid = c.get("nodeid", "")
+                    name, tfile = test_name_of(nodeid), nodeid.split("::")[0]
+                    tsrc = ""
+                    if args.source_repo and c.get("parent_sha") and "::" in nodeid:
+                        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+                        from heisenhound.bench import source_at
+                        tsrc = source_at(args.source_repo, c["parent_sha"], tfile, name)
+                    for n, (url, _) in zip(numbers, sources):
+                        blocks = comment_failure_blocks(get_comments(args.repo, n), name, tfile, tsrc)
+                        if blocks:
+                            hit = (f"{url} (comments)", blocks)
+                            break
+                if hit:
+                    out.write_text(f"# source: {hit[0]}\n" + "\n\n".join(hit[1])[:20000] + "\n", encoding="utf-8")
+                    found += 1
+                    print(f"OK   {c['id']:45s} <- {hit[0]}")
+                else:
+                    print(f"--   {c['id']:45s} no traceback in PR/issue" + (" or comments" if args.comments else ""))
     except RateLimited as e:
         wait = int(e.args[0] or 0) - int(time.time())
         print(f"Rate limited; resets in {max(0, wait) // 60} min. Re-run to resume.", file=sys.stderr)

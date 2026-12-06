@@ -1,0 +1,12 @@
+# source: natural failure of the pre-fix test on the dev machine (8/30 runs failed, 2026-12-01).
+=================================== FAILURES ===================================
+_____________________ test_mixing_clients_same_scheduler ______________________
+distributed\tests\test_client.py:6038: in test_mixing_clients_same_scheduler
+    assert await c2.submit(inc, future) == 3
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+distributed\client.py:431: in _result
+    raise exception
+E   distributed.client.FutureCancelledError: inc-21b656e48736b7437d9f3473c88e6711 cancelled for reason: lost dependencies.
+=========================== short test summary info ============================
+FAILED distributed/tests/test_client.py::test_mixing_clients_same_scheduler - distributed.client.FutureCancelledError: inc-21b656e48736b7437d9f3473c88e6711 cancelled for reason: lost dependencies.
+======================== 8 failed, 22 passed in 12.03s =========================

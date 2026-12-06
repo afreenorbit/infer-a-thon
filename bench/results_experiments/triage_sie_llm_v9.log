@@ -1,0 +1,167 @@
+{
+    'SIE (RealSIE)': {
+        'n': 28,
+        'top1': 0.0,
+        'top3': 0.357,
+        'ms_per_case': 47.1,
+        'llm_tokens': 0
+    },
+    'SIE kNN (RealSIE)': {
+        'n': 28,
+        'top1': 0.321,
+        'top3': 0.714,
+        'ms_per_case': 0.0,
+        'llm_tokens': 0
+    },
+    'SIE kNN, hub-corrected m=5 (RealSIE)': {
+        'n': 28,
+        'top1': 0.357,
+        'top3': 0.821,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'label prior (leave-one-out, no SIE)': {
+        'n': 28,
+        'top1': 0.0,
+        'top3': 0.821,
+        'ms_per_case': 0.0,
+        'llm_tokens': 0
+    },
+    'keyword baseline': {
+        'n': 28,
+        'top1': 0.214,
+        'top3': 0.357,
+        'ms_per_case': 1.4,
+        'llm_tokens': 0
+    },
+    'SIE kNN log+test source (RealSIE)': {
+        'n': 28,
+        'top1': 0.393,
+        'top3': 0.679,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE kNN log+test source, hub-corrected m=5 (RealSIE)': {
+        'n': 28,
+        'top1': 0.393,
+        'top3': 0.821,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE kNN log+source + keywords (fusion)': {
+        'n': 28,
+        'top1': 0.393,
+        'top3': 0.75,
+        'ms_per_case': 1.7,
+        'llm_tokens': 0
+    },
+    'LLM raw-log (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.464,
+        'top3': 0.464,
+        'ms_per_case': 1195.3,
+        'llm_tokens': 12007
+    },
+    'LLM ranked, key lines only, no SIE (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.393,
+        'top3': 0.857,
+        'ms_per_case': 1310.1,
+        'llm_tokens': 12447
+    },
+    'SIE kNN shortlist -> LLM, key lines only (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.25,
+        'top3': 0.75,
+        'ms_per_case': 1313.4,
+        'llm_tokens': 10635
+    },
+    'LLM log+test source, ranked (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.393,
+        'top3': 0.929,
+        'ms_per_case': 1526.2,
+        'llm_tokens': 23714
+    },
+    'SIE kNN shortlist -> LLM, log + test source (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.357,
+        'top3': 0.929,
+        'ms_per_case': 1502.4,
+        'llm_tokens': 21909
+    },
+    'SIE hub kNN m=5 shortlist -> LLM, decisive, log + test source 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.5,
+        'top3': 0.893,
+        'ms_per_case': 1498.3,
+        'llm_tokens': 25695
+    },
+    'SIE hub kNN m=5 + decisive LLM (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.464,
+        'top3': 0.929,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'LLM log+test source, ranked, decisive, no shortlist 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.321,
+        'top3': 0.929,
+        'ms_per_case': 1519.0,
+        'llm_tokens': 27498
+    },
+    'SIE hub kNN m=5 + independent decisive LLM (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.321,
+        'top3': 0.857,
+        'ms_per_case': 0.2,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 + LLM ranked (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.464,
+        'top3': 0.893,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 + kNN-shortlist LLM (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.464,
+        'top3': 0.893,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.5,
+        'top3': 0.929,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 + kNN-shortlist LLM + keywords (RRF 1:1:0.35) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.571,
+        'top3': 0.893,
+        'ms_per_case': 1.9,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 + kNN-shortlist LLM + keywords only on disagreement 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 28,
+        'top1': 0.571,
+        'top3': 0.893,
+        'ms_per_case': 1.4,
+        'llm_tokens': 0
+    },
+    'majority_class': {'n': 28, 'label': 'environment', 'top1': 0.286}
+}
+wrote bench\results_experiments\triage_sie_llm_v9\SUMMARY.md

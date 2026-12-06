@@ -1,0 +1,1 @@
+["LGTM - however it doesn't close #5688; the issue reports 3 other tests, all around rebalance(), that became flaky.", "Let's move the rebalance discussion to https://github.com/dask/distributed/issues/5688 for now.", "I'll open separate PRs for other things; I think we should merge this one now.\r\n\r\ncc @jrbourbeau "]
