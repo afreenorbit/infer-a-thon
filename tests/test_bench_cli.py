@@ -1117,3 +1117,26 @@ def test_stored_rankings_refuse_rows_without_full_ranking():
     from heisenhound.bench import stored_rankings
     with pytest.raises(ValueError, match="no full 'ranked' list"):
         stored_rankings({"rows": [{"classifier": "x", "case": "a", "predicted": ["timing"]}]})
+
+
+def test_committed_v13_rows_replay_exactly_and_v12_is_refused():
+    """Replays the best committed v13 row from its saved component rankings with the same functions the live
+    run used. Data-only: no SIE or LLM calls, and no dependence on this machine's cache."""
+    from heisenhound.bench import (KEYWORD_W, corroborated_first, fused_classifier, replay_classifier,
+                                   stored_rankings)
+    base = REPO_ROOT / "bench" / "results_experiments"
+    v13, v12 = base / "triage_sie_llm_v13" / "triage.json", base / "triage_sie_llm_v12" / "triage.json"
+    if not v13.exists():
+        pytest.skip("v13 results not in this checkout")
+    R = stored_rankings(json.loads(v13.read_text(encoding="utf-8")))
+    pick = lambda p: next(n for n in R if n.startswith(p))
+    cl = lambda p: replay_classifier(R[pick(p)])
+    hub, sl, rk = cl("SIE kNN log+test source, hub"), cl("SIE kNN shortlist -> LLM, log"), cl("LLM log+test source, ranked (")
+    dec, ind, kw = cl("SIE hub kNN m=5 shortlist -> LLM, decisive"), cl("LLM log+test source, ranked, decisive"), cl("keyword baseline")
+    row = pick("SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked + keywords (RRF 2:1:1:0.35), timing first")
+    replay = corroborated_first(fused_classifier(hub, sl, rk, kw, weights=(2.0, 1.0, 1.0, KEYWORD_W)), (rk, dec, ind), need=2)
+    assert len(R[row]) == 28
+    assert all(replay(Case(id=c, nodeid="x::y", cause="timing")) == R[row][c] for c in R[row])
+    if v12.exists():
+        with pytest.raises(ValueError, match="no full 'ranked' list"):
+            stored_rankings(json.loads(v12.read_text(encoding="utf-8")))

@@ -72,8 +72,9 @@ Same 26 hand-labelled cases and prompts as the Claude run in [../results_hybrid]
 The LLM is `Qwen/Qwen3.8-27B-FP8` on SIE's OpenAI-compatible endpoint (`LLM_PROVIDER=sie`, which uses
 `SIE_API_KEY`). Embeddings: `BAAI/bge-m3`. Test source resolved for **26/26** cases from a dask/distributed
 checkout (`TARGET_REPO`). Each SUMMARY.md ends with a `Run:` line saying what the run actually had.
-Top-1 / top-3 out of 26 (1 case = 3.8 points) for v4–v8; v9 adds 2 cases (n=28, table below). LLM tokens are
-totals over the 26 cases in v8. Runs v2–v6 are kept in git history (commit `f42a884`); v7–v9 are in the repo.
+Top-1 / top-3 out of 26 (1 case = 3.8 points) for v4–v8; v9 adds 2 cases (n=28, 1 case = 3.6 points, test source
+28/28; table below). LLM tokens are totals over the 26 cases in v8. Runs v2–v6 are kept in git history (commit
+`f42a884`); v7–v13 are in the repo. The Claude row is one n=26 run and was not repeated at n=28.
 
 | classifier | v4 | v5 | v6 | v7 | v8 | LLM tokens |
 |---|---|---|---|---|---|---|
@@ -163,8 +164,23 @@ names its file and every pytest `>` line appears in the test's pre-fix source. `
 - **Why `timing` comes first so often.** Pooled over v11 and v12, the 2:1:1 + keywords row put `timing` first 31 times; 13 were timing. Hub kNN is the main false source: when it says `timing` first the case is timing 2 times in 16 (its rank-1 `timing` is right 1 time in 8 over the 28 cases). The best separator is how many of the three Qwen reads that don't see the plain kNN shortlist (ranked, root-cause, independent root-cause) also say `timing` first: with 0 or 1 of 3, 0 of 11 picks were timing; with 2 or 3 of 3, 13 of 20 were.
 - **v13 row: `timing` keeps rank 1 only if at least 2 of those 3 reads agree; otherwise ranks 1 and 2 swap** (`corroborated_first`). Top-3 sets can't change. The rule came from v11+v12, so v13 is its first unseen run: on the 2:1:1 + keywords fusion it gave **17/28 top-1 (61%), 26/28 top-3** vs 15/28 for the same fusion without it, and `timing` first on 9 of 28 instead of 15. It fixed `mixing_clients_same_scheduler`, `compute_per_key` and `pause_while_spilling` and broke `flaky_connect_recover_with_retry` (timing; only 1 of 3 reads said timing). On plain 2:1:1 it gave 16/28 vs 14/28. On the stored v9–v12 answers the same rule would have given 2:1:1 18, 15, 18 and 17 (vs 14 each). `task_counter` and `wall_clock` are unchanged (rank 3 and 2): at least 2 of the 3 reads say `timing` first there too (all 3 for `task_counter`; ranked and independent for `wall_clock`).
 - **Exact replay.** v13 is the first run whose rows store the full ranking (`ranked`, 728 of 728 rows; v12 and earlier have only the top 3). Rebuilding all 12 fusion rows from the saved component rankings with `bench.stored_rankings` / `replay_classifier` reproduces every saved full ranking exactly on all 28 cases. `stored_rankings` refuses files without `ranked`, so replays can no longer guess ranks 4–7.
-- **Line endings.** 19 `bench/logs/*.log` files and `tests/fixtures/real_ci_steal_twice.log` were committed with mixed CRLF/LF although `.gitattributes` says `*.log text eol=lf`, so git listed them as modified after every checkout, pull and merge. They are now stored with LF (`git add --renormalize`): no content line changed, and `clean_lines`, `query_text()` and `clue_text()` are identical for every case, so SIE cache keys are unchanged. `tests/test_repo_hygiene.py` fails if an `eol=lf` log is committed with CRLF or mixed endings again.
+- **Line endings.** 19 `bench/logs/*.log` files and `tests/fixtures/real_ci_steal_twice.log` were committed with mixed CRLF/LF although `.gitattributes` says `*.log text eol=lf`, so git listed them as modified after every checkout, pull and merge. They are now stored with LF (`git add --renormalize`): no content line changed, and `clean_lines`, `query_text()` and `clue_text()` are identical for every case, so SIE cache keys are unchanged. `tests/test_repo_hygiene.py` fails if an `eol=lf` log is committed with CRLF or mixed endings again. On the
+  first pull after commit `8e02832` these 20 files update once (line endings only). A clone that still lists
+  them as modified can run `git checkout -- bench/logs tests/fixtures/real_ci_steal_twice.log` (this discards
+  local edits to those files).
 - v13: 133,913 LLM tokens, 2,731.9 credits; 1,954,577 available afterwards (19,176 on hold).
+- **Limits of these numbers.** One LLM (`Qwen/Qwen3.8-27B-FP8`), one embedding model (`BAAI/bge-m3`) and 28 cases,
+  with 1 `network` case and 4 `nondeterminism` cases. Qwen rows change 1–10 of 28 predictions between identical runs;
+  SIE-only rows are deterministic. Every fusion row after v5 was designed after seeing earlier runs, so read single-run
+  gains of 1–2 cases as noise until repeated. `task_counter` and `wall_clock` stay wrong at top-1 because hub kNN and
+  at least 2 of the 3 independent Qwen reads say `timing`; the 2:1:1 rows keep their label in the top 3.
+- **Why replays refuse files without `ranked`.** A fusion reorders labels using every rank, not just the top 3. In v12
+  a replay that filled ranks 4–7 by guessing predicted a top-3 gain that the live run did not show, so
+  `stored_rankings` raises instead of guessing. v13 and later files replay exactly.
+- **Credit accounting.** The per-run figures are the change in the key's total spend during each pass. The key's
+  total (26,246.70 after v13) also covers the other experiments here (G, P, R), index builds, smoke tests and any
+  other traffic on the same key: spend once rose by about 11 credits in a minute with no benchmark call running.
+  v13 cost 2,731.9 for 133,913 tokens; v9–v12 cost 2,469.6–2,545.4 for 133.9k, so per-run cost is not fixed per token.
 
 **Cost:** each full v5-v8 pass used about 126.5k Qwen tokens. SIE key spend: v5 2,538.6, v6 2,319.2, v7 2,310.2,
 v8 2,223.5 credits. Available after each run: v5 1,957,970 (35,372 on hold), v6 1,991,022 (no holds), v7 1,981,109
@@ -202,7 +218,9 @@ Don't lead with retrieval as the SIE story.
    see, at 1/32 false flags. SIE `pii-redact` raises secret removal from 77% to 95% before any log leaves the machine.
    Both are "guardrails", which the Infer-a-thon brief lists as an SIE capability.
 2. **SIE makes it cheaper and more open.** Hub-corrected SIE kNN gives 46% top-1 / 85% top-3 at zero LLM tokens.
-   Fused with an SIE-hosted open model it reaches 54% / 96%, on par with Claude Opus at 50% / 88% (n=26, two runs).
+   Fused with an SIE-hosted open model it reaches 54% / 96% (n=26, 4 runs), on par with Claude Opus at 50% / 88%
+   (n=26, 1 run). At n=28 the best rows give 54–57% / 89–93% (v9–v12) and 61% / 93% with the v13 `timing` rule
+   (1 run, rule chosen on v11+v12; repeat it before quoting it as stable).
 3. **SIE doesn't raise the fix rate with a strong model** (12/12 vs 12/12). Say so. It changes *honesty* with weak
    models (see `../results/sie_ab_groq`).
 
