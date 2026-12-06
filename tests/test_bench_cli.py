@@ -954,6 +954,11 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
     vetoed = (f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked + keywords, timing vote vetoed by 2 of 3 "
               f"LLM reads (RRF 2:1:1:0.35) ({model})")
     assert vetoed in s and s[vetoed]["llm_tokens"] == 0
+    for corr in (f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked (RRF 2:1:1), timing first only if 2 of 3 "
+                 f"LLM reads agree ({model})",
+                 f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked + keywords (RRF 2:1:1:0.35), timing first "
+                 f"only if 2 of 3 LLM reads agree ({model})"):
+        assert corr in s and s[corr]["llm_tokens"] == 0
     assert scripted.calls == 7 * 2                                       # the vetoed row reuses cached answers
     assert scripted.calls == 7 * 2                                       # gated row adds no LLM calls
     assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
@@ -1070,3 +1075,45 @@ def test_vetoed_keyword_vote_restores_the_label_it_pushed_out_of_top3():
     vetoed = fused_classifier(hub, sl, rk, guarded_voter(kw, judges, need=2), weights=w)(None)
     assert vetoed[:3] == ["timing", "environment", "concurrency"]
     assert vetoed[0] == fused_classifier(hub, sl, rk, kw, weights=w)(None)[0]   # rank 1 unchanged
+
+
+def test_corroborated_first_swaps_unsupported_timing_and_keeps_top3():
+    from heisenhound.bench import corroborated_first
+    fused = lambda c: ["timing", "environment", "concurrency", "network"]
+    t, e, n = (lambda c: ["timing"]), (lambda c: ["environment"]), (lambda c: [])
+    # 2 of 3 judges say timing: timing keeps rank 1
+    assert corroborated_first(fused, (t, t, e), need=2)(None) == ["timing", "environment", "concurrency", "network"]
+    # 1 of 3: ranks 1-2 swap, the rest and the top-3 set are unchanged
+    out = corroborated_first(fused, (t, e, e), need=2)(None)
+    assert out == ["environment", "timing", "concurrency", "network"] and set(out[:3]) == set(fused(None)[:3])
+    # empty judge rankings give no support
+    assert corroborated_first(fused, (t, n, n), need=2)(None)[0] == "environment"
+    # other labels at rank 1 are never touched
+    conc = lambda c: ["concurrency", "timing"]
+    assert corroborated_first(conc, (e, e, e), need=2)(None) == ["concurrency", "timing"]
+    assert corroborated_first(lambda c: ["timing"], (e,), need=1)(None) == ["timing"]   # nothing to swap with
+    assert corroborated_first(lambda c: None, (e,), need=1)(None) == []
+    with pytest.raises(ValueError, match="need must be >= 1"):
+        corroborated_first(fused, (t,), need=0)
+
+
+def test_stored_rankings_replay_a_fusion_exactly(tmp_path):
+    from heisenhound.bench import fused_classifier, replay_classifier, stored_rankings
+    a, b = _case(tmp_path, "a", BARE_FRAGMENT, cause="timing"), _case(tmp_path, "b", BARE_FRAGMENT, cause="network")
+    hub = lambda c: {"a": ["environment", "timing", "concurrency", "network"],
+                     "b": ["network", "timing", "environment", "concurrency"]}[c.id]
+    llm = lambda c: {"a": ["timing", "environment", "network", "concurrency"],
+                     "b": ["timing", "network", "concurrency", "environment"]}[c.id]
+    live = fused_classifier(hub, llm, weights=(2.0, 1.0))
+    res = eval_triage([a, b], {"hub": (hub, None), "llm": (llm, None), "fused": (live, None)})
+    saved = json.loads(json.dumps(res))                                   # what triage.json holds
+    R = stored_rankings(saved)
+    replay = fused_classifier(replay_classifier(R["hub"]), replay_classifier(R["llm"]), weights=(2.0, 1.0))
+    for c in (a, b):
+        assert replay(c) == R["fused"][c.id] == live(c)
+
+
+def test_stored_rankings_refuse_rows_without_full_ranking():
+    from heisenhound.bench import stored_rankings
+    with pytest.raises(ValueError, match="no full 'ranked' list"):
+        stored_rankings({"rows": [{"classifier": "x", "case": "a", "predicted": ["timing"]}]})

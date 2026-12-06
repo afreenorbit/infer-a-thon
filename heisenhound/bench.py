@@ -384,6 +384,41 @@ def guarded_voter(voter: CaseClassifier, judges: tuple[CaseClassifier, ...], nee
     return classify
 
 
+def corroborated_first(fused: CaseClassifier, judges: tuple[CaseClassifier, ...], need: int,
+                       label: str = "timing") -> CaseClassifier:
+    """`fused`'s ranking, except that `label` keeps rank 1 only if at least `need` of `judges` also put it
+    first; otherwise ranks 1 and 2 swap. The top-3 set never changes, so top-3 accuracy can't move.
+    Meant for `timing`, the symptom most flaky failures show (a timeout), whichever cause is behind it."""
+    if need < 1:
+        raise ValueError(f"corroborated_first: need must be >= 1, got {need}")
+
+    def classify(case: Case) -> list[str]:
+        ranked = list(fused(case) or [])
+        if len(ranked) >= 2 and ranked[0] == label:
+            support = sum(1 for j in judges if (j(case) or [None])[0] == label)
+            if support < need:
+                ranked[0], ranked[1] = ranked[1], ranked[0]
+        return ranked
+    return classify
+
+
+def stored_rankings(triage: dict) -> dict[str, dict[str, list[str]]]:
+    """{row name: {case id: full ranking}} from a saved triage.json. Rows saved before v13 have no `ranked`
+    field; this raises so a replay can't silently fall back to guessed ranks 4-7."""
+    out: dict[str, dict[str, list[str]]] = {}
+    for r in triage.get("rows", []):
+        if "ranked" not in r:
+            raise ValueError(f"row {r.get('classifier')!r} / {r.get('case')!r} has no full 'ranked' list "
+                             f"(saved before v13); an exact replay is not possible")
+        out.setdefault(r["classifier"], {})[r["case"]] = list(r["ranked"])
+    return out
+
+
+def replay_classifier(rankings: dict[str, list[str]]) -> CaseClassifier:
+    """A classifier that returns a saved row's full ranking per case id (for exact offline replays)."""
+    return lambda case: list(rankings.get(case.id, []))
+
+
 def memo_by_id(fn: CaseClassifier) -> CaseClassifier:
     """Cache a classifier's answer per `case.id`, so a fusion row can reuse an LLM row's answers without
     paying for (or re-sampling) a second LLM call."""
@@ -746,6 +781,20 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                     fused_classifier(knn_ctx_hub, shortlisted, ranked,
                                      guarded_voter(keywords, (ranked, decisive, independent), need=2),
                                      weights=(2.0, 1.0, 1.0, KEYWORD_W)), None)
+                # v13: `timing` keeps rank 1 only if at least 2 of the 3 reads that don't see the plain kNN
+                # shortlist (ranked, root-cause, independent root-cause) also put it first; otherwise ranks 1-2
+                # swap. Top-3 sets are unchanged. Rule from pooled v11+v12: with <2 of 3 timing votes, 0 of 11
+                # fused timing-first picks were timing. Uses memo_by_id answers only: 0 extra LLM calls.
+                corroborators = (ranked, decisive, independent)
+                classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked (RRF 2:1:1), timing first "
+                            f"only if 2 of 3 LLM reads agree ({name})"] = (
+                    corroborated_first(fused_classifier(knn_ctx_hub, shortlisted, ranked, weights=(2.0, 1.0, 1.0)),
+                                       corroborators, need=2), None)
+                classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked + keywords "
+                            f"(RRF 2:1:1:{KEYWORD_W}), timing first only if 2 of 3 LLM reads agree ({name})"] = (
+                    corroborated_first(fused_classifier(knn_ctx_hub, shortlisted, ranked, keywords,
+                                                        weights=(2.0, 1.0, 1.0, KEYWORD_W)),
+                                       corroborators, need=2), None)
                 # v8: same three voters, but keywords only vote when hub kNN and the LLM disagree at rank 1.
                 classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords only on disagreement ({name})"] = (
                     agreement_gated_fusion(knn_ctx_hub, shortlisted, keywords, KEYWORD_W), None)
