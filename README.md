@@ -58,7 +58,7 @@ stubbing the code under test, no disabling the reproducer, and no destructive gi
 | **Can't cheat** | 12 cheating patches and 10+ false reproductions were rejected in real runs. The SIE reviewer adds a second layer: it caught **16/16** sneaky cheats that the regex policy let through (regex: **0/16**), and wrongly flagged 1 of 32 verified honest fixes. |
 | **Keeps secrets out of the LLM** | Regex + SIE `pii-redact` removed **95%** of the secrets planted in 26 real CI logs (regex alone: 77%), and kept the error line the agent needs every time. |
 | **Says when it isn't sure** | If it can't force CI's exact failure it stops with `no_repro: not confident` instead of shipping a guess. |
-| **Tested** | 242 offline tests pass (`python -m pytest -q -m "not live"`, no network), plus every real run committed as evidence. |
+| **Tested** | 246 offline tests pass (`python -m pytest -q -m "not live"`, no network), plus every real run committed as evidence. |
 
 ---
 
@@ -454,7 +454,7 @@ Reading it honestly:
 ## 10. Tests
 
 ```bash
-python -m pytest -q -m "not live"   # 242 passed, 1 deselected; offline, no network (about 4 minutes)
+python -m pytest -q -m "not live"   # 246 passed, 1 deselected; offline, no network (about 4 minutes)
 python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 

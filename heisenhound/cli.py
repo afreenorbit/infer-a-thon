@@ -288,7 +288,14 @@ def check_cmd(command: str, branch: str = "heisenhound/x"):
 def report(path: Path = Path(f"{STATE_DIR}/report.json")):
     """Render report.json to markdown."""
     from .report import render_file
-    console.print(f"wrote {render_file(path)}")
+    try:
+        console.print(f"wrote {render_file(path)}")
+    except FileNotFoundError:
+        console.print(f"[red]error:[/red] no report at {path} (run `heisenhound run ...` first)")
+        raise typer.Exit(2)
+    except (ValueError, KeyError) as e:  # json.JSONDecodeError is a ValueError; KeyError = not a report
+        console.print(f"[red]error:[/red] {path} is not a Heisenhound report.json ({type(e).__name__}: {e})")
+        raise typer.Exit(2)
 
 
 @app.command()
