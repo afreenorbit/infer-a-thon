@@ -949,6 +949,12 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
     assert kwrow in s and s[kwrow]["llm_tokens"] == 0
     gated = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords only on disagreement ({model})"
     assert gated in s and s[gated]["llm_tokens"] == 0
+    four = f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked + keywords (RRF 2:1:1:0.35) ({model})"
+    assert four in s and s[four]["llm_tokens"] == 0
+    vetoed = (f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked + keywords, timing vote vetoed by 2 of 3 "
+              f"LLM reads (RRF 2:1:1:0.35) ({model})")
+    assert vetoed in s and s[vetoed]["llm_tokens"] == 0
+    assert scripted.calls == 7 * 2                                       # the vetoed row reuses cached answers
     assert scripted.calls == 7 * 2                                       # gated row adds no LLM calls
     assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
 
@@ -1010,3 +1016,57 @@ def test_v9_logs_are_wired_in_and_carry_no_diagnosis_prose():
         assert lines[0].startswith("# source: ")
         assert not [l for l in lines[1:] if l.startswith("# ")]   # header only; no human explanation
         assert cases[cid].query_text().strip()                     # parses into something classifiable
+
+
+def test_two_one_one_plus_keywords_only_tips_an_exact_tie():
+    from heisenhound.bench import KEYWORD_W, fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    sl = rk = lambda c: ["timing", "environment", "concurrency"]
+    # 2:1:1 alone: environment 2/2+1/3+1/3 = 5/3 ties timing 2/3+1/2+1/2 = 5/3, and the tie goes to hub kNN
+    assert fused_classifier(hub, sl, rk, weights=(2, 1, 1))(None)[0] == "environment"
+    # a keyword vote for timing (0.35/2) breaks that exact tie ...
+    w = (2, 1, 1, KEYWORD_W)
+    assert fused_classifier(hub, sl, rk, lambda c: ["timing"], weights=w)(None)[0] == "timing"
+    # ... but can't overturn a clear 2:1:1 lead (hub and one Qwen read agree on environment)
+    rk_env = lambda c: ["environment", "timing", "concurrency"]
+    assert fused_classifier(hub, sl, rk_env, lambda c: ["timing"], weights=w)(None)[0] == "environment"
+
+
+def test_eval_triage_rows_keep_the_full_ranking_for_exact_replays(tmp_path):
+    a = _case(tmp_path, "a", BARE_FRAGMENT, cause="network")
+    full = ["timing", "environment", "concurrency", "network", "nondeterminism"]
+    (row,) = eval_triage([a], {"x": (lambda c: list(full), None)})["rows"]
+    assert row["predicted"] == full[:3] and row["ranked"] == full
+    assert row["top1"] is False and row["top3"] is False        # scores still use the top 3 only
+
+
+def test_guarded_voter_abstains_only_on_a_contested_timing_first_vote():
+    from heisenhound.bench import guarded_voter
+    kw_t = lambda c: ["timing", "network"]
+    kw_n = lambda c: ["network", "timing"]
+    net, tim, empty = (lambda c: ["network"]), (lambda c: ["timing"]), (lambda c: [])
+    assert guarded_voter(kw_t, (net, net, tim), need=2)(None) == []                  # 2 of 3 disagree: abstain
+    assert guarded_voter(kw_t, (net, tim, tim), need=2)(None) == ["timing", "network"]  # only 1 disagrees
+    assert guarded_voter(kw_t, (net, empty, empty), need=2)(None) == ["timing", "network"]  # empty != disagree
+    assert guarded_voter(kw_n, (net, net, net), need=2)(None) == ["network", "timing"]  # not timing first
+    assert guarded_voter(lambda c: [], (net, net), need=1)(None) == []
+    assert guarded_voter(lambda c: None, (net, net), need=1)(None) == []
+    with pytest.raises(ValueError, match="need must be >= 1"):
+        guarded_voter(kw_t, (net,), need=0)
+
+
+def test_vetoed_keyword_vote_restores_the_label_it_pushed_out_of_top3():
+    from heisenhound.bench import KEYWORD_W, fused_classifier, guarded_voter
+    hub = lambda c: ["timing", "environment", "concurrency"]      # weight 2: 1, 2/3, 1/2
+    sl = lambda c: ["timing", "environment", "nondeterminism"]    # weight 1: 1/2, 1/3, 1/4
+    rk = lambda c: ["network", "timing", "environment"]           # weight 1: 1/2, 1/3, 1/4
+    kw = lambda c: ["timing", "network"]                          # weight 0.35: 0.175, 0.1167
+    w = (2.0, 1.0, 1.0, KEYWORD_W)
+    # with keywords: network 1/2 + 0.35/3 = 0.617 beats concurrency 2/4 = 0.5 for rank 3
+    assert fused_classifier(hub, sl, rk, kw, weights=w)(None)[:3] == ["timing", "environment", "network"]
+    # judges ranked/root-cause/independent say network, timing, network: 2 of 3 disagree, keywords abstain;
+    # network 0.5 then ties concurrency 0.5 and the tie goes to hub kNN's order (concurrency)
+    judges = (rk, lambda c: ["timing"], lambda c: ["network"])
+    vetoed = fused_classifier(hub, sl, rk, guarded_voter(kw, judges, need=2), weights=w)(None)
+    assert vetoed[:3] == ["timing", "environment", "concurrency"]
+    assert vetoed[0] == fused_classifier(hub, sl, rk, kw, weights=w)(None)[0]   # rank 1 unchanged

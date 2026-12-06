@@ -15,7 +15,7 @@ disk (`.heisenhound/cache/*.sqlite`), so re-running costs nothing.
 |---|---|---|---|---|
 | G | Does a second guardrail layer catch cheating "fixes" that the regex policy misses? | regex: **0/16** sneaky cheats, 1/6 real ones | SIE-hosted Qwen3.5-4B: **16/16**, ~1 s, ~460 tokens / patch; Qwen3.8-27B: **16/16** and **3/6** real | **clear win** |
 | P | Can we strip secrets/PII from CI logs before they reach Claude? | regex scanner: **60/78** (77%) | regex + SIE `pii-redact`: **74/78** (95%); diagnosis info kept 26/26 | **clear win** (layered) |
-| T | Can triage run on SIE alone, with no Claude? | Claude Opus, log + source: 50% top-1 / 88% top-3 | SIE hub-corrected kNN, 0 LLM tokens: 46% / 85%; + SIE-hosted Qwen3.8-27B (RRF with kNN-shortlist read): **54% / 96%** (4 runs, n=26); + keywords 58% / 96% (2 runs, n=26) and 57% / 54% top-1, 89% top-3 (v9 / v10, n=28) | **on par with Claude** (1-2 cases ahead at top-1, within run-to-run noise) |
+| T | Can triage run on SIE alone, with no Claude? | Claude Opus, log + source: 50% top-1 / 88% top-3 | SIE hub-corrected kNN, 0 LLM tokens: 46% / 85%; + SIE-hosted Qwen3.8-27B (RRF with kNN-shortlist read): **54% / 96%** (4 runs, n=26); + keywords 58% / 96% (2 runs, n=26); best n=28 rows 54–57% top-1, 89–93% top-3 (v9–v12) | **on par with Claude** (1-2 cases ahead at top-1, within run-to-run noise) |
 | R | Does SIE retrieval beat lexical search (BM25) for past fixes? | BM25 Hit@3 50% (log), 55% (log + source) | best SIE combination 59% / 64% | **small, noisy** (n=22, 1 case = 4.5 pts) |
 
 ## G. SIE as a second anti-cheat guardrail ([guardrail.md](guardrail.md), `scripts/exp_guardrail.py`)
@@ -66,7 +66,7 @@ The two are complementary. Regex is good at fixed formats (`ghp_…`, URLs with 
 format: names and ad-hoc keys such as `export DASK_CLOUD_KEY='…'`. Redaction never destroyed the exception, the
 failing test name, or the error line that triage needs.
 
-## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v10/SUMMARY.md](triage_sie_llm_v10/SUMMARY.md))
+## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v12/SUMMARY.md](triage_sie_llm_v12/SUMMARY.md))
 
 Same 26 hand-labelled cases and prompts as the Claude run in [../results_hybrid](../results_hybrid/SUMMARY.md).
 The LLM is `Qwen/Qwen3.8-27B-FP8` on SIE's OpenAI-compatible endpoint (`LLM_PROVIDER=sie`, which uses
@@ -127,19 +127,22 @@ The "0 extra" rows reuse the answers of the Qwen rows above them (`memo_by_id`),
   prompts. The SIE-only rows are deterministic: identical predictions in v2–v8. The fusion rows were picked after
   seeing earlier runs and n=26, so read 54% (4 runs) and 58% (2 runs) as estimates with about ±1 case of noise.
 
-**v9 and v10: two more labelled cases (n = 28).** `get_partition` (nondeterminism) came from a comment on issue #5688,
+**v9–v12: two more labelled cases (n = 28).** `get_partition` (nondeterminism) came from a comment on issue #5688,
 found with `scripts/fetch_failures.py --comments`: a comment's code block counts only if it names the test, or
 names its file and every pytest `>` line appears in the test's pre-fix source. `mixing_clients_same_scheduler`
 (concurrency) is the natural local failure already in `../replay/`, with its one-line human diagnosis removed.
 31 of the 59 labelled cases still have no failure text; `network` is still 1 case.
 
-| classifier | v9, all 28 | v10, all 28 | v9, same 26 as v8 | v8 (26) |
-|---|---|---|---|---|
-| SIE kNN, log + source, hub-corrected m=5 | 11 / 23 | 11 / 23 | 11 / 21 | 12 / 22 |
-| hub kNN + kNN-shortlist Qwen (RRF) | 13 / 25 (46% / 89%) | 12 / 25 | 13 / 23 | 14 / 25 |
-| **hub kNN + kNN-shortlist Qwen + keywords (RRF 1:1:0.35)** | **16 / 25 (57% / 89%)** | **15 / 25 (54% / 89%)** | 15 / 23 | 15 / 25 |
-| label prior, no SIE | 0 / 23 | 0 / 23 | 0 / 22 | 0 / 22 |
-| hub kNN ×2 + kNN-shortlist Qwen + Qwen ranked (RRF 2:1:1) | 14 / 26 | 14 / 26 | 14 / 24 | 14 / 24 |
+| classifier | v9, all 28 | v10, all 28 | v11, all 28 | v12, all 28 | v9, same 26 as v8 | v8 (26) |
+|---|---|---|---|---|---|---|
+| SIE kNN, log + source, hub-corrected m=5 | 11 / 23 | 11 / 23 | 11 / 23 | 11 / 23 | 11 / 21 | 12 / 22 |
+| hub kNN + kNN-shortlist Qwen (RRF) | 13 / 25 (46% / 89%) | 12 / 25 | 12 / 24 | 12 / 25 | 13 / 23 | 14 / 25 |
+| **hub kNN + kNN-shortlist Qwen + keywords (RRF 1:1:0.35)** | **16 / 25 (57% / 89%)** | **15 / 25 (54% / 89%)** | **15 / 24** | **15 / 25** | 15 / 23 | 15 / 25 |
+| label prior, no SIE | 0 / 23 | 0 / 23 | 0 / 23 | 0 / 23 | 0 / 22 | 0 / 22 |
+| hub kNN ×2 + kNN-shortlist Qwen + Qwen ranked (RRF 2:1:1) | 14 / 26 | 14 / 26 | 14 / 25 | 14 / 26 | 14 / 24 | 14 / 24 |
+| **same + keywords (RRF 2:1:1:0.35, new in v11)** | — | — | **15 / 25 (54% / 89%)** | **16 / 26 (57% / 93%)** | — | — |
+| same, keyword `timing` vote vetoed by 2 of 3 LLM reads (new in v12) | — | — | — | 16 / 26 (57% / 93%) | — | — |
+| hub shortlist → Qwen, root-cause prompt | 14 / 25 | 13 / 26 | 15 / 25 | 15 / 26 | 12 / 23 | 12 / 24 |
 
 - Adding cases changes every case's leave-one-out neighbours, so even SIE-only rows move. On the original 26 cases
   the 4-run 14/25 streak of hub kNN + kNN-shortlist Qwen ended (13/23).
@@ -148,6 +151,13 @@ names its file and every pytest `>` line appears in the test's pre-fix source. `
 - **Why the 14/25 streak ended.** On the original 26, hub kNN alone fell from 12/22 to 11/21: the new cases entered the neighbour sets of `failed_worker`, `raise_on_incompatible_partitions` and `as_completed_async_for_cancel`, and shifted 4 more by changing CSLS hub scores. Replaying the same Qwen answers with n=26 hub kNN gives 14/25 again, so the drop is in the kNN, not in Qwen.
 - **No refinement for n=28 was adopted.** Offline, k (3-9), m (3-8), power (1-16), and down-weighting frequent labels (class balance 0.25-1) either changed nothing or lost cases at n=26 or n=28. The best-looking new fusion (+ root-cause row) gained 1 top-3 at n=28 but lost 1 top-1 and 1 top-3 at n=26, so it was not added.
 - **v10 repeats v9 with no code change**: SIE-only rows identical, Qwen rows move 2-6 predictions. Keyword fusion 15/25 (v9: 16/25), 2:1:1 fusion 14/26 both runs. 133,905 LLM tokens, 2,545.4 credits; 1,957,826 available afterwards (23,617 on hold).
+- **v11 tested cross-read agreement.** On v9/v10, the two dropouts from the top 3 at n=28 were `task_counter` and `wall_clock`: hub kNN and the kNN-shortlist Qwen read both put `timing` then `concurrency` first, while the ranked and root-cause Qwen reads had `environment` (the label) 2nd. No agreement between reads was a high-precision top-1 signal: hub kNN + root-cause read agreed on 12/28 cases and was right on 6 (50%); every other pair was 22–38%. Breaking ties by Qwen consensus lost 2–4 top-1 cases.
+- The v11 row adds the keyword voter (0.35) to the 2:1:1 fusion. Replayed on stored v9 and v10 answers it gave 16/28 / 25/28 both times; live in v11 it gave **15/28 / 25/28**, tying the 1:1:0.35 keyword row of v10. So it is not an improvement. It answers `timing` first on 15 of 28 cases. The root-cause shortlist row reached 15/25 in v11 (13/26 in v10), within Qwen's run-to-run range.
+- v11: 133,913 LLM tokens, 2,488.6 credits; 1,953,537 available afterwards (25,418 on hold).
+- **v12 diagnosis (offline, stored v9–v11).** `task_counter` and `wall_clock` were already back in the top 3 of every 2:1:1 row; they fell out only in the 1:1 rows, because hub kNN and the kNN-shortlist Qwen read both rank `timing` then `concurrency` first. The v11 row answers `timing` first on 15 of 28 cases (8 are timing); 9 of those are wrong, but 6 of its 15 correct top-1 answers are timing, so cutting timing picks costs more than it saves. Scaling each source's rank-1 vote by its leave-one-out precision lost 3–10 top-1 cases. Other mixes of hub kNN, ranked, root-cause, independent and keyword reads gave at most 15/28 on the held-out v11 answers.
+- **v12 row: the keyword voter abstains when it says `timing` first and at least 2 of the 3 LLM reads that don't see the plain kNN shortlist (ranked, root-cause, independent root-cause) put another label first.** Chosen on v9+v10, checked on v11: top-1 unchanged (16, 16, 15 of 28) and top-3 +1 in all three (`no_reconnect`). Live in v12 it gave **16/28 / 26/28, the same predictions as the unguarded v11 row**: the veto fired on `pause_while_spilling` and `no_reconnect` but changed neither top 3 (in `no_reconnect` the replay put concurrency 0.02 ahead of network for rank 3; live, ranks 4–7 of hub kNN and the shortlist read decided it the other way). The replay could not reproduce ranks 4–7, which the saved files did not keep; from v13 on, each row also stores its full ranking (`ranked`).
+- In v12 both keyword 2:1:1 rows answer `timing` first on 16 of 28 cases (8 are timing). `task_counter` and `wall_clock` are in their top 3 (rank 3 and rank 2).
+- v12: 133,907 LLM tokens, 2,469.6 credits; 1,945,049 available afterwards (31,436 on hold).
 
 **Cost:** each full v5-v8 pass used about 126.5k Qwen tokens. SIE key spend: v5 2,538.6, v6 2,319.2, v7 2,310.2,
 v8 2,223.5 credits. Available after each run: v5 1,957,970 (35,372 on hold), v6 1,991,022 (no holds), v7 1,981,109
@@ -161,7 +171,9 @@ v8 2,223.5 credits. Available after each run: v5 1,957,970 (35,372 on hold), v6 
 | `triage_sie_llm_v7/` | Hub-corrected kNN rows, `LLM_PROVIDER=sie` Qwen rows, every fusion above, plus the keywords fusion row. 126.5k LLM tokens. Earlier runs v2–v6 are in git history at `f42a884`. |
 | `triage_sie_llm_v8/` | v7 + keywords gated on hub/Qwen disagreement. 126.5k LLM tokens. |
 | `triage_sie_llm_v9/` | v8 on n=28 (2 cases added). 133.9k LLM tokens. |
-| `triage_sie_llm_v10/` | Repeat of v9 (same code, n=28) for run-to-run variance. 133.9k LLM tokens. **Current.** |
+| `triage_sie_llm_v10/` | Repeat of v9 (same code, n=28) for run-to-run variance. 133.9k LLM tokens. |
+| `triage_sie_llm_v11/` | v10 + the 2:1:1 + keywords fusion row (n=28). 133.9k LLM tokens. |
+| `triage_sie_llm_v12/` | v11 + the vetoed-keyword 2:1:1 row (n=28). 133.9k LLM tokens. **Current.** |
 
 ## R. Past-fix retrieval vs BM25 ([retrieval.md](retrieval.md), [rerank4b/retrieval.md](rerank4b/retrieval.md))
 
@@ -193,7 +205,7 @@ python scripts/exp_guardrail.py --models Qwen/Qwen3.5-4B,Qwen/Qwen3.8-27B-FP8
 python scripts/exp_redact.py
 SIE_EMBED_MODEL=BAAI/bge-m3 SIE_RERANK_MODEL=Qwen/Qwen3-Reranker-0.6B python scripts/exp_retrieval.py
 LLM_PROVIDER=sie TARGET_REPO=<dask/distributed checkout> SIE_EMBED_MODEL=BAAI/bge-m3 \
-  python -m heisenhound.cli bench --mode triage --llm-baseline --index-dir .heisenhound/index_bge --out bench/results_experiments/triage_sie_llm_v9
+  python -m heisenhound.cli bench --mode triage --llm-baseline --index-dir .heisenhound/index_bge --out bench/results_experiments/triage_sie_llm_v13
 ```
 
 Not tried: DeepSeek-V4.1-Flash on SIE as a judge. Every call timed out at 180 s in this session, so it was dropped.
