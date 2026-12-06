@@ -638,7 +638,8 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords, weights=(1.0, 0.35)), None)
         llm_ran = False
         if llm_baseline and not settings.has_llm:
-            say("warning: --llm-baseline given but no LLM is configured; skipping the LLM rows")
+            say("warning: --llm-baseline given but no LLM is configured; skipping the LLM rows "
+                "(set LLM_PROVIDER=sie to use SIE_API_KEY, or CLAUDE_API_KEY, or LLM_BASE_URL + LLM_API_KEY)")
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
             from .agent import llm_rank_causes
