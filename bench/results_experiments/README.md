@@ -66,7 +66,7 @@ The two are complementary. Regex is good at fixed formats (`ghp_…`, URLs with 
 format: names and ad-hoc keys such as `export DASK_CLOUD_KEY='…'`. Redaction never destroyed the exception, the
 failing test name, or the error line that triage needs.
 
-## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v10/SUMMARY.md](triage_sie_llm_v10/SUMMARY.md))
+## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v11/SUMMARY.md](triage_sie_llm_v11/SUMMARY.md))
 
 Same 26 hand-labelled cases and prompts as the Claude run in [../results_hybrid](../results_hybrid/SUMMARY.md).
 The LLM is `Qwen/Qwen3.8-27B-FP8` on SIE's OpenAI-compatible endpoint (`LLM_PROVIDER=sie`, which uses
@@ -127,19 +127,21 @@ The "0 extra" rows reuse the answers of the Qwen rows above them (`memo_by_id`),
   prompts. The SIE-only rows are deterministic: identical predictions in v2–v8. The fusion rows were picked after
   seeing earlier runs and n=26, so read 54% (4 runs) and 58% (2 runs) as estimates with about ±1 case of noise.
 
-**v9 and v10: two more labelled cases (n = 28).** `get_partition` (nondeterminism) came from a comment on issue #5688,
+**v9–v11: two more labelled cases (n = 28).** `get_partition` (nondeterminism) came from a comment on issue #5688,
 found with `scripts/fetch_failures.py --comments`: a comment's code block counts only if it names the test, or
 names its file and every pytest `>` line appears in the test's pre-fix source. `mixing_clients_same_scheduler`
 (concurrency) is the natural local failure already in `../replay/`, with its one-line human diagnosis removed.
 31 of the 59 labelled cases still have no failure text; `network` is still 1 case.
 
-| classifier | v9, all 28 | v10, all 28 | v9, same 26 as v8 | v8 (26) |
-|---|---|---|---|---|
-| SIE kNN, log + source, hub-corrected m=5 | 11 / 23 | 11 / 23 | 11 / 21 | 12 / 22 |
-| hub kNN + kNN-shortlist Qwen (RRF) | 13 / 25 (46% / 89%) | 12 / 25 | 13 / 23 | 14 / 25 |
-| **hub kNN + kNN-shortlist Qwen + keywords (RRF 1:1:0.35)** | **16 / 25 (57% / 89%)** | **15 / 25 (54% / 89%)** | 15 / 23 | 15 / 25 |
-| label prior, no SIE | 0 / 23 | 0 / 23 | 0 / 22 | 0 / 22 |
-| hub kNN ×2 + kNN-shortlist Qwen + Qwen ranked (RRF 2:1:1) | 14 / 26 | 14 / 26 | 14 / 24 | 14 / 24 |
+| classifier | v9, all 28 | v10, all 28 | v11, all 28 | v9, same 26 as v8 | v8 (26) |
+|---|---|---|---|---|---|
+| SIE kNN, log + source, hub-corrected m=5 | 11 / 23 | 11 / 23 | 11 / 23 | 11 / 21 | 12 / 22 |
+| hub kNN + kNN-shortlist Qwen (RRF) | 13 / 25 (46% / 89%) | 12 / 25 | 12 / 24 | 13 / 23 | 14 / 25 |
+| **hub kNN + kNN-shortlist Qwen + keywords (RRF 1:1:0.35)** | **16 / 25 (57% / 89%)** | **15 / 25 (54% / 89%)** | **15 / 24** | 15 / 23 | 15 / 25 |
+| label prior, no SIE | 0 / 23 | 0 / 23 | 0 / 23 | 0 / 22 | 0 / 22 |
+| hub kNN ×2 + kNN-shortlist Qwen + Qwen ranked (RRF 2:1:1) | 14 / 26 | 14 / 26 | 14 / 25 | 14 / 24 | 14 / 24 |
+| **same + keywords (RRF 2:1:1:0.35, new in v11)** | — | — | **15 / 25 (54% / 89%)** | — | — |
+| hub shortlist → Qwen, root-cause prompt | 14 / 25 | 13 / 26 | 15 / 25 | 12 / 23 | 12 / 24 |
 
 - Adding cases changes every case's leave-one-out neighbours, so even SIE-only rows move. On the original 26 cases
   the 4-run 14/25 streak of hub kNN + kNN-shortlist Qwen ended (13/23).
@@ -148,6 +150,9 @@ names its file and every pytest `>` line appears in the test's pre-fix source. `
 - **Why the 14/25 streak ended.** On the original 26, hub kNN alone fell from 12/22 to 11/21: the new cases entered the neighbour sets of `failed_worker`, `raise_on_incompatible_partitions` and `as_completed_async_for_cancel`, and shifted 4 more by changing CSLS hub scores. Replaying the same Qwen answers with n=26 hub kNN gives 14/25 again, so the drop is in the kNN, not in Qwen.
 - **No refinement for n=28 was adopted.** Offline, k (3-9), m (3-8), power (1-16), and down-weighting frequent labels (class balance 0.25-1) either changed nothing or lost cases at n=26 or n=28. The best-looking new fusion (+ root-cause row) gained 1 top-3 at n=28 but lost 1 top-1 and 1 top-3 at n=26, so it was not added.
 - **v10 repeats v9 with no code change**: SIE-only rows identical, Qwen rows move 2-6 predictions. Keyword fusion 15/25 (v9: 16/25), 2:1:1 fusion 14/26 both runs. 133,905 LLM tokens, 2,545.4 credits; 1,957,826 available afterwards (23,617 on hold).
+- **v11 tested cross-read agreement.** On v9/v10, the two dropouts from the top 3 at n=28 were `task_counter` and `wall_clock`: hub kNN and the kNN-shortlist Qwen read both put `timing` then `concurrency` first, while the ranked and root-cause Qwen reads had `environment` (the label) 2nd. No agreement between reads was a high-precision top-1 signal: hub kNN + root-cause read agreed on 12/28 cases and was right on 6 (50%); every other pair was 22–38%. Breaking ties by Qwen consensus lost 2–4 top-1 cases.
+- The v11 row adds the keyword voter (0.35) to the 2:1:1 fusion. Replayed on stored v9 and v10 answers it gave 16/28 / 25/28 both times; live in v11 it gave **15/28 / 25/28**, tying the 1:1:0.35 keyword row of v10. So it is not an improvement. It answers `timing` first on 15 of 28 cases. The root-cause shortlist row reached 15/25 in v11 (13/26 in v10), within Qwen's run-to-run range.
+- v11: 133,913 LLM tokens, 2,488.6 credits; 1,953,537 available afterwards (25,418 on hold).
 
 **Cost:** each full v5-v8 pass used about 126.5k Qwen tokens. SIE key spend: v5 2,538.6, v6 2,319.2, v7 2,310.2,
 v8 2,223.5 credits. Available after each run: v5 1,957,970 (35,372 on hold), v6 1,991,022 (no holds), v7 1,981,109
@@ -161,7 +166,8 @@ v8 2,223.5 credits. Available after each run: v5 1,957,970 (35,372 on hold), v6 
 | `triage_sie_llm_v7/` | Hub-corrected kNN rows, `LLM_PROVIDER=sie` Qwen rows, every fusion above, plus the keywords fusion row. 126.5k LLM tokens. Earlier runs v2–v6 are in git history at `f42a884`. |
 | `triage_sie_llm_v8/` | v7 + keywords gated on hub/Qwen disagreement. 126.5k LLM tokens. |
 | `triage_sie_llm_v9/` | v8 on n=28 (2 cases added). 133.9k LLM tokens. |
-| `triage_sie_llm_v10/` | Repeat of v9 (same code, n=28) for run-to-run variance. 133.9k LLM tokens. **Current.** |
+| `triage_sie_llm_v10/` | Repeat of v9 (same code, n=28) for run-to-run variance. 133.9k LLM tokens. |
+| `triage_sie_llm_v11/` | v10 + the 2:1:1 + keywords fusion row (n=28). 133.9k LLM tokens. **Current.** |
 
 ## R. Past-fix retrieval vs BM25 ([retrieval.md](retrieval.md), [rerank4b/retrieval.md](rerank4b/retrieval.md))
 

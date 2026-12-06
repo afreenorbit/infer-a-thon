@@ -949,6 +949,8 @@ def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, 
     assert kwrow in s and s[kwrow]["llm_tokens"] == 0
     gated = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords only on disagreement ({model})"
     assert gated in s and s[gated]["llm_tokens"] == 0
+    four = f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked + keywords (RRF 2:1:1:0.35) ({model})"
+    assert four in s and s[four]["llm_tokens"] == 0
     assert scripted.calls == 7 * 2                                       # gated row adds no LLM calls
     assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
 
@@ -1010,3 +1012,17 @@ def test_v9_logs_are_wired_in_and_carry_no_diagnosis_prose():
         assert lines[0].startswith("# source: ")
         assert not [l for l in lines[1:] if l.startswith("# ")]   # header only; no human explanation
         assert cases[cid].query_text().strip()                     # parses into something classifiable
+
+
+def test_two_one_one_plus_keywords_only_tips_an_exact_tie():
+    from heisenhound.bench import KEYWORD_W, fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    sl = rk = lambda c: ["timing", "environment", "concurrency"]
+    # 2:1:1 alone: environment 2/2+1/3+1/3 = 5/3 ties timing 2/3+1/2+1/2 = 5/3, and the tie goes to hub kNN
+    assert fused_classifier(hub, sl, rk, weights=(2, 1, 1))(None)[0] == "environment"
+    # a keyword vote for timing (0.35/2) breaks that exact tie ...
+    w = (2, 1, 1, KEYWORD_W)
+    assert fused_classifier(hub, sl, rk, lambda c: ["timing"], weights=w)(None)[0] == "timing"
+    # ... but can't overturn a clear 2:1:1 lead (hub and one Qwen read agree on environment)
+    rk_env = lambda c: ["environment", "timing", "concurrency"]
+    assert fused_classifier(hub, sl, rk_env, lambda c: ["timing"], weights=w)(None)[0] == "environment"

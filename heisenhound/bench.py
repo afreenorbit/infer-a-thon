@@ -713,6 +713,12 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                 # KEYWORD_W as the kNN+keywords row, so it mostly breaks hub-vs-LLM ties. 0 extra LLM calls.
                 classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords (RRF 1:1:{KEYWORD_W}) ({name})"] = (
                     fused_classifier(knn_ctx_hub, shortlisted, keywords, weights=(1.0, 1.0, KEYWORD_W)), None)
+                # v11: the 2:1:1 row (hub kNN weighed like the two Qwen reads together) plus the keyword voter
+                # at KEYWORD_W. Replayed on stored v9 and v10 answers: 16/28 top-1 in both. 0 extra LLM calls.
+                classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked + keywords "
+                            f"(RRF 2:1:1:{KEYWORD_W}) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, shortlisted, ranked, keywords,
+                                     weights=(2.0, 1.0, 1.0, KEYWORD_W)), None)
                 # v8: same three voters, but keywords only vote when hub kNN and the LLM disagree at rank 1.
                 classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords only on disagreement ({name})"] = (
                     agreement_gated_fusion(knn_ctx_hub, shortlisted, keywords, KEYWORD_W), None)
