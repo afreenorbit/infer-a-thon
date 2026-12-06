@@ -367,6 +367,23 @@ def agreement_gated_fusion(a: CaseClassifier, b: CaseClassifier, extra: CaseClas
     return classify
 
 
+def guarded_voter(voter: CaseClassifier, judges: tuple[CaseClassifier, ...], need: int,
+                  label: str = "timing") -> CaseClassifier:
+    """`voter`'s ranking, or [] (abstain) when it puts `label` first while at least `need` of `judges` put a
+    different label first. An empty judge ranking never counts as disagreement."""
+    if need < 1:
+        raise ValueError(f"guarded_voter: need must be >= 1, got {need}")
+
+    def classify(case: Case) -> list[str]:
+        ranked = list(voter(case) or [])
+        if ranked and ranked[0] == label:
+            against = sum(1 for j in judges if (j(case) or [label])[0] != label)
+            if against >= need:
+                return []
+        return ranked
+    return classify
+
+
 def memo_by_id(fn: CaseClassifier) -> CaseClassifier:
     """Cache a classifier's answer per `case.id`, so a fusion row can reuse an LLM row's answers without
     paying for (or re-sampling) a second LLM call."""
@@ -397,8 +414,10 @@ def eval_triage(cases: list[Case], classifiers: dict[str, tuple[CaseClassifier, 
             hit1, hit3 = ranked[:1] == [c.cause], c.cause in ranked[:3]
             top1 += hit1
             top3 += hit3
+            # `ranked` keeps the whole ranking so fusions can be replayed exactly from a saved run
+            # (with only the top 3, ranks 4-7 had to be guessed and a replayed top-3 could differ live).
             rows.append({"classifier": name, "case": c.id, "label": c.cause, "predicted": ranked[:3],
-                         "top1": hit1, "top3": hit3})
+                         "ranked": list(ranked), "top1": hit1, "top3": hit3})
         n = len(labelled) or 1
         summary[name] = {"n": len(labelled), "top1": round(top1 / n, 3), "top3": round(top3 / n, 3),
                          "ms_per_case": round(1000 * (time.perf_counter() - t0) / n, 1),
@@ -718,6 +737,14 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                 classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked + keywords "
                             f"(RRF 2:1:1:{KEYWORD_W}) ({name})"] = (
                     fused_classifier(knn_ctx_hub, shortlisted, ranked, keywords,
+                                     weights=(2.0, 1.0, 1.0, KEYWORD_W)), None)
+                # v12: same as the v11 row, but the keyword voter abstains when it says `timing` first and at
+                # least 2 of the 3 reads that don't see the plain kNN shortlist (ranked, root-cause, independent
+                # root-cause) put another label first. All three are memo_by_id rows: 0 extra LLM calls.
+                classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked + keywords, timing vote "
+                            f"vetoed by 2 of 3 LLM reads (RRF 2:1:1:{KEYWORD_W}) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, shortlisted, ranked,
+                                     guarded_voter(keywords, (ranked, decisive, independent), need=2),
                                      weights=(2.0, 1.0, 1.0, KEYWORD_W)), None)
                 # v8: same three voters, but keywords only vote when hub kNN and the LLM disagree at rank 1.
                 classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords only on disagreement ({name})"] = (
