@@ -476,15 +476,27 @@ def llm_classify(llm: LLM, log_text: str) -> str:
     return answer.split()[0] if answer else "?"
 
 
-def llm_pick_from_shortlist(llm: LLM, text: str, shortlist: list[str]) -> list[str]:
+DECISIVE_GUIDE = (
+    "Pick the ROOT cause, not the symptom. A timeout, a slow run or an elapsed-time assert is how most flaky tests "
+    "fail, so it is evidence for `timing` only when the test itself depends on something finishing within a time "
+    "window. If the time limit is hit because of a CPU/OS/memory/CI-machine difference, answer `environment`; "
+    "because of a race on shared state between tasks, threads or workers, answer `concurrency`; because of "
+    "unordered or random data, answer `nondeterminism`; because of connections or ports, answer `network`. "
+    "The first key you write is scored on its own, so put the single best key first.\n")
+
+
+def llm_pick_from_shortlist(llm: LLM, text: str, shortlist: list[str], decisive: bool = False) -> list[str]:
     """Hybrid triage: SIE's kNN vote proposes a shortlist; the LLM ranks it (and may still pick any other cause).
-    With a compact `text` (key failure lines only) this costs a fraction of reading the whole log + test source."""
+    With a compact `text` (key failure lines only) this costs a fraction of reading the whole log + test source.
+    decisive=True adds `DECISIVE_GUIDE`, which asks for the root cause over the timeout symptom and stresses that
+    rank 1 is scored alone (the SIE-hosted Qwen answered `timing` first for 20 of 26 cases without it)."""
     from .config import CAUSE_LABELS
     opts = "\n".join(f"- {k}: {CAUSE_LABELS[k]}" for k in shortlist)
     prompt = (f"A flaky test failed in CI.\n\nCI failure:\n{text[-8000:]}\n\n"
               f"An embedding search over this repo's labelled past failures suggests these causes, most likely first:\n"
               f"{opts}\n\nOther possible causes: {', '.join(k for k in CAUSE_LABELS if k not in shortlist)}.\n"
-              "Answer with the three most likely keys, best first, comma-separated, and nothing else.")
+              + (DECISIVE_GUIDE if decisive else "")
+              + "Answer with the three most likely keys, best first, comma-separated, and nothing else.")
     answer = llm.complete("You are a precise classifier. Answer with three comma-separated keys.", prompt).lower()
     found = sorted({k: answer.find(k) for k in CAUSE_LABELS if k in answer}.items(), key=lambda kv: kv[1])
     ranked = [k for k, _ in found]

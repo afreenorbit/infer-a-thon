@@ -834,3 +834,61 @@ def test_summary_renders_old_triage_json_without_meta(tmp_path):
     old = {"summary": {"x": {"n": 1, "top1": 1.0, "top3": 1.0, "ms_per_case": 0, "llm_tokens": 0}}, "rows": []}
     text = write_summary({"triage": old}, tmp_path).read_text(encoding="utf-8")
     assert "| x | 1 |" in text and "Run:" not in text
+
+
+def test_decisive_shortlist_prompt_adds_root_cause_guide_only_when_asked():
+    from heisenhound.agent import DECISIVE_GUIDE, llm_pick_from_shortlist
+    plain, sharp = ScriptedLLM(["timing"]), ScriptedLLM(["environment, timing"])
+    llm_pick_from_shortlist(plain, "TimeoutError", ["timing", "environment", "concurrency"])
+    ranked = llm_pick_from_shortlist(sharp, "TimeoutError", ["timing", "environment", "concurrency"], decisive=True)
+    assert DECISIVE_GUIDE not in plain.prompts[0][1]          # existing rows: prompt unchanged
+    assert DECISIVE_GUIDE in sharp.prompts[0][1] and "ROOT cause" in sharp.prompts[0][1]
+    assert ranked[:3] == ["environment", "timing", "concurrency"]
+    for label in ("timing", "environment", "concurrency", "nondeterminism", "network"):
+        assert f"`{label}`" in DECISIVE_GUIDE                  # names causes, never a test case
+
+
+def test_memo_by_id_calls_the_llm_once_per_case():
+    from heisenhound.bench import memo_by_id
+    calls = []
+    fn = memo_by_id(lambda c: calls.append(c.id) or ["timing", "network"])
+    a, b = Case(id="a", nodeid="x::a", cause="timing"), Case(id="b", nodeid="x::b", cause="network")
+    assert fn(a) == fn(a) == ["timing", "network"] and fn(b)
+    fn(a).append("mutated")                                     # callers can't corrupt the cache
+    assert fn(a) == ["timing", "network"] and calls == ["a", "b"]
+
+
+def test_main_adds_hub_shortlist_decisive_and_fusion_rows_with_repo(offline_env, tmp_path, toy_repo, monkeypatch):
+    from heisenhound import config, llm as llm_mod
+    from heisenhound.agent import DECISIVE_GUIDE
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_flaky, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    scripted = ScriptedLLM(["network, timing, concurrency"] * 40)
+    monkeypatch.setattr(config.Settings, "has_llm", property(lambda self: True))
+    monkeypatch.setattr(llm_mod, "make_llm", lambda settings: scripted)
+    res, _ = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo), llm_baseline=True)
+    s = res["triage"]["summary"]
+    model = getattr(scripted, "model", config.Settings().llm_model)
+    dec = f"SIE hub kNN m=5 shortlist -> LLM, decisive, log + test source ({model})"
+    fus = f"SIE hub kNN m=5 + decisive LLM (RRF 1:1, reuses its answers) ({model})"
+    old = f"SIE kNN shortlist -> LLM, log + test source ({model})"
+    assert {dec, fus, old} <= set(s)                            # existing shortlist row kept
+    assert s[fus]["llm_tokens"] == 0 and s[dec]["llm_tokens"] > 0
+    assert sum(DECISIVE_GUIDE in p[1] for p in scripted.prompts) == 2  # 2 cases, fusion made no new calls
+    assert scripted.calls == 6 * 2                              # 6 LLM-calling rows x 2 cases (fusion: 0)
+    assert res["triage"]["meta"]["decisive_shortlist_source"] == "log+test source kNN, hub-corrected m=5"
+
+
+def test_summary_md_is_utf8_without_bom(tmp_path):
+    from heisenhound.bench import write_summary
+    tri = {"summary": {"x": {"n": 1, "top1": 1.0, "top3": 1.0, "ms_per_case": 0, "llm_tokens": 0},
+                       "majority_class": {"n": 1, "label": "timing", "top1": 1.0}}, "rows": []}
+    raw = write_summary({"triage": tri}, tmp_path).read_bytes()
+    assert not raw.startswith(b"\xef\xbb\xbf")
+    assert "| — | 0 | 0 |".encode("utf-8") in raw and "â€”".encode("utf-8") not in raw

@@ -338,16 +338,29 @@ def llm_context_classifier(llm, cases: list[Case], repo) -> CaseClassifier:
     return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo))
 
 def sie_then_llm_classifier(llm, shortlister: CaseClassifier, cases: list[Case], repo, compact: bool,
-                            n_short: int = 3) -> CaseClassifier:
+                            n_short: int = 3, decisive: bool = False) -> CaseClassifier:
     """SIE kNN shortlists the causes, then the LLM ranks them. compact=True shows the LLM only the key failure
-    lines (query_text), not the whole log + test source, so it uses far fewer tokens."""
+    lines (query_text), not the whole log + test source, so it uses far fewer tokens. decisive=True uses the
+    root-cause-over-symptom prompt (`agent.DECISIVE_GUIDE`)."""
     from .agent import llm_pick_from_shortlist
     by_id = {c.id: c for c in cases}
 
     def classify(case: Case) -> list[str]:
         c = by_id.get(case.id, case)
         text = c.query_text() if compact else c.context_text(repo)
-        return llm_pick_from_shortlist(llm, text, shortlister(c)[:n_short])
+        return llm_pick_from_shortlist(llm, text, shortlister(c)[:n_short], decisive=decisive)
+    return classify
+
+
+def memo_by_id(fn: CaseClassifier) -> CaseClassifier:
+    """Cache a classifier's answer per `case.id`, so a fusion row can reuse an LLM row's answers without
+    paying for (or re-sampling) a second LLM call."""
+    seen: dict[str, list[str]] = {}
+
+    def classify(case: Case) -> list[str]:
+        if case.id not in seen:
+            seen[case.id] = list(fn(case))
+        return list(seen[case.id])
     return classify
 
 def llm_classifier(llm) -> Classifier:
@@ -633,8 +646,8 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             ctx = (lambda c: c.context_text(repo))
             knn_ctx = knn_classifier(sie, cases, text_of=ctx)
             classifiers[f"SIE kNN log+test source ({sname})"] = (knn_ctx, None)
-            classifiers[f"SIE kNN log+test source, hub-corrected m={HUB_M} ({sname})"] = (
-                knn_classifier(sie, cases, text_of=ctx, hub_correction=HUB_M), None)
+            knn_ctx_hub = knn_classifier(sie, cases, text_of=ctx, hub_correction=HUB_M)
+            classifiers[f"SIE kNN log+test source, hub-corrected m={HUB_M} ({sname})"] = (knn_ctx_hub, None)
             classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords, weights=(1.0, 0.35)), None)
         llm_ran = False
         if llm_baseline and not settings.has_llm:
@@ -658,8 +671,17 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
                     llm_context_classifier(llm, cases, repo), llm)
                 classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (
                     sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False), llm)
+                # New: hub-corrected shortlist + root-cause prompt, and its RRF fusion with the hub kNN.
+                # The fusion row reuses that row's answers (memo_by_id): 0 extra LLM tokens, no re-sampling.
+                decisive = memo_by_id(sie_then_llm_classifier(llm, knn_ctx_hub, cases, repo, compact=False,
+                                                              decisive=True))
+                classifiers[f"SIE hub kNN m={HUB_M} shortlist -> LLM, decisive, log + test source ({name})"] = (
+                    decisive, llm)
+                classifiers[f"SIE hub kNN m={HUB_M} + decisive LLM (RRF 1:1, reuses its answers) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, decisive), None)
             else:
-                skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source"]
+                skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source",
+                            "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)"]
         results["triage"] = eval_triage(cases, classifiers)
         results["triage"]["meta"] = {
             "sie": sname, "embed_model": getattr(sie, "embed_model", None),
@@ -667,6 +689,7 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
             "repo": str(repo) if repo else None, "repo_found": repo_ok,
             "test_source_resolved": f"{found}/{total}",
             "shortlist_source": "log+test source kNN" if knn_ctx is not None else "log-only kNN",
+            "decisive_shortlist_source": f"log+test source kNN, hub-corrected m={HUB_M}" if knn_ctx is not None else None,
             "llm": llm_ran, "skipped_rows": skipped, "skip_reason": skip_reason}
         say(results["triage"]["summary"])
     if "retrieval" in run:
