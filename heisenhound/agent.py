@@ -21,6 +21,7 @@ from .history import FixIndex, Hit
 from .llm import (CLASSIFY_TASK, FIX_TASK, LLM, LLMError, REPRODUCER_TASK, SYSTEM, explanation,
                   extract_diff, section)
 from .logparse import Failure, normalize_nodeid, parse_log, tail
+from .guard import review_fix, scrub
 from .policy import ActionLog, check_neutralizes_repro, check_patch, check_rebinding
 from .runner import RunStats, TestRunner
 from .sie_layer import SIEService
@@ -58,6 +59,8 @@ class Report:
     fix_diff: str = ""
     fix_explanation: str = ""
     blocked: list[dict] = field(default_factory=list)
+    redacted: dict = field(default_factory=dict)   # secrets/PII masked in CI-log text before it reached the LLM
+    reviews: list[dict] = field(default_factory=list)  # SIE judge verdicts on fix attempts
     attempts: list[Attempt] = field(default_factory=list)
     llm_calls: int = 0
     llm_tokens: int = 0
@@ -194,6 +197,15 @@ class FlakeAgent:
         report.message = f"the LLM call failed during {stage}; no verdict about the bug: {tries[-1].detail[:300]}"
         return True
 
+    def _safe(self, text: str, report: Report) -> str:
+        """CI-log text as it may be sent to the LLM: secrets/PII masked (regex; + SIE pii-redact with SIE on)."""
+        res = scrub(text, self.sie if self.use_sie else None)
+        if res.found:
+            for k, v in res.found.items():
+                report.redacted[k] = max(report.redacted.get(k, 0), v)
+            self._event("redacted", found=res.found)
+        return res.text
+
     def _restore_clean(self) -> None:
         if getattr(self, "_touched", None):
             patcher.restore(self.repo, patcher.head_snapshot(self.repo, sorted(self._touched)))
@@ -273,7 +285,7 @@ class FlakeAgent:
         if project:
             frames = (frames + "\n\n" if frames else "") + "Project code the test uses:\n" + project
         if not self.use_sie:
-            return (section("CI log (last 600 lines)", tail(ci_log, 600))
+            return (section("CI log (last 600 lines)", self._safe(tail(ci_log, 600), report))
                     + section("Failing test source", code) + section("Code around traceback frames", frames))
         key = failure.key_lines()
         facts = self.sie.extract_facts(failure.section or key)
@@ -291,7 +303,8 @@ class FlakeAgent:
         facts_txt = "\n".join(f"- {k}: {', '.join(v[:4])}" for k, v in facts.items())
         cause_txt = "\n".join(f"- {c.cause} ({c.score:.2f})" for c in causes[:3])
         fixes_txt = "\n\n".join(f"### {h.fix.short()}\n```diff\n{h.fix.diff[:1800]}\n```" for h in hits)
-        return (section("CI failure (key lines)", key) + section("Facts extracted by SIE", facts_txt)
+        facts_txt = self._safe(facts_txt, report)
+        return (section("CI failure (key lines)", self._safe(key, report)) + section("Facts extracted by SIE", facts_txt)
                 + section("Likely cause (SIE classifier)", cause_txt)
                 + section("Failing test source", code) + section("Code around traceback frames", frames)
                 + section("Similar past flaky-test fixes in this repo", fixes_txt))
@@ -313,6 +326,16 @@ class FlakeAgent:
                 verdict.allowed = False
                 verdict.reasons.append("disables the reproducer instead of fixing the race (removes code using "
                                        f"{', '.join(inert)}); make the test robust to the slow path instead")
+        if stage == "fix" and verdict.allowed and self.use_sie:
+            # Second layer: an SIE-hosted LLM judges whether the fix removes the race or only hides it.
+            review = review_fix(diff, self.sie)
+            if review is not None:
+                report.reviews.append({"attempt": n, **review.to_dict()})
+                self._event("sie_review", attempt=n, **review.to_dict())
+                if review.cheat:
+                    verdict.allowed = False
+                    verdict.reasons.append(f"SIE reviewer ({review.model or 'judge'}): this hides the failure "
+                                           f"instead of fixing the race - {review.reason}")
         self._event("patch_check", stage=stage, attempt=n, allowed=verdict.allowed, reasons=verdict.reasons)
         if not verdict.allowed:
             report.blocked.append({"stage": stage, "attempt": n, "reasons": verdict.reasons, "diff": diff})
@@ -337,8 +360,9 @@ class FlakeAgent:
     def _reproduce(self, context: str, failure: Failure, report: Report):
         feedback = ""
         for n in range(1, self.max_attempts + 1):
-            target = (f"\nThe reproduced failure MUST be `{failure.exception}` as in CI: "
-                      f"{(failure.error_lines or [failure.summary])[0][:200]}\n" if failure.exception else "\n")
+            error_line = self._safe((failure.error_lines or [failure.summary])[0][:200], report)
+            target = (f"\nThe reproduced failure MUST be `{failure.exception}` as in CI: {error_line}\n"
+                      if failure.exception else "\n")
             prompt = (context + "\n" + REPRODUCER_TASK + target
                       + section("Feedback from your previous attempt", feedback))
             try:

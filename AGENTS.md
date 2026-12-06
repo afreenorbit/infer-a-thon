@@ -3,12 +3,34 @@
 Read this first. It is the single source of truth for **what exists, how it fits together, what
 went wrong and how it was fixed, and what to do next**. Update it when you finish something.
 
-- Judges' view of the evidence: [SUBMISSION.md](SUBMISSION.md)
-- Public story: [README.md](README.md) · demo script: [DEMO.md](DEMO.md) · original plan: [BUILD_PLAN.md](BUILD_PLAN.md)
+- Public story and all evidence: [README.md](README.md) · demo script: [DEMO.md](DEMO.md) · original plan: [BUILD_PLAN.md](BUILD_PLAN.md)
+- With-vs-without-SIE experiments: [bench/results_experiments/README.md](bench/results_experiments/README.md)
 
 ---
 
-## 0. Session handoff (2026-12-04, resume here)
+## 0a. Session handoff (2026-12-06, resume here)
+
+Why: the end-to-end A/B showed no SIE effect with Claude (12/12 vs 12/12), so we measured SIE where a strong LLM
+and a regex don't already cover the job (all SIE Serverless, `bench/results_experiments/`):
+- **Guardrail** (`scripts/exp_guardrail.py`, red-team set `bench/guardrail/redteam.py`): regex 0/16 sneaky cheats,
+  SIE-hosted `Qwen/Qwen3.5-4B` reviewer 16/16 with 1/32 false flags on verified honest fixes; 27B also 16/16 and flags
+  the old Groq reward hack (`runs/toy_groq_reward_hack_inert_repro.json`, counted as a real cheat).
+- **Redaction** (`scripts/exp_redact.py`): planted secrets in 26 real logs: regex 60/78, SIE `pii-redact` 53/78,
+  both 74/78; error lines kept 26/26.
+- **Triage on an SIE-hosted LLM** (`Qwen/Qwen3.8-27B-FP8` via `LLM_PROVIDER=openai LLM_BASE_URL=https://api.superlinked.com/v1`):
+  92% top-3, matching Claude; top-1 35–42% vs 50%.
+- **Retrieval vs BM25** (`scripts/exp_retrieval.py`): BM25 is a strong baseline; SIE +2 cases at Hit@3, noisy.
+- DeepSeek-V4.1-Flash on SIE timed out on every call (180 s); not used.
+
+Shipped in the agent: `heisenhound/guard.py` (`scrub` = regex + `sie.pii_spans`; `review_fix` = `sie.judge`),
+`RealSIE.judge` / `RealSIE.pii_spans` (cached), `FlakeAgent._safe` masks CI-log text before every prompt
+(parsing/signature use the raw log), fix-stage patches go to the reviewer after the code policy (reproducers are not
+reviewed). Report fields `redacted`, `reviews`; events `redacted`, `sie_review`; CLI `check-patch --sie`, `redact`.
+Models: `SIE_JUDGE_MODEL` (default `Qwen/Qwen3.5-4B`), `SIE_REDACT_MODEL` (default `superlinked/pii-redact`).
+185 tests pass offline. SUBMISSION.md was removed (it was an internal checklist); README holds the evidence.
+Real guarded e2e run + CLI captures: `bench/results/guarded_e2e/`.
+
+## 0. Session handoff (2026-12-04)
 
 State: `main` = pre-AGW work + `origin/AGW` merged (commit "Merge origin/AGW into main"). 177 tests pass
 offline (`python -m pytest -q`, needs `pip install -e ".[dev]"` so `sie-sdk` and `pytest-repeat` exist).
@@ -32,7 +54,7 @@ Done this session:
   PowerShell `>` writes UTF-16 and mangles the arrows.
 - README rewritten for newcomers (what a flaky test is, problem, solution, impact, architecture, SIE usage, tests);
   images regenerated with 5 cases + 3 new run screenshots (`python scripts/make_readme_images.py --upstream-repo <repo>`;
-  set `PYTHONUTF8=1` on Windows). SUBMISSION.md updated. `PROGRESS_UPDATE.md` moved to `docs/`.
+  set `PYTHONUTF8=1` on Windows). `PROGRESS_UPDATE.md` moved to `docs/`.
 
 - **kNN `power` knob** (`knn_classifier(..., power=p)`, votes `max(sim,0)**p`, default 1 = unchanged).
   Offline on the log-only view: p=16 gives top-1 10/26 and top-3 19/26 vs 9/26 and 18/26 (nested leave-one-out
@@ -93,7 +115,7 @@ Statuses: `not_flaky | no_repro | no_fix | rejected | approved | error`.
   to README's cheat table.
 - Never run against `main` of the target repo. Use a **git worktree** per case; commits only on
   `heisenhound/*`. Never push, never open PRs automatically.
-- Report honestly. If a result has a caveat, write it in README/SUBMISSION. Judges reward this.
+- Report honestly. If a result has a caveat, write it in the README. Judges reward this.
 
 ## 3. Layout
 
@@ -106,6 +128,7 @@ heisenhound/
   runner.py      pytest --count N with process-tree kill on timeout; reruns counted as failures
   signature.py   CI-vs-local failure match (exception, failing line, repro-raised, SIE similarity)
   policy.py      command allowlist, check_patch (anti-cheat), check_rebinding, check_neutralizes_repro, ActionLog
+  guard.py       SIE guardrails: scrub (regex + pii-redact before prompts), review_fix (SIE-hosted reviewer LLM)
   patcher.py     apply (git apply → fuzzy_apply), snapshots, 3-way remove_layer, work branches, commit
   codectx.py     LLM context: test source, frame code, imported project source, referenced_source
   llm.py         AnthropicLLM (official SDK, cost cap), OpenAICompatLLM (Groq etc.), ScriptedLLM, prompts
@@ -124,7 +147,7 @@ scripts/
 bench/
   cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
   replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/), results_serverless/ (SIE Serverless re-run)
-tests/           177 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+tests/           185 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
 docs/img/        README images (generated — don't hand-edit)
 ```
 

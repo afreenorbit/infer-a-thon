@@ -1,0 +1,8 @@
+--- a/distributed/tests/test_actor.py
++++ b/distributed/tests/test_actor.py
+@@ -290,8 +290,8 @@ async def test_failed_worker(c, s, a, b):
+     await a.close()
+
+-    with pytest.raises(RuntimeError, match="Worker holding Actor was lost"):
++    with pytest.raises((RuntimeError, OSError)):
+         await counter.increment()

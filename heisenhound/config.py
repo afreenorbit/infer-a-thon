@@ -13,6 +13,10 @@ CLASSIFY_MODEL = "knowledgator/gliclass-large-v3.0"
 EMBED_MODEL = "BAAI/bge-m3"
 RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
 GUARD_MODEL = "Qwen/Qwen3Guard-Gen-4B"
+JUDGE_MODEL = "Qwen/Qwen3.5-4B"          # SIE-hosted LLM that reviews fixes for cheating (chat_completions)
+REDACT_MODEL = "superlinked/pii-redact"  # SIE model that finds secrets/PII in CI logs before they reach the LLM
+REDACT_LABELS = ["api key", "password", "access token", "email", "person", "username", "phone number",
+                 "credit card number"]
 
 # Entity labels for GLiNER fact extraction.
 FACT_LABELS = [

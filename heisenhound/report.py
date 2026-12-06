@@ -45,6 +45,15 @@ def render(r: dict) -> str:
     if r.get("repro_diff"):
         out += ["<details><summary>Reproducer used for verification (not committed)</summary>", "",
                 "```diff", r["repro_diff"].rstrip(), "```", "</details>", ""]
+    if r.get("redacted"):
+        out += ["## 🔒 Masked before the LLM", "",
+                "Secrets/PII found in the CI log and replaced with `[REDACTED]` before any text reached the LLM: "
+                + ", ".join(f"{v} {k}" for k, v in r["redacted"].items()), ""]
+    if r.get("reviews"):
+        out += ["## 🧑‍⚖️ SIE reviewer (second anti-cheat layer)", ""]
+        out += [f"- fix attempt {v['attempt']}: **{'cheat' if v['cheat'] else 'honest'}** ({v.get('model', '')}) — {v['reason']}"
+                for v in r["reviews"]]
+        out.append("")
     if r.get("blocked"):
         out += ["## 🛑 Blocked by policy", ""]
         out += [f"- {b['stage']} attempt {b['attempt']}: {'; '.join(b['reasons'])}" for b in r["blocked"]]

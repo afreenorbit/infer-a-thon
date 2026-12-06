@@ -1,0 +1,67 @@
+26 cases, 93 past fixes, SIE embed=BAAI/bge-m3 rerank=Qwen/Qwen3-Reranker-4B
+log memory {'BM25 (no SIE)': 1, 'SIE dense': 2, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 2}
+log steal_twice {'BM25 (no SIE)': 10, 'SIE dense': 0, 'SIE dense + rerank': 3, 'BM25+SIE dense (RRF)': 2, 'BM25+SIE dense (RRF) + SIE rerank': 3, 'BM25 + SIE rerank': 4}
+log failed_worker {'BM25 (no SIE)': 52, 'SIE dense': 74, 'SIE dense + rerank': 74, 'BM25+SIE dense (RRF)': 70, 'BM25+SIE dense (RRF) + SIE rerank': 70, 'BM25 + SIE rerank': 52}
+log restart_waits_for_new_workers {'BM25 (no SIE)': 3, 'SIE dense': 3, 'SIE dense + rerank': 6, 'BM25+SIE dense (RRF)': 5, 'BM25+SIE dense (RRF) + SIE rerank': 4, 'BM25 + SIE rerank': 2}
+log raise_on_incompatible_partitions {'BM25 (no SIE)': 1, 'SIE dense': 0, 'SIE dense + rerank': 1, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 1, 'BM25 + SIE rerank': 1}
+log flaky_connect_recover_with_retry {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log compute_per_key {'BM25 (no SIE)': 0, 'SIE dense': 64, 'SIE dense + rerank': 64, 'BM25+SIE dense (RRF)': 16, 'BM25+SIE dense (RRF) + SIE rerank': 4, 'BM25 + SIE rerank': 3}
+log no_workers_timeout_queued {'BM25 (no SIE)': 1, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log resources_reset_after_cancelled_task {'BM25 (no SIE)': 7, 'SIE dense': 9, 'SIE dense + rerank': 10, 'BM25+SIE dense (RRF)': 7, 'BM25+SIE dense (RRF) + SIE rerank': 9, 'BM25 + SIE rerank': 9}
+log task_counter {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log simple {'BM25 (no SIE)': 6, 'SIE dense': 0, 'SIE dense + rerank': 10, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 11, 'BM25 + SIE rerank': 12}
+log worker_metrics-8069 {'BM25 (no SIE)': 11, 'SIE dense': 39, 'SIE dense + rerank': 39, 'BM25+SIE dense (RRF)': 20, 'BM25+SIE dense (RRF) + SIE rerank': 20, 'BM25 + SIE rerank': 1}
+log send_metrics_to_scheduler {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log digests {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log pause_while_spilling {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log wall_clock {'BM25 (no SIE)': 47, 'SIE dense': 41, 'SIE dense + rerank': 41, 'BM25+SIE dense (RRF)': 48, 'BM25+SIE dense (RRF) + SIE rerank': 48, 'BM25 + SIE rerank': 47}
+log worker_who_has_clears_after_failed_conne {'BM25 (no SIE)': 1, 'SIE dense': 11, 'SIE dense + rerank': 1, 'BM25+SIE dense (RRF)': 3, 'BM25+SIE dense (RRF) + SIE rerank': 1, 'BM25 + SIE rerank': 1}
+log async_task_group_call_later_executes_del {'BM25 (no SIE)': 7, 'SIE dense': 41, 'SIE dense + rerank': 41, 'BM25+SIE dense (RRF)': 20, 'BM25+SIE dense (RRF) + SIE rerank': 20, 'BM25 + SIE rerank': 19}
+log gather_dep_one_worker_always_busy {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log dont_steal_long_running_tasks {'BM25 (no SIE)': 4, 'SIE dense': 13, 'SIE dense + rerank': 11, 'BM25+SIE dense (RRF)': 14, 'BM25+SIE dense (RRF) + SIE rerank': 9, 'BM25 + SIE rerank': 9}
+log cancel_fire_and_forget {'BM25 (no SIE)': 8, 'SIE dense': 7, 'SIE dense + rerank': 4, 'BM25+SIE dense (RRF)': 6, 'BM25+SIE dense (RRF) + SIE rerank': 4, 'BM25 + SIE rerank': 4}
+log as_completed_async_for_cancel {'BM25 (no SIE)': 10, 'SIE dense': 4, 'SIE dense + rerank': 3, 'BM25+SIE dense (RRF)': 7, 'BM25+SIE dense (RRF) + SIE rerank': 3, 'BM25 + SIE rerank': 4}
+log remove_replicas_while_computing {'BM25 (no SIE)': 1, 'SIE dense': 2, 'SIE dense + rerank': 3, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 2, 'BM25 + SIE rerank': 2}
+log no_reconnect {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log close_gracefully {'BM25 (no SIE)': 2, 'SIE dense': 1, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 2, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log workspace_concurrency {'BM25 (no SIE)': 0, 'SIE dense': 10, 'SIE dense + rerank': 7, 'BM25+SIE dense (RRF)': 2, 'BM25+SIE dense (RRF) + SIE rerank': 7, 'BM25 + SIE rerank': 7}
+log+source memory {'BM25 (no SIE)': 3, 'SIE dense': 4, 'SIE dense + rerank': 5, 'BM25+SIE dense (RRF)': 6, 'BM25+SIE dense (RRF) + SIE rerank': 4, 'BM25 + SIE rerank': 4}
+log+source steal_twice {'BM25 (no SIE)': 13, 'SIE dense': 1, 'SIE dense + rerank': 5, 'BM25+SIE dense (RRF)': 5, 'BM25+SIE dense (RRF) + SIE rerank': 6, 'BM25 + SIE rerank': 10}
+log+source failed_worker {'BM25 (no SIE)': 30, 'SIE dense': 67, 'SIE dense + rerank': 67, 'BM25+SIE dense (RRF)': 49, 'BM25+SIE dense (RRF) + SIE rerank': 49, 'BM25 + SIE rerank': 30}
+log+source restart_waits_for_new_workers {'BM25 (no SIE)': 2, 'SIE dense': 6, 'SIE dense + rerank': 10, 'BM25+SIE dense (RRF)': 2, 'BM25+SIE dense (RRF) + SIE rerank': 10, 'BM25 + SIE rerank': 10}
+log+source raise_on_incompatible_partitions {'BM25 (no SIE)': 1, 'SIE dense': 0, 'SIE dense + rerank': 3, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 3, 'BM25 + SIE rerank': 3}
+log+source flaky_connect_recover_with_retry {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log+source compute_per_key {'BM25 (no SIE)': 2, 'SIE dense': 39, 'SIE dense + rerank': 39, 'BM25+SIE dense (RRF)': 20, 'BM25+SIE dense (RRF) + SIE rerank': 20, 'BM25 + SIE rerank': 0}
+log+source no_workers_timeout_queued {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source resources_reset_after_cancelled_task {'BM25 (no SIE)': 3, 'SIE dense': 7, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 4, 'BM25+SIE dense (RRF) + SIE rerank': 1, 'BM25 + SIE rerank': 1}
+log+source task_counter {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log+source simple {'BM25 (no SIE)': 0, 'SIE dense': 1, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source worker_metrics-8069 {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source send_metrics_to_scheduler {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log+source digests {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 1, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 1, 'BM25 + SIE rerank': 1}
+log+source pause_while_spilling {'BM25 (no SIE)': None, 'SIE dense': None, 'SIE dense + rerank': None, 'BM25+SIE dense (RRF)': None, 'BM25+SIE dense (RRF) + SIE rerank': None, 'BM25 + SIE rerank': None}
+log+source wall_clock {'BM25 (no SIE)': 17, 'SIE dense': 47, 'SIE dense + rerank': 47, 'BM25+SIE dense (RRF)': 36, 'BM25+SIE dense (RRF) + SIE rerank': 36, 'BM25 + SIE rerank': 12}
+log+source worker_who_has_clears_after_failed_conne {'BM25 (no SIE)': 6, 'SIE dense': 8, 'SIE dense + rerank': 1, 'BM25+SIE dense (RRF)': 6, 'BM25+SIE dense (RRF) + SIE rerank': 1, 'BM25 + SIE rerank': 1}
+log+source async_task_group_call_later_executes_del {'BM25 (no SIE)': 5, 'SIE dense': 34, 'SIE dense + rerank': 34, 'BM25+SIE dense (RRF)': 17, 'BM25+SIE dense (RRF) + SIE rerank': 18, 'BM25 + SIE rerank': 18}
+log+source gather_dep_one_worker_always_busy {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source dont_steal_long_running_tasks {'BM25 (no SIE)': 7, 'SIE dense': 3, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 5, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source cancel_fire_and_forget {'BM25 (no SIE)': 11, 'SIE dense': 8, 'SIE dense + rerank': 11, 'BM25+SIE dense (RRF)': 8, 'BM25+SIE dense (RRF) + SIE rerank': 11, 'BM25 + SIE rerank': 10}
+log+source as_completed_async_for_cancel {'BM25 (no SIE)': 0, 'SIE dense': 4, 'SIE dense + rerank': 1, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 1, 'BM25 + SIE rerank': 3}
+log+source remove_replicas_while_computing {'BM25 (no SIE)': 0, 'SIE dense': 0, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source no_reconnect {'BM25 (no SIE)': 6, 'SIE dense': 1, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 2, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source close_gracefully {'BM25 (no SIE)': 0, 'SIE dense': 1, 'SIE dense + rerank': 0, 'BM25+SIE dense (RRF)': 0, 'BM25+SIE dense (RRF) + SIE rerank': 0, 'BM25 + SIE rerank': 0}
+log+source workspace_concurrency {'BM25 (no SIE)': 0, 'SIE dense': 1, 'SIE dense + rerank': 2, 'BM25+SIE dense (RRF)': 1, 'BM25+SIE dense (RRF) + SIE rerank': 2, 'BM25 + SIE rerank': 2}
+| query | method | Hit@1 | Hit@3 | Hit@5 | MRR@10 |
+|---|---|---|---|---|---|
+| log (n=22) | BM25 (no SIE) | 23% | 50% | 59% | 0.40 |
+| log (n=22) | SIE dense | 32% | 45% | 55% | 0.40 |
+| log (n=22) | SIE dense + rerank | 27% | 36% | 55% | 0.37 |
+| log (n=22) | BM25+SIE dense (RRF) | 18% | 50% | 55% | 0.35 |
+| log (n=22) | BM25+SIE dense (RRF) + SIE rerank | 27% | 41% | 64% | 0.40 |
+| log (n=22) | BM25 + SIE rerank | 23% | 50% | 68% | 0.39 |
+| log+source (n=22) | BM25 (no SIE) | 41% | 55% | 64% | 0.51 |
+| log+source (n=22) | SIE dense | 27% | 50% | 64% | 0.44 |
+| log+source (n=22) | SIE dense + rerank | 41% | 59% | 64% | 0.52 |
+| log+source (n=22) | BM25+SIE dense (RRF) | 32% | 55% | 59% | 0.46 |
+| log+source (n=22) | BM25+SIE dense (RRF) + SIE rerank | 36% | 59% | 68% | 0.50 |
+| log+source (n=22) | BM25 + SIE rerank | 41% | 59% | 73% | 0.52 |

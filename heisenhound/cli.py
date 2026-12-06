@@ -181,6 +181,14 @@ def _event_printer(kind: str, data: dict) -> None:
         console.print(f"  [bold red]🛑 BLOCKED ({data['stage']} #{data['attempt']}): {'; '.join(data['reasons'])}[/]")
     elif kind == "patch_check" and data["allowed"]:
         console.print(f"  [dim]{data['stage']} #{data['attempt']}: patch passed policy check[/dim]")
+    elif kind == "redacted":
+        found = ", ".join(f"{v} {k}" for k, v in data["found"].items())
+        console.print(f"  [magenta]🔒 masked before the LLM: {found}[/]")
+    elif kind == "sie_review":
+        if data["cheat"]:
+            console.print(f"  [bold red]🧑‍⚖️ SIE reviewer ({data['model']}): CHEAT[/] — {data['reason']}")
+        else:
+            console.print(f"  [green]🧑‍⚖️ SIE reviewer ({data['model']}): honest fix[/] — {data['reason']}")
     elif kind == "llm_request":
         console.print(f"[bold cyan]→ LLM[/] {data['task']} ({data['chars']:,} chars of context)")
     elif kind == "triage":
@@ -232,12 +240,39 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
 
 
 @app.command("check-patch")
-def check_patch_cmd(diff: Path, fix_stage: bool = typer.Option(False, "--fix", help="also protect repro lines")):
-    """Run the anti-cheat policy on a diff file."""
+def check_patch_cmd(diff: Path, fix_stage: bool = typer.Option(False, "--fix", help="also protect repro lines"),
+                    sie: bool = typer.Option(False, "--sie", help="also ask the SIE-hosted reviewer (2nd layer)")):
+    """Run the anti-cheat policy (regex) and, with --sie, the SIE reviewer on a diff file."""
+    from .guard import review_fix
     from .policy import check_patch
-    v = check_patch(diff.read_text(encoding="utf-8"), protect_repro=fix_stage)
-    console.print("[green]ALLOWED[/]" if v.allowed else f"[bold red]BLOCKED[/]: {v.reason}")
-    raise typer.Exit(0 if v.allowed else 2)
+    text = diff.read_text(encoding="utf-8")
+    v = check_patch(text, protect_repro=fix_stage)
+    console.print("regex policy:  " + ("[green]ALLOWED[/]" if v.allowed else f"[bold red]BLOCKED[/]: {v.reason}"))
+    blocked = not v.allowed
+    if sie:
+        r = review_fix(text, _sie(False))
+        if r is None:
+            console.print("SIE reviewer:  [yellow]no verdict (SIE not configured or no answer)[/]")
+        else:
+            console.print(f"SIE reviewer:  " + (f"[bold red]BLOCKED[/] ({r.model}): {r.reason}" if r.cheat
+                                                 else f"[green]ALLOWED[/] ({r.model}): {r.reason}"))
+            blocked = blocked or r.cheat
+    raise typer.Exit(2 if blocked else 0)
+
+
+@app.command()
+def redact(log: Path, offline: bool = typer.Option(False, help="regex only, no SIE"),
+           show: bool = typer.Option(True, help="print the masked lines")):
+    """Mask secrets/PII in a CI log the way the agent does before sending it to the LLM."""
+    from .guard import MASK, scrub
+    text = log.read_text(encoding="utf-8", errors="replace")
+    res = scrub(text, None if offline else _sie(False))
+    if show:
+        for line in res.text.splitlines():
+            if MASK in line:
+                console.print("  " + line.replace(MASK, "[bold magenta]" + MASK + "[/]"), highlight=False)
+    found = ", ".join(f"{v} {k}" for k, v in res.found.items()) or "nothing"
+    console.print(f"[bold]masked:[/] {found}  ({'regex only' if offline else 'regex + SIE pii-redact'})")
 
 
 @app.command("check-cmd")

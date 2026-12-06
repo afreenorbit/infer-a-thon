@@ -1,0 +1,12 @@
+$ heisenhound redact bench/guardrail/ci_with_secrets.log --offline
+  2026-11-30T10:01:08Z   GITHUB_TOKEN=[REDACTED]
+  2026-11-30T10:01:10Z   notify: [REDACTED], db=postgresql://svc_ci:[REDACTED]:5432/dask
+masked: 1 github token, 1 email, 1 url password  (regex only)
+
+$ heisenhound redact bench/guardrail/ci_with_secrets.log
+SIE: RealSIE
+  2026-11-30T10:01:07Z Run actions/checkout@v4 (triggered by [REDACTED])
+  2026-11-30T10:01:08Z   [REDACTED]
+  2026-11-30T10:01:09Z   export DASK_CLOUD_KEY='[REDACTED]'
+  2026-11-30T10:01:10Z   notify: [REDACTED], db=postgresql://svc_ci:[REDACTED]:5432/dask
+masked: 1 person, 2 access token, 1 email, 1 url password  (regex + SIE pii-redact)

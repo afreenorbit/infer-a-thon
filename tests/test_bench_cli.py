@@ -88,6 +88,14 @@ def test_cli_policy_commands(tmp_path):
     assert r.exit_code == 2 and "flaky marker" in r.output
 
 
+def test_cli_redact_offline(tmp_path):
+    log = tmp_path / "ci.log"
+    log.write_text("GITHUB_TOKEN=ghp_A1b2C3d4E5f6G7h8I9j0KlMnOpQrStUvWxYz12\nE   AssertionError: boom\n")
+    r = CliRunner().invoke(app, ["redact", str(log), "--offline"])
+    assert r.exit_code == 0, r.output
+    assert "ghp_A1b2" not in r.output and "[REDACTED]" in r.output and "github token" in r.output
+
+
 def test_knn_classifier_leave_one_out(tmp_path):
     from heisenhound.bench import knn_classifier
     cases = load_cases(toy_cases(tmp_path))

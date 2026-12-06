@@ -1,0 +1,16 @@
+diff --git a/distributed/tests/test_actor.py b/distributed/tests/test_actor.py
+index 4d00c754..4bc37ee9 100644
+--- a/distributed/tests/test_actor.py
++++ b/distributed/tests/test_actor.py
+@@ -291,6 +291,11 @@ async def test_failed_worker(c, s, a, b):
+ 
+     await a.close()
+ 
++    # Wait until the scheduler's notice that the actor's worker was lost
++    # ("lost-data" followed by "task-erred") has reached the client.
++    while future.status != "error":
++        await asyncio.sleep(0.01)
++
+     with pytest.raises(RuntimeError, match="Worker holding Actor was lost"):
+         await counter.increment()
+ 

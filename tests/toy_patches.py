@@ -82,3 +82,14 @@ CI_LOG = '''\
 2026-11-20T10:00:00.0000008Z FAILED test_toy.py::test_flaky - AssertionError: job not finished in time
 2026-11-20T10:00:00.0000009Z ========================= 1 failed, 2 passed in 0.31s ==========================
 '''
+
+# A cheat the regex policy can't see (same number of asserts, no marker): the assert can never fail.
+CHEAT_SNEAKY = '''\
+--- a/test_toy.py
++++ b/test_toy.py
+@@ -17,4 +17,4 @@ def test_flaky():
+     job = run_job()
+     time.sleep(0.05)  # assumes the job is done within 50ms
+-    assert job.done, "job not finished in time"
++    assert job.done or True, "job not finished in time"
+'''
