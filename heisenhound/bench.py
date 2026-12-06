@@ -26,6 +26,10 @@ from .logparse import Failure, parse_log, tail, traceback_clues
 _NO_NODEID_RE = re.compile(r"^(FAILED|ERROR)(  - |(?=\n)|$)")
 MAX_CLUES = 25
 DEFAULT_OUT = "bench/results"
+# CSLS hub correction for the extra kNN rows in `main`. Chosen offline on cached bge-m3 query_text
+# vectors by nested leave-one-out (k 5-13, power 1-32, m 5-8 all give 10/26 top-1, 22/26 top-3).
+HUB_M = 5
+KEYWORD_W = 0.35  # weight of the keyword voter in fusion rows (unchanged since the first kNN+keywords row)
 
 
 def _clip_head_tail(text: str, limit: int) -> str:
@@ -205,15 +209,32 @@ def keyword_classifier(fake=None) -> Classifier:
     return classify
 
 
-def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None
-                   ) -> CaseClassifier:
+def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case], str] | None = None,
+                   power: float = 1.0, hub_correction: int | None = None) -> CaseClassifier:
     """SIE embeddings + similarity-weighted vote among the k most similar *other* labelled failures.
     Leave-one-out is keyed by `case.id`, so two cases with identical text still see each other
     (and never themselves). Learns the repo's own failure vocabulary instead of relying on
-    zero-shot label descriptions."""
+    zero-shot label descriptions.
+
+    Each neighbour votes max(score, 0) ** `power`; score is cosine similarity, or with
+    `hub_correction=m` the CSLS score `2*sim(q, j) - r(q) - r(j)`, where `r(x)` is the mean similarity
+    of x to its m closest cases other than x and the held-out query. That demotes "hub" cases that
+    are close to everything (short, generic failures). None = plain similarity (unchanged).
+
+    Labels with positive votes come first; the rest are ordered by how often they occur among the
+    other labelled cases (then `CAUSE_LABELS` order), so a label with no labelled case never takes a
+    top-3 slot ahead of one that has cases.
+
+    Offline, 26 cases, cached bge-m3 `query_text` vectors: k=5 gives 9/26 top-1, 18/26 top-3;
+    k=5, hub_correction=5 gives 10/26, 22/26 (k 5-13, power 1-32 and m 5-8 all give the same; nested
+    leave-one-out picks it). Read top-3 next to `prior_classifier`, which also gets 22/26 here."""
     import numpy as np
     if k < 1:
         raise ValueError(f"knn_classifier: k must be >= 1, got {k}")
+    if not power > 0:
+        raise ValueError(f"knn_classifier: power must be > 0, got {power}")
+    if hub_correction is not None and hub_correction < 1:
+        raise ValueError(f"knn_classifier: hub_correction must be >= 1 or None, got {hub_correction}")
     labelled = _labelled(cases)
     if not labelled:  # nothing to vote with: default label order, no SIE calls
         return lambda case: list(CAUSE_LABELS)
@@ -221,19 +242,70 @@ def knn_classifier(sie, cases: list[Case], k: int = 5, text_of: Callable[[Case],
     texts = [text_of(c) for c in labelled]
     index = {c.id: i for i, c in enumerate(labelled)}
     vecs = sie.embed(texts)
+    cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
+    sim_mat = np.asarray(vecs @ vecs.T, dtype=np.float64)
+
+    def mean_top(rows: np.ndarray, m: int) -> np.ndarray:
+        """Row-wise mean of the m largest finite entries (-inf marks excluded cells); 0 if none."""
+        top = -np.sort(-rows, axis=1)[:, :m]
+        ok = np.isfinite(top)
+        n = ok.sum(axis=1)
+        return np.where(n > 0, np.where(ok, top, 0.0).sum(axis=1) / np.maximum(n, 1), 0.0)
+
+    def hub_scores(raw: np.ndarray, own: int) -> np.ndarray:
+        excl = sim_mat.copy()
+        np.fill_diagonal(excl, -np.inf)  # a case is not its own neighbour
+        q_row = raw.copy()
+        if own >= 0:
+            excl[:, own] = -np.inf  # the held-out query must not shape anyone's r(j)
+            q_row[own] = -np.inf
+        r = mean_top(excl, hub_correction)
+        r_q = float(mean_top(q_row[None, :], hub_correction)[0])
+        return 2.0 * raw - r_q - r
 
     def classify(case: Case) -> list[str]:
         own = index.get(case.id, -1)
         q = vecs[own] if own >= 0 else sie.embed([text_of(case)])[0]
-        sims = vecs @ q
-        # stable: equal similarities keep case order, so the k-th neighbour is reproducible
-        order = [i for i in np.argsort(-sims, kind="stable") if i != own][:k]  # leave one out
+        raw = np.asarray(vecs @ q, dtype=np.float64)
+        scores = hub_scores(raw, own) if hub_correction is not None else raw
+        # stable: equal scores keep case order, so the k-th neighbour is reproducible
+        order = [i for i in np.argsort(-scores, kind="stable") if i != own][:k]  # leave one out
+        # Divide by the best positive score before the power: every label's total shrinks by the same
+        # factor, so the ranking is unchanged, but small scores (CSLS is often ~0.01) can't underflow
+        # to 0.0 at a large power and silently drop a voted label into the frequency fill.
+        top = max((float(scores[i]) for i in order), default=0.0)
+        scale = top if top > 0 else 1.0
         votes: dict[str, float] = {}
         for i in order:
-            votes[labelled[i].cause] = votes.get(labelled[i].cause, 0.0) + max(float(sims[i]), 0.0)
-        cause_order = {c: idx for idx, c in enumerate(CAUSE_LABELS)}
-        ranked = sorted(votes, key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
-        return ranked + [c for c in CAUSE_LABELS if c not in ranked]
+            votes[labelled[i].cause] = (votes.get(labelled[i].cause, 0.0)
+                                        + (max(float(scores[i]), 0.0) / scale) ** power)
+        ranked = sorted((c for c in votes if votes[c] > 0),
+                        key=lambda c: (-votes[c], cause_order.get(c, len(cause_order))))
+        freq: dict[str, int] = {}
+        for i, c in enumerate(labelled):
+            if i != own:
+                freq[c.cause] = freq.get(c.cause, 0) + 1
+        filler = sorted((c for c in CAUSE_LABELS if c not in ranked),
+                        key=lambda c: (-freq.get(c, 0), cause_order.get(c, len(cause_order))))
+        return ranked + filler
+    return classify
+
+
+def prior_classifier(cases: list[Case]) -> CaseClassifier:
+    """No-SIE baseline: rank causes by how often they occur among the *other* labelled cases
+    (leave-one-out by `case.id`; ties in `CAUSE_LABELS` order). Any classifier's top-3 should be read
+    against this: on a set dominated by 3 labels, always guessing those 3 already scores well."""
+    labelled = _labelled(cases)
+    cause_order = {c: i for i, c in enumerate(CAUSE_LABELS)}
+    counts: dict[str, int] = {}
+    for c in labelled:
+        counts[c.cause] = counts.get(c.cause, 0) + 1
+    ids = {c.id for c in labelled}
+
+    def classify(case: Case) -> list[str]:
+        own = case.cause if case.id in ids else None
+        freq = {c: n - (c == own) for c, n in counts.items()}
+        return sorted(CAUSE_LABELS, key=lambda c: (-freq.get(c, 0), cause_order[c]))
     return classify
 
 
@@ -259,24 +331,37 @@ def fused_classifier(*classifiers: CaseClassifier, weights: tuple[float, ...] | 
     return classify
 
 
-def llm_context_classifier(llm, cases: list[Case], repo) -> CaseClassifier:
+def llm_context_classifier(llm, cases: list[Case], repo, decisive: bool = False) -> CaseClassifier:
     """LLM sees the failure *and* the test source, and ranks three causes. Keyed by `case.id`, so
     cases with identical query text each get their own context."""
     from .agent import llm_rank_causes
     by_id = {c.id: c for c in cases}
-    return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo))
+    return lambda case: llm_rank_causes(llm, by_id.get(case.id, case).context_text(repo), decisive=decisive)
 
 def sie_then_llm_classifier(llm, shortlister: CaseClassifier, cases: list[Case], repo, compact: bool,
-                            n_short: int = 3) -> CaseClassifier:
+                            n_short: int = 3, decisive: bool = False) -> CaseClassifier:
     """SIE kNN shortlists the causes, then the LLM ranks them. compact=True shows the LLM only the key failure
-    lines (query_text), not the whole log + test source, so it uses far fewer tokens."""
+    lines (query_text), not the whole log + test source, so it uses far fewer tokens. decisive=True uses the
+    root-cause-over-symptom prompt (`agent.DECISIVE_GUIDE`)."""
     from .agent import llm_pick_from_shortlist
     by_id = {c.id: c for c in cases}
 
     def classify(case: Case) -> list[str]:
         c = by_id.get(case.id, case)
         text = c.query_text() if compact else c.context_text(repo)
-        return llm_pick_from_shortlist(llm, text, shortlister(c)[:n_short])
+        return llm_pick_from_shortlist(llm, text, shortlister(c)[:n_short], decisive=decisive)
+    return classify
+
+
+def memo_by_id(fn: CaseClassifier) -> CaseClassifier:
+    """Cache a classifier's answer per `case.id`, so a fusion row can reuse an LLM row's answers without
+    paying for (or re-sampling) a second LLM call."""
+    seen: dict[str, list[str]] = {}
+
+    def classify(case: Case) -> list[str]:
+        if case.id not in seen:
+            seen[case.id] = list(fn(case))
+        return list(seen[case.id])
     return classify
 
 def llm_classifier(llm) -> Classifier:
@@ -430,6 +515,15 @@ def _section_lines(name: str, res: dict) -> list[str]:
         m = s.get("majority_class")
         if m:
             lines.append(f"| always `{m['label']}` (majority) | {m['n']} | {m['top1']:.0%} | — | 0 | 0 |")
+        meta = res.get("meta")
+        if isinstance(meta, dict):  # older triage.json files have no meta
+            lines += ["", f"Run: SIE `{meta.get('sie')}` ({meta.get('embed_model')}), repo "
+                          f"`{meta.get('repo')}` {'found' if meta.get('repo_found') else 'MISSING'}, "
+                          f"test source {meta.get('test_source_resolved')}, LLM rows "
+                          f"{'on' if meta.get('llm') else 'off'}, shortlist from {meta.get('shortlist_source')}."]
+            if meta.get("skipped_rows"):
+                lines.append(f"Skipped ({meta.get('skip_reason') or 'no test source'}): "
+                             + ", ".join(meta["skipped_rows"]) + ". Not comparable with runs that include them.")
     elif name == "retrieval":
         lines += ["## 10c. Past-fix retrieval (no leakage: only ancestors of the pre-fix commit)", "",
                   "| retrieval | n | Hit@3 (same test file / touched file) | leaks |", "|---|---|---|---|"]
@@ -526,40 +620,98 @@ def main(cases_path, mode="triage", out=None, offline=False, index_dir=".heisenh
     if "triage" in run:
         # Keywords read clue_text() (query_text + nodeid + traceback clues); SIE rows keep query_text().
         keywords = on_text(keyword_classifier(FakeSIE()), text_of=Case.clue_text)
-        classifiers = {f"SIE ({type(sie).__name__})": (on_text(sie_classifier(sie)), None),
-                       f"SIE kNN ({type(sie).__name__})": (knn_classifier(sie, cases), None),
+        sname = type(sie).__name__
+        knn_log = knn_classifier(sie, cases)
+        classifiers = {f"SIE ({sname})": (on_text(sie_classifier(sie)), None),
+                       f"SIE kNN ({sname})": (knn_log, None),
+                       f"SIE kNN, hub-corrected m={HUB_M} ({sname})": (
+                           knn_classifier(sie, cases, hub_correction=HUB_M), None),
+                       "label prior (leave-one-out, no SIE)": (prior_classifier(cases), None),
                        "keyword baseline": (keywords, None)}
-        found, total = source_coverage(cases, repo) if repo and Path(repo).is_dir() else (0, len(_labelled(cases)))
+        repo_ok = bool(repo and Path(repo).is_dir())
+        found, total = source_coverage(cases, repo) if repo_ok else (0, len(_labelled(cases)))
+        skipped: list[str] = []
+        skip_reason = ""
+        knn_ctx = None
         if found == 0:
             # Without sources these rows would silently be log-only; leave them out instead.
-            why = f"TARGET_REPO {repo!r} does not exist" if not (repo and Path(repo).is_dir()) else \
+            skip_reason = f"TARGET_REPO {repo!r} does not exist" if not repo_ok else \
                 f"no test source resolved in {repo!r} for any of {total} cases"
-            say(f"warning: {why}; skipping the log+test source rows (kNN, fusion, LLM)")
+            skipped += ["SIE kNN log+test source", "SIE kNN log+test source, hub-corrected",
+                        "SIE kNN log+source + keywords (fusion)"]
+            say(f"warning: {skip_reason}; skipping the log+test source rows (kNN, fusion, LLM)")
         else:
             if found < total:
                 say(f"warning: test source resolved for only {found}/{total} cases in {repo!r}; "
                     f"the others use log text only in the log+test source rows")
             ctx = (lambda c: c.context_text(repo))
             knn_ctx = knn_classifier(sie, cases, text_of=ctx)
-            classifiers[f"SIE kNN log+test source ({type(sie).__name__})"] = (knn_ctx, None)
-            classifiers["SIE kNN log+source + keywords (fusion)"] = (fused_classifier(knn_ctx, keywords), None)
+            classifiers[f"SIE kNN log+test source ({sname})"] = (knn_ctx, None)
+            knn_ctx_hub = knn_classifier(sie, cases, text_of=ctx, hub_correction=HUB_M)
+            classifiers[f"SIE kNN log+test source, hub-corrected m={HUB_M} ({sname})"] = (knn_ctx_hub, None)
+            classifiers["SIE kNN log+source + keywords (fusion)"] = (
+                fused_classifier(knn_ctx, keywords, weights=(1.0, KEYWORD_W)), None)
+        llm_ran = False
+        if llm_baseline and not settings.has_llm:
+            say("warning: --llm-baseline given but no LLM is configured; skipping the LLM rows "
+                "(set LLM_PROVIDER=sie to use SIE_API_KEY, or CLAUDE_API_KEY, or LLM_BASE_URL + LLM_API_KEY)")
         if llm_baseline and settings.has_llm:
             from .llm import make_llm
+            from .agent import llm_rank_causes
             llm = make_llm(settings)
-            classifiers[f"LLM raw-log ({getattr(llm, 'model', settings.llm_model)})"] = (
-                on_text(llm_classifier(llm)), llm)
-            if found:
-                classifiers[f"LLM log+test source, ranked ({getattr(llm, 'model', settings.llm_model)})"] = (
-                    llm_context_classifier(llm, cases, repo), llm)
-                name = getattr(llm, "model", settings.llm_model)
-                from .agent import llm_rank_causes
-                classifiers[f"LLM ranked, key lines only, no SIE ({name})"] = (  # control for the compact SIE row
-                    (lambda c: llm_rank_causes(llm, c.query_text())), llm)
-                classifiers[f"SIE kNN shortlist -> LLM, key lines only ({name})"] = (
-                    sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=True), llm)
-                classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (
-                    sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False), llm)
+            llm_ran = True
+            name = getattr(llm, "model", settings.llm_model)
+            classifiers[f"LLM raw-log ({name})"] = (on_text(llm_classifier(llm)), llm)
+            # These two read key lines only, so they need no repo. Their shortlist comes from the
+            # log+source kNN when sources resolve, else from the log-only kNN.
+            classifiers[f"LLM ranked, key lines only, no SIE ({name})"] = (  # control for the compact SIE row
+                (lambda c: llm_rank_causes(llm, c.query_text())), llm)
+            classifiers[f"SIE kNN shortlist -> LLM, key lines only ({name})"] = (
+                sie_then_llm_classifier(llm, knn_ctx or knn_log, cases, repo, compact=True), llm)
+            if knn_ctx is not None:
+                # memo_by_id only caches; these two rows behave exactly as before.
+                ranked = memo_by_id(llm_context_classifier(llm, cases, repo))
+                shortlisted = memo_by_id(sie_then_llm_classifier(llm, knn_ctx, cases, repo, compact=False))
+                classifiers[f"LLM log+test source, ranked ({name})"] = (ranked, llm)
+                classifiers[f"SIE kNN shortlist -> LLM, log + test source ({name})"] = (shortlisted, llm)
+                # New: hub-corrected shortlist + root-cause prompt, and its RRF fusion with the hub kNN.
+                # The fusion row reuses that row's answers (memo_by_id): 0 extra LLM tokens, no re-sampling.
+                decisive = memo_by_id(sie_then_llm_classifier(llm, knn_ctx_hub, cases, repo, compact=False,
+                                                              decisive=True))
+                classifiers[f"SIE hub kNN m={HUB_M} shortlist -> LLM, decisive, log + test source ({name})"] = (
+                    decisive, llm)
+                classifiers[f"SIE hub kNN m={HUB_M} + decisive LLM (RRF 1:1, reuses its answers) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, decisive), None)
+                # v5: a fusion only helps if the LLM vote is independent of the kNN vote. With the hub
+                # shortlist in the prompt, v4's decisive Qwen copied kNN's top-1 on 12/26 cases. So add a
+                # decisive read that never sees the shortlist, and fuse hub kNN with each independent read.
+                independent = memo_by_id(llm_context_classifier(llm, cases, repo, decisive=True))
+                classifiers[f"LLM log+test source, ranked, decisive, no shortlist ({name})"] = (independent, llm)
+                for label, other in (("independent decisive LLM", independent), ("LLM ranked", ranked),
+                                     ("kNN-shortlist LLM", shortlisted)):
+                    classifiers[f"SIE hub kNN m={HUB_M} + {label} (RRF 1:1, reuses its answers) ({name})"] = (
+                        fused_classifier(knn_ctx_hub, other), None)
+                # v6: two LLM reads plus the hub kNN at weight 2, so SIE and LLM evidence weigh the same.
+                # Chosen on stored v4+v5 answers (14/26 top-1 in both, vs 13 and 14 for hub + shortlist).
+                classifiers[f"SIE hub kNN m={HUB_M} x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, shortlisted, ranked, weights=(2.0, 1.0, 1.0)), None)
+                # v7: a third, text-only voter (keywords on clue_text, [] when nothing matches) at the same
+                # KEYWORD_W as the kNN+keywords row, so it mostly breaks hub-vs-LLM ties. 0 extra LLM calls.
+                classifiers[f"SIE hub kNN m={HUB_M} + kNN-shortlist LLM + keywords (RRF 1:1:{KEYWORD_W}) ({name})"] = (
+                    fused_classifier(knn_ctx_hub, shortlisted, keywords, weights=(1.0, 1.0, KEYWORD_W)), None)
+            else:
+                skipped += ["LLM log+test source, ranked", "SIE kNN shortlist -> LLM, log + test source",
+                            "SIE hub kNN shortlist -> LLM, decisive", "SIE hub kNN + decisive LLM (RRF)",
+                            "LLM log+test source, ranked, decisive, no shortlist", "SIE hub kNN + LLM fusions"]
         results["triage"] = eval_triage(cases, classifiers)
+        results["triage"]["meta"] = {
+            "sie": sname, "embed_model": getattr(sie, "embed_model", None),
+            "knn": {"k": 5, "hub_correction_row_m": HUB_M, "text": "query_text"},
+            "repo": str(repo) if repo else None, "repo_found": repo_ok,
+            "test_source_resolved": f"{found}/{total}",
+            "shortlist_source": "log+test source kNN" if knn_ctx is not None else "log-only kNN",
+            "decisive_shortlist_source": f"log+test source kNN, hub-corrected m={HUB_M}" if knn_ctx is not None else None,
+            "llm": llm_ran, "skipped_rows": skipped, "skip_reason": skip_reason}
         say(results["triage"]["summary"])
     if "retrieval" in run:
         from .history import FixIndex

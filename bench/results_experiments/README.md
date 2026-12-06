@@ -15,7 +15,7 @@ disk (`.heisenhound/cache/*.sqlite`), so re-running costs nothing.
 |---|---|---|---|---|
 | G | Does a second guardrail layer catch cheating "fixes" that the regex policy misses? | regex: **0/16** sneaky cheats, 1/6 real ones | SIE-hosted Qwen3.5-4B: **16/16**, ~1 s, ~460 tokens / patch; Qwen3.8-27B: **16/16** and **3/6** real | **clear win** |
 | P | Can we strip secrets/PII from CI logs before they reach Claude? | regex scanner: **60/78** (77%) | regex + SIE `pii-redact`: **74/78** (95%); diagnosis info kept 26/26 | **clear win** (layered) |
-| T | Can triage run on SIE alone, with no Claude? | Claude Opus, log + source: 50% top-1 / 88% top-3 | SIE-hosted Qwen3.8-27B, log + source: 35% / **92%** top-3; with SIE kNN shortlist 42% / **92%** | **parity at top-3** |
+| T | Can triage run on SIE alone, with no Claude? | Claude Opus, log + source: 50% top-1 / 88% top-3 | SIE hub-corrected kNN, 0 LLM tokens: 46% / 85%; + SIE-hosted Qwen3.8-27B (RRF with kNN-shortlist read): **54% / 96%** (same in 2 runs) | **win on this set** (by 1 case at top-1; n=26) |
 | R | Does SIE retrieval beat lexical search (BM25) for past fixes? | BM25 Hit@3 50% (log), 55% (log + source) | best SIE combination 59% / 64% | **small, noisy** (n=22, 1 case = 4.5 pts) |
 
 ## G. SIE as a second anti-cheat guardrail ([guardrail.md](guardrail.md), `scripts/exp_guardrail.py`)
@@ -66,21 +66,70 @@ The two are complementary. Regex is good at fixed formats (`ghp_…`, URLs with 
 format: names and ad-hoc keys such as `export DASK_CLOUD_KEY='…'`. Redaction never destroyed the exception, the
 failing test name, or the error line that triage needs.
 
-## T. Triage on SIE-hosted LLMs ([triage_sie_llm/SUMMARY.md](triage_sie_llm/SUMMARY.md))
+## T. Triage on SIE-hosted LLMs ([triage_sie_llm_v6/SUMMARY.md](triage_sie_llm_v6/SUMMARY.md))
 
-Same 26 hand-labelled cases and same prompts as the Claude run in [../results_hybrid](../results_hybrid/SUMMARY.md).
-The LLM was swapped for `Qwen/Qwen3.8-27B-FP8` served by SIE's OpenAI-compatible endpoint
-(`LLM_PROVIDER=openai LLM_BASE_URL=https://api.superlinked.com/v1`).
+Same 26 hand-labelled cases and prompts as the Claude run in [../results_hybrid](../results_hybrid/SUMMARY.md).
+The LLM is `Qwen/Qwen3.8-27B-FP8` on SIE's OpenAI-compatible endpoint (`LLM_PROVIDER=sie`, which uses
+`SIE_API_KEY`). Embeddings: `BAAI/bge-m3`. Test source resolved for **26/26** cases from a dask/distributed
+checkout (`TARGET_REPO`). Each SUMMARY.md ends with a `Run:` line saying what the run actually had.
+Top-1 / top-3 out of 26 (1 case = 3.8 points); LLM tokens are totals over the 26 cases in v6.
 
-| classifier | top-1 | top-3 | LLM tokens (26 cases) |
-|---|---|---|---|
-| Claude Opus, log + source, ranked | 50% | 88% | 34.2k |
-| Claude Opus, SIE kNN shortlist → log + source | 46% | 92% | 32.1k |
-| **SIE Qwen3.8-27B, log + source, ranked** | 35% | **92%** | 22.2k |
-| **SIE Qwen3.8-27B, SIE kNN shortlist → log + source** | 42% | **92%** | 20.5k |
-| SIE kNN only (0 LLM tokens) | 35% | 77% | 0 |
+| classifier | v4 | v5 | v6 | LLM tokens |
+|---|---|---|---|---|
+| Claude Opus, log + source, ranked (one run, [../results_hybrid](../results_hybrid/SUMMARY.md)): 13 / 23 | — | — | — | 34.2k |
+| label prior, no SIE (always the 3 most common labels) | 0 / 22 | 0 / 22 | 0 / 22 | 0 |
+| SIE kNN, log + source | 9 / 19 | 9 / 19 | 9 / 19 | 0 |
+| **SIE kNN, log + source, hub-corrected m=5** | **12 / 22** | **12 / 22** | **12 / 22** | 0 |
+| SIE Qwen, log + source, ranked | 9 / 24 | 9 / 24 | 9 / 24 | 22.4k |
+| SIE kNN shortlist → SIE Qwen, log + source | 10 / 24 | 9 / 24 | 10 / 24 | 20.7k |
+| SIE hub kNN shortlist → SIE Qwen, root-cause prompt | 12 / 23 | 11 / 23 | 12 / 24 | 24.2k |
+| SIE Qwen, root-cause prompt, no shortlist | — | 9 / 24 | 8 / 24 | 25.9k |
+| hub kNN + root-cause shortlist row (RRF) | 12 / 24 | 13 / 24 | 12 / 24 | 0 extra |
+| hub kNN + Qwen ranked (RRF) | — | 13 / 24 | 13 / 24 | 0 extra |
+| **hub kNN + kNN-shortlist Qwen (RRF)** | — | **14 / 25** | **14 / 25** | 0 extra |
+| hub kNN ×2 + kNN-shortlist Qwen + Qwen ranked (RRF 2:1:1, new in v6) | — | — | 14 / 24 | 0 extra |
 
-The whole triage stage can run on SIE with the same top-3 accuracy as Claude. Claude stays better at top-1.
+The "0 extra" rows reuse the answers of the Qwen rows above them (`memo_by_id`), so they make no LLM calls.
+
+- **Best row: hub kNN + kNN-shortlist Qwen, 54% top-1 / 96% top-3, the same in v5 and v6.** It beats Claude Opus
+  log + source (50% / 88%) on these 26 cases, by one case at top-1. 1 of 26 predictions changed between the two
+  runs; the score did not.
+- **Hub correction is the biggest single gain.** It demotes "hub" cases that are close to everything (short,
+  generic failures). On log + source it lifts kNN from 9/26 / 19/26 to 12/26 / 22/26 at zero LLM tokens.
+- **Why fusion works here:** hub kNN and Qwen are right at top-1 on mostly different cases. Hub kNN does well on
+  `environment` and `concurrency`; Qwen does well on `timing` but answers `timing` first on about 20 of 26 cases
+  (8 of 26 are timing). Rank fusion lets each fix the other's misses.
+- **What did not help:**
+  - A root-cause prompt without the shortlist cut timing-first answers to 4 of 26, but top-1 stayed at 8–9/26.
+  - Fusing hub kNN with keywords or the label prior (offline) never beat 12/26.
+  - The v6 2:1:1 fusion was chosen on stored v4 + v5 answers (14/26 top-1 on both). Live it matched the 1:1
+    fusion at top-1 (14) and lost one at top-3 (24).
+- **Remaining misses of the best row (v5):**
+  - 2 of the 12 are exact score ties broken toward hub kNN (`failed_worker`, `cancel_fire_and_forget`: kNN says
+    environment / concurrency, Qwen says timing, the label is timing). Breaking ties toward the LLM instead loses
+    more than it gains: 9/26 on both runs.
+  - `restart_waits_for_new_workers` is the only `network` case, so kNN has no network neighbour and Qwen ranks it
+    6th. It is also the one top-3 miss.
+- **Top-3 is a weak measure on this set.** Three labels cover 22 of the 26 cases, so always guessing them already
+  gives 85% top-3. Read top-1.
+- **Qwen rows vary between runs** by 1–3 cases at top-1 (raw-log: 8, 10, 7 in v4–v6), even with identical prompts.
+  The SIE-only rows are deterministic: identical predictions in v2–v6. Two runs of the best row agree, but n=26 and
+  the fusion was picked after seeing v4, so treat 54% as one run's estimate with about ±1 case of noise.
+
+**Cost:** each full v5/v6 pass used about 126.5k Qwen tokens. SIE key spend was 2,538.6 credits for v5 and 2,319.2
+for v6. After v5 the account showed 1,957,970 available (35,372 of it on hold); after v6, 1,991,022 available with
+no holds.
+
+**Which folder is which:**
+
+| folder | what it is |
+|---|---|
+| `triage_sie_llm/` | Commit `8e55fe0`: a degraded run. No repo, so no test source; no LLM configured, so no LLM rows. Kept as a record; superseded. The first full run (42% / 92% shortlist row) is in git history at `5cd0c30`. |
+| `triage_sie_llm_v2/` | Repo found (26/26), hub-corrected rows added, no LLM rows (no LLM key was set). |
+| `triage_sie_llm_v3/` | v2 + `LLM_PROVIDER=sie` LLM rows. 76.3k LLM tokens. |
+| `triage_sie_llm_v4/` | v3 + hub-kNN shortlist with the root-cause prompt + its fusion with hub kNN. 100.5k LLM tokens. |
+| `triage_sie_llm_v5/` | v4 + root-cause prompt without shortlist + hub-kNN fusions with each Qwen read. 126.5k LLM tokens. |
+| `triage_sie_llm_v6/` | v5 + the 2:1:1 balanced fusion; repeat of v5 for variance. 126.5k LLM tokens. **Current.** |
 
 ## R. Past-fix retrieval vs BM25 ([retrieval.md](retrieval.md), [rerank4b/retrieval.md](rerank4b/retrieval.md))
 
@@ -100,8 +149,8 @@ Don't lead with retrieval as the SIE story.
 1. **SIE makes the agent safer, measurably.** A cheap SIE-hosted judge stops 16/16 cheat patterns the regex can't
    see, at 1/32 false flags. SIE `pii-redact` raises secret removal from 77% to 95% before any log leaves the machine.
    Both are "guardrails", which the Infer-a-thon brief lists as an SIE capability.
-2. **SIE makes it cheaper and more open.** Triage reaches Claude's top-3 accuracy on an SIE-hosted open model, and
-   SIE kNN gives 77% top-3 at zero LLM tokens.
+2. **SIE makes it cheaper and more open.** Hub-corrected SIE kNN gives 46% top-1 / 85% top-3 at zero LLM tokens.
+   Fused with an SIE-hosted open model it reaches 54% / 96%, vs Claude Opus 50% / 88% (n=26, two runs).
 3. **SIE doesn't raise the fix rate with a strong model** (12/12 vs 12/12). Say so. It changes *honesty* with weak
    models (see `../results/sie_ab_groq`).
 
@@ -111,8 +160,8 @@ Reproduce (set `SIE_BASE_URL=https://api.superlinked.com` and `SIE_API_KEY`):
 python scripts/exp_guardrail.py --models Qwen/Qwen3.5-4B,Qwen/Qwen3.8-27B-FP8
 python scripts/exp_redact.py
 SIE_EMBED_MODEL=BAAI/bge-m3 SIE_RERANK_MODEL=Qwen/Qwen3-Reranker-0.6B python scripts/exp_retrieval.py
-LLM_PROVIDER=openai LLM_BASE_URL=https://api.superlinked.com/v1 LLM_API_KEY=$SIE_API_KEY LLM_MODEL=Qwen/Qwen3.8-27B-FP8 \
-  python -m heisenhound.cli bench --mode triage --llm-baseline --index-dir .heisenhound/index_bge --out bench/results_experiments/triage_sie_llm
+LLM_PROVIDER=sie TARGET_REPO=<dask/distributed checkout> SIE_EMBED_MODEL=BAAI/bge-m3 \
+  python -m heisenhound.cli bench --mode triage --llm-baseline --index-dir .heisenhound/index_bge --out bench/results_experiments/triage_sie_llm_v7
 ```
 
 Not tried: DeepSeek-V4.1-Flash on SIE as a judge. Every call timed out at 180 s in this session, so it was dropped.

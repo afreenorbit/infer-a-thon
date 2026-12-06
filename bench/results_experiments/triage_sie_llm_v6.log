@@ -1,0 +1,151 @@
+{
+    'SIE (RealSIE)': {
+        'n': 26,
+        'top1': 0.0,
+        'top3': 0.308,
+        'ms_per_case': 0.5,
+        'llm_tokens': 0
+    },
+    'SIE kNN (RealSIE)': {
+        'n': 26,
+        'top1': 0.346,
+        'top3': 0.692,
+        'ms_per_case': 0.0,
+        'llm_tokens': 0
+    },
+    'SIE kNN, hub-corrected m=5 (RealSIE)': {
+        'n': 26,
+        'top1': 0.385,
+        'top3': 0.846,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'label prior (leave-one-out, no SIE)': {
+        'n': 26,
+        'top1': 0.0,
+        'top3': 0.846,
+        'ms_per_case': 0.0,
+        'llm_tokens': 0
+    },
+    'keyword baseline': {
+        'n': 26,
+        'top1': 0.192,
+        'top3': 0.346,
+        'ms_per_case': 1.4,
+        'llm_tokens': 0
+    },
+    'SIE kNN log+test source (RealSIE)': {
+        'n': 26,
+        'top1': 0.346,
+        'top3': 0.731,
+        'ms_per_case': 0.0,
+        'llm_tokens': 0
+    },
+    'SIE kNN log+test source, hub-corrected m=5 (RealSIE)': {
+        'n': 26,
+        'top1': 0.462,
+        'top3': 0.846,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE kNN log+source + keywords (fusion)': {
+        'n': 26,
+        'top1': 0.346,
+        'top3': 0.769,
+        'ms_per_case': 1.5,
+        'llm_tokens': 0
+    },
+    'LLM raw-log (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.269,
+        'top3': 0.269,
+        'ms_per_case': 1287.3,
+        'llm_tokens': 11351
+    },
+    'LLM ranked, key lines only, no SIE (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.308,
+        'top3': 0.808,
+        'ms_per_case': 1384.1,
+        'llm_tokens': 11757
+    },
+    'SIE kNN shortlist -> LLM, key lines only (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.269,
+        'top3': 0.769,
+        'ms_per_case': 1384.7,
+        'llm_tokens': 10080
+    },
+    'LLM log+test source, ranked (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.346,
+        'top3': 0.923,
+        'ms_per_case': 1614.8,
+        'llm_tokens': 22396
+    },
+    'SIE kNN shortlist -> LLM, log + test source (Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.385,
+        'top3': 0.923,
+        'ms_per_case': 1591.0,
+        'llm_tokens': 20726
+    },
+    'SIE hub kNN m=5 shortlist -> LLM, decisive, log + test source 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.462,
+        'top3': 0.923,
+        'ms_per_case': 1562.9,
+        'llm_tokens': 24236
+    },
+    'SIE hub kNN m=5 + decisive LLM (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.462,
+        'top3': 0.923,
+        'ms_per_case': 0.2,
+        'llm_tokens': 0
+    },
+    'LLM log+test source, ranked, decisive, no shortlist 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.308,
+        'top3': 0.923,
+        'ms_per_case': 1583.1,
+        'llm_tokens': 25912
+    },
+    'SIE hub kNN m=5 + independent decisive LLM (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.423,
+        'top3': 0.923,
+        'ms_per_case': 0.2,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 + LLM ranked (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.5,
+        'top3': 0.923,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 + kNN-shortlist LLM (RRF 1:1, reuses its answers) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.538,
+        'top3': 0.962,
+        'ms_per_case': 0.1,
+        'llm_tokens': 0
+    },
+    'SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) 
+(Qwen/Qwen3.8-27B-FP8)': {
+        'n': 26,
+        'top1': 0.538,
+        'top3': 0.923,
+        'ms_per_case': 0.2,
+        'llm_tokens': 0
+    },
+    'majority_class': {'n': 26, 'label': 'environment', 'top1': 0.308}
+}
+wrote bench\results_experiments\triage_sie_llm_v6\SUMMARY.md

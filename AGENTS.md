@@ -56,6 +56,10 @@ Done this session:
   images regenerated with 5 cases + 3 new run screenshots (`python scripts/make_readme_images.py --upstream-repo <repo>`;
   set `PYTHONUTF8=1` on Windows). `PROGRESS_UPDATE.md` moved to `docs/`.
 
+- **kNN `power` knob** (`knn_classifier(..., power=p)`, votes `max(sim,0)**p`, default 1 = unchanged).
+  Offline on the log-only view: p=16 gives top-1 10/26 and top-3 19/26 vs 9/26 and 18/26 (nested leave-one-out
+  agrees). Not made the default: one case each, and log+test source is unmeasured offline. Fusion weights
+  and k: no gain. Details in `bench/README.md`. 180 tests pass offline.
 Also done: `scripts/false_repro_audit.py` (hand-labelled audit: 37 unchecked-acceptable reproducers, 9 wrong bug, check blocks 9/9, 0/27 false
 blocks, 1 mixed) and a new rule `signature.range_name` (same range message, different quantity = different failure). `signature.best_match` now also requires >= 60% (`MIN_MATCH_FRACTION`) of the local failures to match CI (tuned on one mixed case). Honest finding: every
 wrong reproducer was stopped by the structured comparison, none by the SIE embedding gate. Weak-model A/B extended to `test_memory`: 0/4 vs 0/4.

@@ -6,7 +6,7 @@ import toy_patches as P
 from typer.testing import CliRunner
 
 from heisenhound.agent import FlakeAgent
-from heisenhound.bench import (Case, eval_e2e, eval_triage, load_cases, on_text, sie_classifier,
+from heisenhound.bench import (Case, eval_e2e, eval_triage, load_cases, on_text, prior_classifier, sie_classifier,
                                write_summary)
 from heisenhound.cli import app
 from heisenhound.gitutil import head_sha
@@ -15,6 +15,7 @@ from heisenhound.runner import PytestRunner
 from heisenhound.sie_layer import FakeSIE
 
 FIX = Path(__file__).parent / "fixtures"
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def toy_cases(tmp_path) -> Path:
@@ -304,6 +305,66 @@ def test_knn_rejects_k_below_one(tmp_path, k):
         knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], k=k)
 
 
+class VecSIE:
+    """Embeds each case's log to a fixed vector (looked up by a marker line), so sims are exact."""
+
+    def __init__(self, vecs):
+        self.vecs, self.calls = vecs, 0
+
+    def embed(self, texts):
+        import numpy as np
+        self.calls += 1
+        m = np.array([next(v for key, v in self.vecs.items() if key in t) for t in texts], dtype=float)
+        return m / np.linalg.norm(m, axis=1, keepdims=True)
+
+
+def _vec_cases(tmp_path):
+    """query 'q' (timing) has one very close 'near' neighbour (network) and two moderately close
+    'mid' neighbours (environment): sims 0.99 vs 0.80, 0.80."""
+    import math
+    def at(cos):
+        return [cos, math.sqrt(1 - cos * cos), 0.0]
+    spec = {"q": ("timing", [1.0, 0.0, 0.0]), "near": ("network", at(0.99)),
+            "mid1": ("environment", at(0.80)), "mid2": ("environment", at(0.80))}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\nE   marker_{cid}\n", cause=cause)
+             for cid, (cause, _) in spec.items()]
+    return cases, VecSIE({f"marker_{cid}": v for cid, (_, v) in spec.items()})
+
+
+def test_knn_power_one_is_the_plain_similarity_vote(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases, sie = _vec_cases(tmp_path)
+    q = cases[0]
+    assert knn_classifier(sie, cases, k=3)(q) == knn_classifier(sie, cases, k=3, power=1.0)(q)
+    assert knn_classifier(sie, cases, k=3)(q)[:2] == ["environment", "network"]  # 0.80+0.80 > 0.99
+
+
+def test_knn_power_lets_the_closest_neighbour_win_top1_and_keeps_top3(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases, sie = _vec_cases(tmp_path)
+    q = cases[0]
+    sharp = knn_classifier(sie, cases, k=3, power=16)(q)
+    assert sharp[:2] == ["network", "environment"]  # 0.99**16 = 0.85 > 2 * 0.80**16 = 0.06
+    plain = knn_classifier(sie, cases, k=3)(q)
+    assert set(sharp[:3]) == set(plain[:3])          # same top-3 labels, only the order changes
+
+
+def test_knn_power_never_lets_negative_similarities_vote(tmp_path):
+    from heisenhound.bench import knn_classifier
+    cases, _ = _vec_cases(tmp_path)
+    sie = VecSIE({"marker_q": [1, 0, 0], "marker_near": [-1, 0.01, 0], "marker_mid1": [0.1, 1, 0],
+                  "marker_mid2": [0.1, 1, 0]})
+    for power in (1, 2, 3, 0.5):  # even powers would turn -1 into +1 without the clip
+        assert knn_classifier(sie, cases, k=3, power=power)(cases[0])[0] == "environment"
+
+
+@pytest.mark.parametrize("power", [0, -1, float("nan")])
+def test_knn_rejects_non_positive_power(tmp_path, power):
+    from heisenhound.bench import knn_classifier
+    with pytest.raises(ValueError, match="power must be > 0"):
+        knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], power=power)
+
+
 def test_fused_treats_none_output_as_no_ranking():
     from heisenhound.bench import fused_classifier
     assert fused_classifier(lambda c: None, lambda c: ["network", "timing"])(None) == ["network", "timing"]
@@ -485,3 +546,418 @@ def test_test_source_comes_from_the_pre_fix_commit(toy_repo):
     case = Case(id="t", nodeid="test_toy.py::test_flaky", cause="timing", parent_sha=sha)
     assert case.test_source(toy_repo) == src
     assert source_at(toy_repo, sha, "nope.py", "test_flaky") == ""
+
+
+def test_fused_knn_power_and_weights_offline():
+    from heisenhound.bench import load_cases, _labelled, knn_classifier, keyword_classifier, fused_classifier, on_text
+    from heisenhound.sie_layer import FakeSIE
+
+    labelled = _labelled("bench/cases.yaml" if False else __import__("pathlib").Path("bench/cases.yaml")) if False else _labelled(load_cases("bench/cases.yaml"))
+    knn = knn_classifier(FakeSIE(), labelled, k=5, power=16.0)
+    kw = on_text(keyword_classifier())
+    fn = fused_classifier(knn, kw, weights=(2.0, 1.0))
+    top1 = sum(1 for c in labelled if fn(c)[:1] == [c.cause])
+    top3 = sum(1 for c in labelled if c.cause in fn(c)[:3])
+    assert top1 >= 8
+    assert top3 >= 17
+
+def test_cached_bge_m3_knn_beats_fakesie_baseline_offline():
+    import json
+    import sqlite3
+    import numpy as np
+    from heisenhound import config
+    from heisenhound.bench import _labelled, knn_classifier
+    from heisenhound.sie_layer import DiskCache, _content_tail, _normalize, MAX_EMBED_CHARS
+
+    db_path = REPO_ROOT / ".heisenhound" / "cache" / "sie.sqlite"
+    cases_path = REPO_ROOT / "bench" / "cases.yaml"
+    if not db_path.exists() or not cases_path.exists():
+        pytest.skip("cached sie.sqlite or bench/cases.yaml not available")
+
+    con = sqlite3.connect(db_path)
+    cache_map = {k: json.loads(v) for k, v in con.execute("SELECT k, v FROM c").fetchall()}
+    labelled = _labelled(load_cases(cases_path))
+
+    class CachedOnlyEmbedder:
+        calls = 0
+
+        def embed(self, texts):
+            rows = []
+            for t in texts:
+                k = DiskCache.key("embed", config.EMBED_MODEL, _content_tail(t or "", MAX_EMBED_CHARS))
+                if k not in cache_map:
+                    pytest.skip(f"missing cached embedding for {config.EMBED_MODEL}")
+                rows.append(cache_map[k])
+            return _normalize(np.asarray(rows, dtype=np.float32))
+
+    knn3 = knn_classifier(CachedOnlyEmbedder(), labelled, k=3, power=32.0)
+    top1 = sum(1 for c in labelled if knn3(c)[:1] == [c.cause])
+    top3 = sum(1 for c in labelled if c.cause in knn3(c)[:3])
+    assert top1 >= 10
+    assert top3 >= 20
+
+
+def _knn_reference(vecs, labels, own, k, power):
+    """Plain-cosine kNN written independently of bench.knn_classifier, for parity checks."""
+    import numpy as np
+    from heisenhound.config import CAUSE_LABELS
+    order_of = {c: i for i, c in enumerate(CAUSE_LABELS)}
+    sims = vecs @ vecs[own]
+    nbrs = [j for j in np.argsort(-sims, kind="stable") if j != own][:k]
+    votes = {}
+    for j in nbrs:
+        votes[labels[j]] = votes.get(labels[j], 0.0) + max(float(sims[j]), 0.0) ** power
+    ranked = sorted((c for c in votes if votes[c] > 0), key=lambda c: (-votes[c], order_of[c]))
+    freq = {}
+    for j, c in enumerate(labels):
+        if j != own:
+            freq[c] = freq.get(c, 0) + 1
+    return ranked + sorted((c for c in CAUSE_LABELS if c not in ranked), key=lambda c: (-freq.get(c, 0), order_of[c]))
+
+
+def _unit(rows):
+    import numpy as np
+    m = np.asarray(rows, dtype=float)
+    return m / np.linalg.norm(m, axis=1, keepdims=True)
+
+
+def test_knn_unused_slots_fill_by_label_frequency(tmp_path):
+    from heisenhound.bench import knn_classifier
+    spec = {"q": ("timing", [1, 0, 0]), "near": ("network", [0.99, 0.14, 0]),
+            "e1": ("environment", [0, 1, 0]), "e2": ("environment", [0, 0, 1])}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=c) for cid, (c, _) in spec.items()]
+    sie = VecSIE({f"marker_{cid}": v for cid, (_, v) in spec.items()})
+    # k=1: only `near` votes. environment has 2 other cases, every other label 0 (timing's only case
+    # is the held-out query), so environment must take slot 2 instead of label order's "timing".
+    assert knn_classifier(sie, cases, k=1)(cases[0]) == [
+        "network", "environment", "timing", "concurrency", "test_order", "resource_leak", "nondeterminism"]
+
+
+def test_knn_hub_correction_demotes_the_hub_exactly(tmp_path):
+    import numpy as np
+    from heisenhound.bench import knn_classifier
+    ids = ["q", "hub", "match", "o1", "o2"]
+    labels = ["timing", "concurrency", "timing", "environment", "environment"]
+    vecs = _unit([[1.0, 0.35, 0.0],    # q (held out)
+                  [1.0, 0.0, 0.0],     # hub: close to q and to o1/o2
+                  [0.75, 0.66, 0.0],   # true match: a bit less close to q, close to nothing else
+                  [0.97, -0.05, 0.24],
+                  [0.97, -0.05, -0.24]])
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=lab)
+             for cid, lab in zip(ids, labels)]
+    sie = VecSIE({f"marker_{cid}": v for cid, v in zip(ids, vecs)})
+
+    m = 1
+    S = vecs @ vecs.T
+    def r(j):  # mean of j's m closest cases, excluding j itself and the held-out query (index 0)
+        return float(np.sort([S[j, x] for x in range(5) if x not in (j, 0)])[::-1][:m].mean())
+    r_q = float(np.sort(S[0, 1:])[::-1][:m].mean())
+    csls = {j: 2 * S[0, j] - r_q - r(j) for j in range(1, 5)}
+    assert S[0, 1] > S[0, 2]          # plain cosine: the hub is the nearest neighbour ...
+    assert csls[2] > csls[1]          # ... CSLS: the true match beats it
+    assert max(csls, key=csls.get) == 2
+
+    assert knn_classifier(sie, cases, k=1)(cases[0])[0] == "concurrency"
+    assert knn_classifier(sie, cases, k=1, hub_correction=m)(cases[0])[0] == "timing"
+
+
+def test_knn_hub_correction_none_is_plain_cosine(tmp_path):
+    import numpy as np
+    from heisenhound.bench import knn_classifier
+    rng = np.random.default_rng(0)
+    labels = ["timing", "timing", "concurrency", "environment", "environment", "network", "nondeterminism", "timing"]
+    vecs = _unit(rng.normal(size=(len(labels), 6)))
+    cases = [_case(tmp_path, f"c{i}", f"FAILED a.py::test_c{i} - marker_c{i}\n", cause=lab) for i, lab in enumerate(labels)]
+    sie = VecSIE({f"marker_c{i}": v for i, v in enumerate(vecs)})
+    for k, power in ((1, 1.0), (3, 1.0), (3, 32.0), (5, 2.0)):
+        default = knn_classifier(sie, cases, k=k, power=power)
+        none = knn_classifier(sie, cases, k=k, power=power, hub_correction=None)
+        for i, c in enumerate(cases):
+            assert none(c) == default(c) == _knn_reference(vecs, labels, i, k, power)
+
+
+def test_knn_hub_correction_handles_unseen_queries_and_tiny_sets(tmp_path):
+    from heisenhound.bench import knn_classifier
+    from heisenhound.config import CAUSE_LABELS
+    spec = {"a": ("timing", [1, 0]), "b": ("network", [0, 1])}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=c) for cid, (c, _) in spec.items()]
+    new = _case(tmp_path, "new", "FAILED a.py::test_new - marker_new\n", cause="timing")
+    sie = VecSIE({"marker_a": [1, 0], "marker_b": [0, 1], "marker_new": [0.9, 0.1]})
+    clf = knn_classifier(sie, cases, k=1, hub_correction=5)  # m larger than the set
+    assert sorted(clf(new)) == sorted(CAUSE_LABELS) and clf(new)[0] == "timing"
+    assert sorted(clf(cases[0])) == sorted(CAUSE_LABELS)  # 1 other case: r(j) has nothing left, = 0
+
+
+@pytest.mark.parametrize("m", [0, -2])
+def test_knn_rejects_hub_correction_below_one(tmp_path, m):
+    from heisenhound.bench import knn_classifier
+    with pytest.raises(ValueError, match="hub_correction must be >= 1"):
+        knn_classifier(FakeSIE(), [_case(tmp_path, "a", BARE_FRAGMENT)], hub_correction=m)
+
+
+def test_knn_frequency_fill_and_hub_correction_offline(tmp_path):
+    """Cached bge-m3 vectors of query_text() for the 26 labelled bench cases; any cache miss is an
+    SIE call and fails the test. Uses a copy of the cache, so the real file is never written."""
+    import shutil
+    from heisenhound import config
+    from heisenhound.bench import _labelled, knn_classifier
+    from heisenhound.sie_layer import RealSIE
+
+    db = REPO_ROOT / ".heisenhound" / "cache" / "sie.sqlite"
+    cases_path = REPO_ROOT / "bench" / "cases.yaml"
+    if not db.exists() or not cases_path.exists():
+        pytest.skip("cached sie.sqlite or bench/cases.yaml not available")
+    shutil.copy(db, tmp_path / "sie.sqlite")
+
+    class NoNetwork:
+        def __getattr__(self, name):
+            raise AssertionError(f"cache miss: SIE.{name} would be called")
+
+    sie = RealSIE(client=NoNetwork(), cache_path=tmp_path / "sie.sqlite")
+    sie.embed_model = config.EMBED_MODEL  # BAAI/bge-m3, whatever .env says
+    labelled = _labelled(load_cases(cases_path))
+    if len(labelled) != 26:
+        pytest.skip(f"expected the 26-case benchmark, found {len(labelled)}")
+    try:
+        sie.embed([c.query_text() for c in labelled])
+    except AssertionError:
+        pytest.skip("this machine's SIE cache has no bge-m3 vectors for the benchmark")
+
+    def score(**kw):
+        fn = knn_classifier(sie, labelled, **kw)
+        return (sum(fn(c)[:1] == [c.cause] for c in labelled), sum(c.cause in fn(c)[:3] for c in labelled))
+
+    assert score(k=5) == (9, 18)
+    assert score(k=3, power=32.0) == (10, 20)
+    assert score(k=3, power=32.0, hub_correction=5) == (10, 21)
+    assert score(k=5, hub_correction=5) == (10, 22)
+    # flat region, not a lucky point: neighbouring settings give the same numbers
+    assert {score(k=k, power=p, hub_correction=m) for k in (5, 9) for p in (1.0, 32.0) for m in (5, 8)} == {(10, 22)}
+    # the no-SIE prior already gets 22/26 top-3 on this label mix; top-1 is where kNN adds signal
+    prior = prior_classifier(labelled)
+    assert (sum(prior(c)[0] == c.cause for c in labelled), sum(c.cause in prior(c)[:3] for c in labelled)) == (0, 22)
+    assert sie.calls == 0
+
+
+def test_knn_large_power_keeps_tiny_positive_votes(tmp_path):
+    """0.01 ** 200 underflows to 0.0; scores are scaled by the best one first, so `network` still wins
+    instead of being dropped into the frequency fill behind `environment`."""
+    import math
+    from heisenhound.bench import knn_classifier
+    assert 0.01 ** 200 == 0.0  # the failure mode being guarded
+    spec = {"q": ("timing", [1, 0, 0]), "a": ("network", [0.01, math.sqrt(1 - 1e-4), 0]),
+            "e1": ("environment", [-0.5, 0, math.sqrt(0.75)]), "e2": ("environment", [-0.5, 0, -math.sqrt(0.75)])}
+    cases = [_case(tmp_path, cid, f"FAILED a.py::test_{cid} - marker_{cid}\n", cause=c) for cid, (c, _) in spec.items()]
+    sie = VecSIE({f"marker_{cid}": v for cid, (_, v) in spec.items()})
+    assert knn_classifier(sie, cases, k=3, power=200.0)(cases[0])[:2] == ["network", "environment"]
+    assert knn_classifier(sie, cases, k=3, power=1.0)(cases[0])[:2] == ["network", "environment"]
+
+
+def test_prior_classifier_is_leave_one_out_label_frequency(tmp_path):
+    from heisenhound.config import CAUSE_LABELS
+    causes = ["timing", "timing", "environment", "environment", "environment", "network"]
+    cases = [_case(tmp_path, f"c{i}", BARE_FRAGMENT, cause=c) for i, c in enumerate(causes)]
+    prior = prior_classifier(cases)
+    # an environment case sees 2 environment, 2 timing, 1 network -> tie broken by CAUSE_LABELS order
+    assert prior(cases[2])[:3] == ["timing", "environment", "network"]
+    # the network case sees no other network case: network drops to 0 and ties with the unseen labels
+    assert prior(cases[5]) == ["environment", "timing", "concurrency", "test_order", "resource_leak",
+                               "network", "nondeterminism"]
+    # a case outside the set sees every labelled case
+    outsider = Case(id="new", nodeid="a::b", cause="timing")
+    assert prior(outsider)[:3] == ["environment", "timing", "network"]
+    assert sorted(prior(outsider)) == sorted(CAUSE_LABELS)
+    assert prior_classifier([])(outsider) == list(CAUSE_LABELS)
+
+
+def test_main_triage_reports_the_label_prior_row(offline_env, tmp_path):
+    res, _ = _main(toy_cases(tmp_path), tmp_path / "out")
+    row = res["triage"]["summary"]["label prior (leave-one-out, no SIE)"]
+    assert row["n"] == 3 and row["llm_tokens"] == 0
+
+
+def test_main_triage_adds_hub_corrected_knn_row_and_run_meta_without_repo(offline_env, tmp_path):
+    res, say = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(tmp_path / "missing-repo"))
+    tri = res["triage"]
+    assert "SIE kNN (FakeSIE)" in tri["summary"]  # unchanged plain row, comparable with old runs
+    assert "SIE kNN, hub-corrected m=5 (FakeSIE)" in tri["summary"]
+    meta = tri["meta"]
+    assert meta["repo_found"] is False and meta["test_source_resolved"] == "0/3"
+    assert "SIE kNN log+test source" in meta["skipped_rows"] and "does not exist" in meta["skip_reason"]
+    assert meta["shortlist_source"] == "log-only kNN" and meta["llm"] is False
+    assert not any(v for k, v in meta.items() if k in ("label", "labels", "cause"))  # no ground truth
+    summary = (tmp_path / "out" / "SUMMARY.md").read_text(encoding="utf-8")
+    assert "MISSING" in summary and "Not comparable with runs that include them" in summary
+
+
+def test_main_triage_meta_with_repo_has_both_source_rows(offline_env, tmp_path, toy_repo):
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_flaky, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    res, _ = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo))
+    names = set(res["triage"]["summary"])
+    assert {"SIE kNN log+test source (FakeSIE)", "SIE kNN log+test source, hub-corrected m=5 (FakeSIE)",
+            "SIE kNN log+source + keywords (fusion)"} <= names
+    meta = res["triage"]["meta"]
+    assert meta["repo_found"] and meta["test_source_resolved"] == "2/2" and meta["skipped_rows"] == []
+    assert meta["shortlist_source"] == "log+test source kNN"
+
+
+def test_main_runs_source_free_llm_rows_when_repo_is_missing(offline_env, tmp_path, monkeypatch):
+    from heisenhound import config, llm as llm_mod
+    scripted = ScriptedLLM(["network, timing, concurrency"] * 30)
+    monkeypatch.setattr(config.Settings, "has_llm", property(lambda self: True))
+    monkeypatch.setattr(llm_mod, "make_llm", lambda settings: scripted)
+    res, _ = _main(toy_cases(tmp_path), tmp_path / "out", repo=str(tmp_path / "missing"), llm_baseline=True)
+    names = set(res["triage"]["summary"])
+    model = getattr(scripted, "model", config.Settings().llm_model)
+    assert f"LLM ranked, key lines only, no SIE ({model})" in names
+    assert f"SIE kNN shortlist -> LLM, key lines only ({model})" in names
+    assert not any("log + test source" in n or "log+test source, ranked" in n for n in names)
+    meta = res["triage"]["meta"]
+    assert meta["llm"] and "LLM log+test source, ranked" in meta["skipped_rows"]
+    assert scripted.calls == 9  # raw-log, key lines, shortlist: 3 rows x 3 cases; nothing reads the repo
+
+
+def test_main_warns_when_llm_baseline_has_no_llm(offline_env, tmp_path):
+    _, say = _main(toy_cases(tmp_path), tmp_path / "out", llm_baseline=True)
+    assert "no LLM is configured" in say.text()
+
+
+def test_summary_renders_old_triage_json_without_meta(tmp_path):
+    from heisenhound.bench import write_summary
+    old = {"summary": {"x": {"n": 1, "top1": 1.0, "top3": 1.0, "ms_per_case": 0, "llm_tokens": 0}}, "rows": []}
+    text = write_summary({"triage": old}, tmp_path).read_text(encoding="utf-8")
+    assert "| x | 1 |" in text and "Run:" not in text
+
+
+def test_decisive_shortlist_prompt_adds_root_cause_guide_only_when_asked():
+    from heisenhound.agent import DECISIVE_GUIDE, llm_pick_from_shortlist
+    plain, sharp = ScriptedLLM(["timing"]), ScriptedLLM(["environment, timing"])
+    llm_pick_from_shortlist(plain, "TimeoutError", ["timing", "environment", "concurrency"])
+    ranked = llm_pick_from_shortlist(sharp, "TimeoutError", ["timing", "environment", "concurrency"], decisive=True)
+    assert DECISIVE_GUIDE not in plain.prompts[0][1]          # existing rows: prompt unchanged
+    assert DECISIVE_GUIDE in sharp.prompts[0][1] and "ROOT cause" in sharp.prompts[0][1]
+    assert ranked[:3] == ["environment", "timing", "concurrency"]
+    for label in ("timing", "environment", "concurrency", "nondeterminism", "network"):
+        assert f"`{label}`" in DECISIVE_GUIDE                  # names causes, never a test case
+
+
+def test_memo_by_id_calls_the_llm_once_per_case():
+    from heisenhound.bench import memo_by_id
+    calls = []
+    fn = memo_by_id(lambda c: calls.append(c.id) or ["timing", "network"])
+    a, b = Case(id="a", nodeid="x::a", cause="timing"), Case(id="b", nodeid="x::b", cause="network")
+    assert fn(a) == fn(a) == ["timing", "network"] and fn(b)
+    fn(a).append("mutated")                                     # callers can't corrupt the cache
+    assert fn(a) == ["timing", "network"] and calls == ["a", "b"]
+
+
+def test_main_adds_hub_shortlist_decisive_and_fusion_rows_with_repo(offline_env, tmp_path, toy_repo, monkeypatch):
+    from heisenhound import config, llm as llm_mod
+    from heisenhound.agent import DECISIVE_GUIDE
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_flaky, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    scripted = ScriptedLLM(["network, timing, concurrency"] * 40)
+    monkeypatch.setattr(config.Settings, "has_llm", property(lambda self: True))
+    monkeypatch.setattr(llm_mod, "make_llm", lambda settings: scripted)
+    res, _ = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo), llm_baseline=True)
+    s = res["triage"]["summary"]
+    model = getattr(scripted, "model", config.Settings().llm_model)
+    dec = f"SIE hub kNN m=5 shortlist -> LLM, decisive, log + test source ({model})"
+    fus = f"SIE hub kNN m=5 + decisive LLM (RRF 1:1, reuses its answers) ({model})"
+    old = f"SIE kNN shortlist -> LLM, log + test source ({model})"
+    assert {dec, fus, old} <= set(s)                            # existing shortlist row kept
+    assert s[fus]["llm_tokens"] == 0 and s[dec]["llm_tokens"] > 0
+    # decisive guide: the shortlisted decisive row + the independent decisive row, 2 cases each
+    assert sum(DECISIVE_GUIDE in p[1] for p in scripted.prompts) == 2 * 2
+    assert scripted.calls == 7 * 2                              # 7 LLM-calling rows x 2 cases (fusions: 0)
+    assert res["triage"]["meta"]["decisive_shortlist_source"] == "log+test source kNN, hub-corrected m=5"
+
+
+def test_summary_md_is_utf8_without_bom(tmp_path):
+    from heisenhound.bench import write_summary
+    tri = {"summary": {"x": {"n": 1, "top1": 1.0, "top3": 1.0, "ms_per_case": 0, "llm_tokens": 0},
+                       "majority_class": {"n": 1, "label": "timing", "top1": 1.0}}, "rows": []}
+    raw = write_summary({"triage": tri}, tmp_path).read_bytes()
+    assert not raw.startswith(b"\xef\xbb\xbf")
+    assert "| — | 0 | 0 |".encode("utf-8") in raw and "â€”".encode("utf-8") not in raw
+
+
+def test_llm_rank_causes_decisive_adds_guide_and_no_shortlist():
+    from heisenhound.agent import DECISIVE_GUIDE, llm_rank_causes
+    plain, sharp = ScriptedLLM(["timing"]), ScriptedLLM(["environment, timing"])
+    llm_rank_causes(plain, "TimeoutError in test_x")
+    assert llm_rank_causes(sharp, "TimeoutError in test_x", decisive=True)[:2] == ["environment", "timing"]
+    assert DECISIVE_GUIDE not in plain.prompts[0][1]                 # existing ranked row unchanged
+    assert DECISIVE_GUIDE in sharp.prompts[0][1]
+    assert "embedding search" not in sharp.prompts[0][1]             # independent of the kNN shortlist
+
+
+def test_main_v5_fusion_rows_reuse_llm_answers(offline_env, tmp_path, toy_repo, monkeypatch):
+    from heisenhound import config, llm as llm_mod
+    sha = head_sha(toy_repo)
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "toy.log").write_text(P.CI_LOG)
+    (tmp_path / "logs" / "port.log").write_text((FIX / "address_in_use.log").read_text())
+    (tmp_path / "cases.yaml").write_text(f"""\
+- {{id: toy, nodeid: test_toy.py::test_flaky, cause: timing, failure_log: logs/toy.log, parent_sha: {sha}}}
+- {{id: port, nodeid: test_toy.py::test_flaky, cause: network, failure_log: logs/port.log, parent_sha: {sha}}}
+""")
+    scripted = ScriptedLLM(["network, timing, concurrency"] * 40)
+    monkeypatch.setattr(config.Settings, "has_llm", property(lambda self: True))
+    monkeypatch.setattr(llm_mod, "make_llm", lambda settings: scripted)
+    res, _ = _main(tmp_path / "cases.yaml", tmp_path / "out", repo=str(toy_repo), llm_baseline=True)
+    s, rows = res["triage"]["summary"], res["triage"]["rows"]
+    model = getattr(scripted, "model", config.Settings().llm_model)
+    ind = f"LLM log+test source, ranked, decisive, no shortlist ({model})"
+    fus = [f"SIE hub kNN m=5 + {x} (RRF 1:1, reuses its answers) ({model})"
+           for x in ("independent decisive LLM", "LLM ranked", "kNN-shortlist LLM")]
+    assert ind in s and s[ind]["llm_tokens"] > 0
+    for f in fus:
+        assert s[f]["llm_tokens"] == 0
+        assert all(r["predicted"][0] in {"network", "timing", "concurrency", "environment"}
+                   for r in rows if r["classifier"] == f)
+    for old in (f"LLM log+test source, ranked ({model})", f"SIE kNN shortlist -> LLM, log + test source ({model})"):
+        assert s[old]["llm_tokens"] > 0                                  # existing rows still pay for their calls
+    bal = f"SIE hub kNN m=5 x2 + kNN-shortlist LLM + LLM ranked (RRF, balanced) ({model})"
+    assert bal in s and s[bal]["llm_tokens"] == 0
+    kwrow = f"SIE hub kNN m=5 + kNN-shortlist LLM + keywords (RRF 1:1:0.35) ({model})"
+    assert kwrow in s and s[kwrow]["llm_tokens"] == 0
+    assert scripted.calls == 7 * 2                                       # the balanced row adds no LLM calls
+
+
+def test_balanced_fusion_weights_sie_like_both_llm_reads_together():
+    from heisenhound.bench import fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    sl = rk = lambda c: ["timing", "environment", "concurrency"]
+    # 1:1:1: timing 1/3+1/2+1/2 = 1.33 beats environment 1/2+1/3+1/3 = 1.17, so two agreeing LLM reads
+    # outvote the kNN. 2:1:1: both score 5/3 exactly and the tie goes to the first classifier (hub kNN).
+    assert fused_classifier(hub, sl, rk)(None)[0] == "timing"
+    assert fused_classifier(hub, sl, rk, weights=(2.0, 1.0, 1.0))(None)[0] == "environment"
+
+
+def test_keyword_voter_breaks_hub_llm_ties_but_cannot_outvote_an_agreement():
+    from heisenhound.bench import KEYWORD_W, fused_classifier
+    hub = lambda c: ["environment", "timing", "concurrency"]
+    llm = lambda c: ["timing", "environment", "concurrency"]
+    kw_timing = lambda c: ["timing", "concurrency"]
+    no_kw = lambda c: []                                          # keyword_classifier abstains on no match
+    # mirrored hub/LLM rankings tie exactly; without keywords the tie goes to hub kNN
+    assert fused_classifier(hub, llm, no_kw, weights=(1, 1, KEYWORD_W))(None)[0] == "environment"
+    assert fused_classifier(hub, llm, kw_timing, weights=(1, 1, KEYWORD_W))(None)[0] == "timing"
+    # when hub and LLM agree, a 0.35 keyword vote for another label can't flip rank 1
+    agree = lambda c: ["environment", "timing", "concurrency"]
+    kw_conc = lambda c: ["concurrency"]
+    assert fused_classifier(hub, agree, kw_conc, weights=(1, 1, KEYWORD_W))(None)[0] == "environment"

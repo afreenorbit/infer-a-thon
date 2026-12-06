@@ -64,3 +64,28 @@ def test_llm_pick_from_shortlist_orders_by_llm_then_shortlist_then_rest():
     assert "network" in llm.prompts[0][1] and "TimeoutError" in llm.prompts[0][1]
     # garbage answer: the SIE shortlist order is the fallback
     assert llm_pick_from_shortlist(ScriptedLLM(["??"]), "x", ["timing", "network", "concurrency"])[:3] == ["timing", "network", "concurrency"]
+
+
+def test_llm_provider_sie_uses_sie_key_and_ignores_stale_openai_settings(tmp_path, monkeypatch):
+    from heisenhound.config import SIE_LLM_BASE_URL, SIE_LLM_DEFAULT_MODEL, Settings
+    for v in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "CLAUDE_API_KEY", "GROQ_API_KEY",
+              "SIE_LLM_BASE_URL", "SIE_LLM_MODEL"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "sie")
+    monkeypatch.setenv("SIE_API_KEY", "sie-key")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.openai.com/v1")  # typical stale .env values
+    monkeypatch.setenv("LLM_MODEL", "gpt-4.1")
+    monkeypatch.setenv("CLAUDE_API_KEY", "claude-key")
+    s = Settings.from_env(dotenv=None)
+    assert s.has_llm and s.claude_api_key == ""
+    assert (s.llm_base_url, s.llm_api_key, s.llm_model) == (SIE_LLM_BASE_URL, "sie-key", SIE_LLM_DEFAULT_MODEL)
+    monkeypatch.setenv("SIE_LLM_MODEL", "Qwen/Qwen3.5-4B")
+    assert Settings.from_env(dotenv=None).llm_model == "Qwen/Qwen3.5-4B"
+
+
+def test_llm_provider_sie_without_sie_key_is_not_configured(monkeypatch):
+    from heisenhound.config import Settings
+    for v in ("SIE_API_KEY", "CLAUDE_API_KEY", "GROQ_API_KEY", "LLM_API_KEY"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "sie")
+    assert not Settings.from_env(dotenv=None).has_llm

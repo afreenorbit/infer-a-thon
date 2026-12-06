@@ -43,6 +43,8 @@ CAUSE_LABELS: dict[str, str] = {
 DESCRIPTION_TO_CAUSE = {v: k for k, v in CAUSE_LABELS.items()}
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+SIE_LLM_BASE_URL = "https://api.superlinked.com/v1"  # LLM_PROVIDER=sie
+SIE_LLM_DEFAULT_MODEL = "Qwen/Qwen3.8-27B-FP8"
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 STATE_DIR = ".heisenhound"
@@ -94,7 +96,14 @@ class Settings:
             load_dotenv(dotenv)
         e = os.environ.get
         llm_base, llm_key, llm_model = e("LLM_BASE_URL", ""), e("LLM_API_KEY", ""), e("LLM_MODEL", "")
-        if not llm_key and e("GROQ_API_KEY"):  # Groq shortcut: OpenAI-compatible endpoint
+        provider = e("LLM_PROVIDER", "")
+        if provider == "sie":
+            # SIE-hosted LLM over SIE's OpenAI-compatible endpoint, authenticated with SIE_API_KEY.
+            # Ignores LLM_BASE_URL / LLM_MODEL, which usually still point at OpenAI in .env.
+            llm_key = e("SIE_API_KEY", "")
+            llm_base = e("SIE_LLM_BASE_URL", SIE_LLM_BASE_URL)
+            llm_model = e("SIE_LLM_MODEL", SIE_LLM_DEFAULT_MODEL)
+        elif not llm_key and e("GROQ_API_KEY"):  # Groq shortcut: OpenAI-compatible endpoint
             llm_key = e("GROQ_API_KEY", "")
             llm_base = llm_base or GROQ_BASE_URL
             llm_model = llm_model or GROQ_DEFAULT_MODEL
@@ -109,7 +118,7 @@ class Settings:
             pytest_extra_args=shlex.split(e("PYTEST_EXTRA_ARGS", "--runslow")),
             # Claude (official anthropic SDK) wins over the OpenAI-compatible endpoint when set.
             # LLM_PROVIDER=openai forces the other one.
-            claude_api_key="" if e("LLM_PROVIDER") == "openai" else e("CLAUDE_API_KEY", ""),
+            claude_api_key="" if provider in ("openai", "sie") else e("CLAUDE_API_KEY", ""),
             claude_model=e("CLAUDE_MODEL", "claude-opus-5-5"),
             claude_effort=e("CLAUDE_EFFORT", "medium"),
             max_usd=float(e("HH_MAX_USD", "10")),
