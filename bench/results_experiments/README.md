@@ -76,6 +76,22 @@ Top-1 / top-3 out of 26 (1 case = 3.8 points) for v4–v8; v9 adds 2 cases (n=28
 28/28; table below). LLM tokens are totals over the 26 cases in v8. Runs v2–v6 are kept in git history (commit
 `f42a884`); v7–v13 are in the repo. The Claude row is one n=26 run and was not repeated at n=28.
 
+**v13 at a glance** (the current run, [triage_sie_llm_v13/SUMMARY.md](triage_sie_llm_v13/SUMMARY.md), n = 28):
+
+| | v13 |
+|---|---|
+| best row | SIE hub kNN x2 + kNN-shortlist Qwen + ranked Qwen + keywords (RRF 2:1:1:0.35), `timing` first only if 2 of 3 Qwen reads agree |
+| top-1 / top-3 | **17/28 (61%) / 26/28 (93%)**; the same fusion without the `timing` rule: 15/28 / 26/28 |
+| single sources, same run | SIE hub kNN on log + test source (0 LLM tokens): 11/28 (39%) / 23/28 (82%); Qwen alone on log + test source: 10/28 (36%) / 26/28 (93%) |
+| LLM tokens | 133,913 for the whole pass (`Qwen/Qwen3.8-27B-FP8` on SIE); the 12 fusion rows add 0 (the ones with Qwen reuse its answers through `memo_by_id`) |
+| SIE credits | 2,731.92 for the pass (key spend 23,514.78 → 26,246.70); once the run's hold cleared, 1,973,753.30 available and 0 on hold |
+| replay | 728 of 728 rows store the full ranking (`ranked`); all 12 fusion rows rebuild exactly offline |
+
+Caveats: one case is 3.6 points; v13 is the first live run of the `timing` rule (`corroborated_first`, chosen on
+v11+v12); Qwen rows move 1–10 of 28 predictions between identical runs; and the credit figure is the change in the
+key's total spend during the pass, while the 26,246.70 total also covers the other experiments, index builds and
+smoke tests on the same key.
+
 | classifier | v4 | v5 | v6 | v7 | v8 | LLM tokens |
 |---|---|---|---|---|---|---|
 | Claude Opus, log + source, ranked (one run, [../results_hybrid](../results_hybrid/SUMMARY.md)): 13 / 23 | — | — | — | — | — | 34.2k |
@@ -164,11 +180,17 @@ names its file and every pytest `>` line appears in the test's pre-fix source. `
 - **Why `timing` comes first so often.** Pooled over v11 and v12, the 2:1:1 + keywords row put `timing` first 31 times; 13 were timing. Hub kNN is the main false source: when it says `timing` first the case is timing 2 times in 16 (its rank-1 `timing` is right 1 time in 8 over the 28 cases). The best separator is how many of the three Qwen reads that don't see the plain kNN shortlist (ranked, root-cause, independent root-cause) also say `timing` first: with 0 or 1 of 3, 0 of 11 picks were timing; with 2 or 3 of 3, 13 of 20 were.
 - **v13 row: `timing` keeps rank 1 only if at least 2 of those 3 reads agree; otherwise ranks 1 and 2 swap** (`corroborated_first`). Top-3 sets can't change. The rule came from v11+v12, so v13 is its first unseen run: on the 2:1:1 + keywords fusion it gave **17/28 top-1 (61%), 26/28 top-3** vs 15/28 for the same fusion without it, and `timing` first on 9 of 28 instead of 15. It fixed `mixing_clients_same_scheduler`, `compute_per_key` and `pause_while_spilling` and broke `flaky_connect_recover_with_retry` (timing; only 1 of 3 reads said timing). On plain 2:1:1 it gave 16/28 vs 14/28. On the stored v9–v12 answers the same rule would have given 2:1:1 18, 15, 18 and 17 (vs 14 each). `task_counter` and `wall_clock` are unchanged (rank 3 and 2): at least 2 of the 3 reads say `timing` first there too (all 3 for `task_counter`; ranked and independent for `wall_clock`).
 - **Exact replay.** v13 is the first run whose rows store the full ranking (`ranked`, 728 of 728 rows; v12 and earlier have only the top 3). Rebuilding all 12 fusion rows from the saved component rankings with `bench.stored_rankings` / `replay_classifier` reproduces every saved full ranking exactly on all 28 cases. `stored_rankings` refuses files without `ranked`, so replays can no longer guess ranks 4–7.
-- **Line endings.** 19 `bench/logs/*.log` files and `tests/fixtures/real_ci_steal_twice.log` were committed with mixed CRLF/LF although `.gitattributes` says `*.log text eol=lf`, so git listed them as modified after every checkout, pull and merge. They are now stored with LF (`git add --renormalize`): no content line changed, and `clean_lines`, `query_text()` and `clue_text()` are identical for every case, so SIE cache keys are unchanged. `tests/test_repo_hygiene.py` fails if an `eol=lf` log is committed with CRLF or mixed endings again. On the
-  first pull after commit `8e02832` these 20 files update once (line endings only). A clone that still lists
+- **Line endings.** 19 `bench/logs/*.log` files and `tests/fixtures/real_ci_steal_twice.log` were committed with mixed CRLF/LF although `.gitattributes` says `*.log text eol=lf`, so git listed them as modified after every checkout, pull and merge. They are now stored with LF (`git add --renormalize`): no content line changed, and `clean_lines`, `query_text()` and `clue_text()` are identical for every case, so SIE cache keys are unchanged. That commit missed `bench/logs/get_partition.log`: `scripts/fetch_failures.py` wrote it with `write_text`, which on
+  Windows turned the CRLF of GitHub comment bodies into CR-CR-LF, and `git add --renormalize` only cleans that to CRLF.
+  Its CR bytes are now stripped (`query_text()` and `clue_text()` unchanged) and the fetcher writes LF only. The guard in
+  `tests/test_repo_hygiene.py` missed it too: it split `git ls-files --eol` on whitespace, so it never saw `eol=lf`.
+  It now splits on the TAB before the path and fails if any tracked `eol=lf` file is stored with CRLF or mixed endings.
+  On the first pull after commit `8e02832` these 20 files update once (line endings only), and `get_partition.log`
+  once more after the fix that strips its CR bytes. A clone that still lists
   them as modified can run `git checkout -- bench/logs tests/fixtures/real_ci_steal_twice.log` (this discards
   local edits to those files).
-- v13: 133,913 LLM tokens, 2,731.9 credits; 1,954,577 available afterwards (19,176 on hold).
+- v13: 133,913 LLM tokens, 2,731.92 credits (key spend 23,514.78 → 26,246.70); 1,954,577.30 available right
+  afterwards with 19,176 on hold, and about ten minutes later 1,973,753.30 available with 0 on hold.
 - **Limits of these numbers.** One LLM (`Qwen/Qwen3.8-27B-FP8`), one embedding model (`BAAI/bge-m3`) and 28 cases,
   with 1 `network` case and 4 `nondeterminism` cases. Qwen rows change 1–10 of 28 predictions between identical runs;
   SIE-only rows are deterministic. Every fusion row after v5 was designed after seeing earlier runs, so read single-run

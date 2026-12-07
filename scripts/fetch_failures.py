@@ -112,6 +112,13 @@ def failure_blocks(markdown: str) -> list[str]:
     return [b.strip() for b in blocks if FAILURE_HINT_RE.search(b) and len(b.strip()) > 80]
 
 
+def write_log(out: Path, source: str, text: str) -> None:
+    """Write `# source: ...` + the failure text with LF line endings on every OS. GitHub bodies carry CRLF,
+    and `write_text` on Windows turns each LF into CRLF again; that left CR-CR-LF in a committed log."""
+    body = f"# source: {source}\n{text}\n".replace("\r\n", "\n").replace("\r", "\n")
+    out.write_bytes(body.encode("utf-8"))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cases")
@@ -143,7 +150,7 @@ def main() -> int:
                 blocks = failure_blocks(body)
                 if blocks:
                     text = "\n\n".join(blocks)[:20000]
-                    out.write_text(f"# source: {url}\n{text}\n", encoding="utf-8")
+                    write_log(out, url, text)
                     found += 1
                     print(f"OK   {c['id']:45s} <- {url}")
                     break
@@ -163,7 +170,7 @@ def main() -> int:
                             hit = (f"{url} (comments)", blocks)
                             break
                 if hit:
-                    out.write_text(f"# source: {hit[0]}\n" + "\n\n".join(hit[1])[:20000] + "\n", encoding="utf-8")
+                    write_log(out, hit[0], "\n\n".join(hit[1])[:20000])
                     found += 1
                     print(f"OK   {c['id']:45s} <- {hit[0]}")
                 else:

@@ -111,6 +111,27 @@ def test_realsie_parses_shapes_and_caches(tmp_path):
     assert sie.calls == 4 and client.n == 4 and sie.cache_hits >= 4
 
 
+def test_realsie_without_cache_calls_every_time():
+    # cache_path=None turns the disk cache off (live traces must show real calls, not cache hits)
+    client = StubClient()
+    sie = RealSIE(client=client, cache_path=None)
+    sie.rerank("q", ["d0", "d1"]); sie.rerank("q", ["d0", "d1"])
+    assert client.n == 2 and sie.calls == 2 and sie.cache_hits == 0
+
+
+def test_realsie_cache_persists_on_disk_and_separates_models(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIE_RERANK_MODEL", raising=False)
+    db = tmp_path / "sie.sqlite"
+    first, second, other = StubClient(), StubClient(), StubClient()
+    want = RealSIE(client=first, cache_path=db).rerank("q", ["d0", "d1"])
+    again = RealSIE(client=second, cache_path=db)             # a new process reuses the file
+    assert again.rerank("q", ["d0", "d1"]) == want and second.n == 0 and again.cache_hits == 1
+    monkeypatch.setenv("SIE_RERANK_MODEL", "other/reranker")  # another model never gets this model's scores
+    changed = RealSIE(client=other, cache_path=db)
+    changed.rerank("q", ["d0", "d1"])
+    assert other.n == 1 and changed.calls == 1 and changed.cache_hits == 0
+
+
 def test_realsie_classify_empty_text_makes_no_call(tmp_path):
     class ExplodingClient:
         def extract(self, *a, **k):

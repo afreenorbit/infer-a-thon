@@ -1180,3 +1180,28 @@ def test_cli_bench_rejects_unknown_only_ids_with_exit_2(offline_env, tmp_path):
     r = CliRunner().invoke(app, ["bench", str(toy_cases(tmp_path)), "--offline", "--out", str(out), "--only", "toy,nope"])
     assert r.exit_code == 2 and "unknown case id" in r.output and "nope" in r.output
     assert not out.exists()                                       # nothing written on a bad argument
+
+
+def test_cli_report_renders_a_saved_report(tmp_path):
+    from heisenhound.agent import Report
+    p = tmp_path / "report.json"
+    p.write_text(json.dumps(Report(nodeid="a.py::test_x", status="no_repro", message="not confident").to_dict()),
+                 encoding="utf-8")
+    r = CliRunner().invoke(app, ["report", "--path", str(p)])
+    assert r.exit_code == 0, r.output
+    md = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "a.py::test_x" in md and "no_repro" in md and "not confident" in md
+
+
+@pytest.mark.parametrize("content, msg", [
+    (None, "no report at"),
+    ("{not json", "is not a Heisenhound report.json"),
+    ('{"status": "no_repro"}', "is not a Heisenhound report.json"),     # JSON, but not a report
+])
+def test_cli_report_fails_cleanly_on_missing_or_bad_input(tmp_path, content, msg):
+    p = tmp_path / "report.json"
+    if content is not None:
+        p.write_text(content, encoding="utf-8")
+    r = CliRunner().invoke(app, ["report", "--path", str(p)])
+    assert r.exit_code == 2 and msg in r.output
+    assert not (tmp_path / "report.md").exists()

@@ -147,7 +147,7 @@ scripts/
 bench/
   cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
   replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/), results_serverless/ (SIE Serverless re-run)
-tests/           185 tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+tests/           250 offline tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
 docs/img/        README images (generated — don't hand-edit)
 ```
 
@@ -230,6 +230,7 @@ python -m heisenhound.cli run bench/real/issue_6973/ci.log \
 | Windows specifics | CRLF patches, cp1252 console, blocked binaries | `core.autocrlf false`; CLI forces UTF-8; **Application Control blocks pandas DLLs and sometimes `heisenhound.exe`** → use `python -m heisenhound.cli` |
 | `ANTHROPIC_BASE_URL` set by a dev tool | Claude traffic rerouted | `AnthropicLLM` pins `https://api.anthropic.com` |
 | Old commits | pre-2025 distributed doesn't import with dask 2026; needs pytest-cov | e2e cases are 2025–2026 or open issues on current main |
+| Logs fetched on Windows | `bench/logs/get_partition.log` held CR-CR-LF (`write_text` re-expanded GitHub's CRLF); `git add --renormalize` only cleans that to CRLF, and the EOL guard never fired (it split `git ls-files --eol` on spaces, cutting `attr/text eol=lf`) | CR bytes stripped (same `query_text()`); `fetch_failures.write_log` writes LF only; `test_repo_hygiene.parse_eol_line` splits on the TAB |
 
 ## 7. What to do next (in priority order)
 

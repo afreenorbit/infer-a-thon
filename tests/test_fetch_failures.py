@@ -33,6 +33,13 @@ def test_get_comments_uses_the_cache_without_network(tmp_path, monkeypatch):
     assert ff.get_comments("dask/distributed", 123) == ["cached body"]
 
 
+def test_write_log_stores_lf_only(tmp_path):
+    # GitHub bodies use CRLF; on Windows write_text re-expanded them to CR-CR-LF (bench/logs/get_partition.log)
+    out = tmp_path / "case.log"
+    ff.write_log(out, "https://github.com/o/r/pull/1", "E   assert 1 == 2\r\nnext line\rlast line")
+    assert out.read_bytes() == b"# source: https://github.com/o/r/pull/1\nE   assert 1 == 2\nnext line\nlast line\n"
+
+
 SRC = "def test_get_partition(c, s):\n    result = f()\n    assert_frame_equal(expected, result)\n"
 BLOCK = ("```\n>           assert_frame_equal(expected, result)\n\ndistributed\\shuffle\\tests\\test_shuffle_extension.py:279:\n"
          "E   AssertionError: DataFrame.index are different\nE   [left]:  Int64Index([3, 3, 7])\n```")
