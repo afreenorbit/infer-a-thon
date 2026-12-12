@@ -1,0 +1,12 @@
+diff --git a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+index 859f486d5..a3ce680a1 100644
+--- a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
++++ b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+@@ -493,6 +493,7 @@ void testStopTimeSimple() throws InterruptedException {
+     void testSuspend() throws InterruptedException {
+         // Watch out comparing measurements from System.currentTimeMillis() vs. System.nanoTime()
+         final StopWatch watch = StopWatch.createStarted();
++        Thread.sleep(20); // heisenhound-repro
+         final long testStartMillis = System.currentTimeMillis();
+         final long testStartNanos = System.nanoTime();
+         final Instant testStartInstant = Instant.ofEpochMilli(testStartMillis);

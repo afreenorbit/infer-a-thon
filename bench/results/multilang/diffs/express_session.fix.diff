@@ -1,0 +1,17 @@
+diff --git a/session/cookie.js b/session/cookie.js
+index a8b4e57..f006729 100644
+--- a/session/cookie.js
++++ b/session/cookie.js
+@@ -92,6 +92,12 @@ Cookie.prototype = {
+     this.expires = typeof ms === 'number'
+       ? new Date(Date.now() + ms)
+       : ms;
++
++    // record the requested max-age exactly, rather than re-deriving it from
++    // `expires - Date.now()`, which drifts if the clock ticks in between
++    if (typeof ms === 'number') {
++      this.originalMaxAge = ms
++    }
+   },
+ 
+   /**

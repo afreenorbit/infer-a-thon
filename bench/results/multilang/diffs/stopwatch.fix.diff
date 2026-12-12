@@ -1,0 +1,22 @@
+diff --git a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+index 859f486d5..0c4be1858 100644
+--- a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
++++ b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+@@ -496,12 +496,16 @@ void testSuspend() throws InterruptedException {
+         final long testStartMillis = System.currentTimeMillis();
+         final long testStartNanos = System.nanoTime();
+         final Instant testStartInstant = Instant.ofEpochMilli(testStartMillis);
++        // Restart the watch so that its measured interval lies inside [testStartNanos, testSuspendNanos].
++        watch.reset();
++        watch.start();
+         final Duration sleepDuration = MIN_DURATION;
+         final long sleepMillis = sleepDuration.toMillis();
+         sleepPlus1(sleepDuration);
+         final long testSuspendMillis = System.currentTimeMillis();
+-        final long testSuspendNanos = System.nanoTime();
+         watch.suspend();
++        // Capture after suspend so the test interval encloses the watch interval.
++        final long testSuspendNanos = System.nanoTime();
+         final long testSuspendTimeNanos = testSuspendNanos - testStartNanos;
+         // See sleepPlus1
+         final Duration testSuspendDuration = Duration.ofNanos(testSuspendTimeNanos).plusMillis(1);

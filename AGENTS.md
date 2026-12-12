@@ -27,7 +27,10 @@ reproducer calls"), $0.36; apache/commons-collections `EmptyPropertiesTest#testS
 `catch` is blocked as "destroying state" in reproducers (commons-collections repro #1). Classpath for the Java runs:
 `~/heisenhound-work/java2_cp.txt`. Images for these cases and the prompt-only comparison:
 `python scripts/make_multilang_images.py` (adapters diagram, evidence bars, vs-upstream table, side-by-side diffs,
-CLI runs as SVG; it reuses the palette and colouring rules of `make_readme_images.py`).
+CLI runs as SVG; it reuses the palette and colouring rules of `make_readme_images.py`). Code per case:
+`python scripts/export_multilang_code.py` -> `bench/results/multilang/{CODE.md,diffs/}` + README block between
+the `multilang-code` markers. Java toy e2e (`tests/test_agent_java.py`) found that `@org.junit.jupiter.api.Disabled`
+and static-import `assumeTrue(false)` passed the Java skip rule; fixed in `langs._java` + test.
 
 **Prompt-only baseline (2026-12-12), one case:** `bench/results/prompt_only/SUMMARY.md`. Claude Opus 5.5 + dask's own
 flaky-test skill (`scripts/prompt_only_agent.py`, $0.31) changed `actor.py`, verified 3,750 green runs, but its fix
@@ -171,7 +174,8 @@ scripts/
 bench/
   cases.yaml (59 labelled), logs/ (26 with real failure text), real/ (open-issue CI logs),
   replay/ (hand-written diffs), results/ (SUMMARY.md, triage/retrieval json, runs/, safety/, approval/), results_serverless/ (SIE Serverless re-run)
-tests/           250 offline tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process)
+tests/           offline tests; toy_repo/ (seeded flaky test), toy_repo_hang/ (hang + child process),
+                 toy_repo_js/ (node:test), toy_repo_java/ (JUnit 5, javac + console jar)
 docs/img/        README images (generated — don't hand-edit)
 ```
 

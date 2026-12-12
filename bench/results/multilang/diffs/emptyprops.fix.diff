@@ -1,0 +1,20 @@
+diff --git a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+index 90ac04f9..5b36f00e 100644
+--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
++++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+@@ -313,10 +313,13 @@ public class EmptyPropertiesTest {
+         // expected
+         final ByteArrayOutputStream expected = new ByteArrayOutputStream();
+         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);
+-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());
++        // Properties.store() writes the current date as the 2nd comment line; ignore it.
++        final java.util.function.Function<ByteArrayOutputStream, byte[]> stripDate = b -> new String(b.toByteArray(), StandardCharsets.ISO_8859_1)
++            .replaceFirst("\\A(#[^\\r\\n]*\\R)#[^\\r\\n]*\\R", "$1").getBytes(StandardCharsets.ISO_8859_1);
++        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));
+         expected.reset();
+         new Properties().store(new PrintStream(expected), comments);
+-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());
++        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));
+     }
+ 
+     @Test

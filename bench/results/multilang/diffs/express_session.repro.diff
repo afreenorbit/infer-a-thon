@@ -1,0 +1,15 @@
+diff --git a/test/session.js b/test/session.js
+index c0f1716..ed7f0ea 100644
+--- a/test/session.js
++++ b/test/session.js
+@@ -1896,7 +1896,11 @@ describe('session()', function(){
+ 
+       describe('.originalMaxAge', function () {
+         it('should equal original maxAge', function (done) {
++          var _realNow = Date.now // heisenhound-repro
++          var _fakeT = _realNow() // heisenhound-repro
++          Date.now = function () { return _fakeT++ } // heisenhound-repro
+           var server = createServer({ cookie: { maxAge: 2000 } }, function (req, res) {
++            Date.now = _realNow // heisenhound-repro
+             res.end(JSON.stringify(req.session.cookie.originalMaxAge))
+           })

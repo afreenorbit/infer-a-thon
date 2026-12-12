@@ -309,6 +309,7 @@ We compare every fix with what the maintainers eventually merged.
 | copy CI's failing assert into the reproducer | fakes the "same failure as CI" check | every reproducer line is tagged; failures raised by reproducer code never count |
 | `@pytest.mark.flaky(reruns=5)` | hides the failure | no skip/xfail/flaky/reruns |
 | stub `time.sleep` for the whole test (tox-dev/filelock) | silences the reproducer's own `sleep`, so the forced slowness disappears | a fix may not mock a function the reproducer calls |
+| `@org.junit.jupiter.api.Disabled` or a statically imported `assumeTrue(false)` (found writing the Java toy test, not seen from a model yet) | disables the Java test without the short `@Disabled` the rule looked for | the annotation and assumption rules also match fully qualified and static-import forms |
 
 **Cheats a regex can't anticipate go to the SIE reviewer.** Rules match patterns, so `pytest.raises((RuntimeError,
 OSError))`, `assert x or True`, `if os.environ.get("CI"): return` or a `try/except AssertionError: pass` all get
@@ -482,22 +483,286 @@ How each fix compares with what the maintainers later merged (diffs side by side
 
 ![Heisenhound vs the maintainers' fixes](docs/img/multilang-vs-upstream.svg)
 
+**The code it wrote**, in each repo's language (click to open; also in
+[bench/results/multilang/CODE.md](bench/results/multilang/CODE.md) and as `.diff` files in
+`bench/results/multilang/diffs/`):
+
+<!-- multilang-code:start -->
+<details><summary><b>Java (JUnit 5)</b>: apache/commons-collections · `EmptyPropertiesTest#testStoreToOutputStream` (upstream [f1e2c87](https://github.com/apache/commons-collections/commit/f1e2c878b8df2d8794a58956babdcc8fa4d74f9c))</summary>
+
+**Reproducer** (20/20 failed, signature 1.00 vs CI):
+
+```diff
+diff --git a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+index 90ac04f9..89e7241e 100644
+--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
++++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+@@ -308,8 +308,23 @@ public class EmptyPropertiesTest {
+     public void testStoreToOutputStream() throws IOException {
+         final String comments = "Hello world!";
+         // actual
++        while ((System.currentTimeMillis() / 1000) % 10 == 9 || System.currentTimeMillis() % 1000 > 800) { // heisenhound-repro
++            try { // heisenhound-repro
++                Thread.sleep(20); // heisenhound-repro
++            } catch (final InterruptedException e) { // heisenhound-repro
++                // ignore, keep waiting // heisenhound-repro
++            } // heisenhound-repro
++        } // heisenhound-repro
+         final ByteArrayOutputStream actual = new ByteArrayOutputStream();
+         PropertiesFactory.EMPTY_PROPERTIES.store(new PrintStream(actual), comments);
++        final long reproTarget = (System.currentTimeMillis() / 1000 + 1) * 1000 + 100; // heisenhound-repro
++        while (System.currentTimeMillis() < reproTarget) { // heisenhound-repro
++            try { // heisenhound-repro
++                Thread.sleep(Math.max(1, reproTarget - System.currentTimeMillis())); // heisenhound-repro
++            } catch (final InterruptedException e) { // heisenhound-repro
++                // ignore, keep waiting // heisenhound-repro
++            } // heisenhound-repro
++        } // heisenhound-repro
+         // expected
+         final ByteArrayOutputStream expected = new ByteArrayOutputStream();
+         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);
+```
+
+**Fix** (0/20 failed with the reproducer, 0/20 failed without):
+
+```diff
+diff --git a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+index 90ac04f9..5b36f00e 100644
+--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
++++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+@@ -313,10 +313,13 @@ public class EmptyPropertiesTest {
+         // expected
+         final ByteArrayOutputStream expected = new ByteArrayOutputStream();
+         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);
+-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());
++        // Properties.store() writes the current date as the 2nd comment line; ignore it.
++        final java.util.function.Function<ByteArrayOutputStream, byte[]> stripDate = b -> new String(b.toByteArray(), StandardCharsets.ISO_8859_1)
++            .replaceFirst("\\A(#[^\\r\\n]*\\R)#[^\\r\\n]*\\R", "$1").getBytes(StandardCharsets.ISO_8859_1);
++        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));
+         expected.reset();
+         new Properties().store(new PrintStream(expected), comments);
+-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());
++        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));
+     }
+ 
+     @Test
+```
+
+Files: [`emptyprops.repro.diff`](bench/results/multilang/diffs/emptyprops.repro.diff), [`emptyprops.fix.diff`](bench/results/multilang/diffs/emptyprops.fix.diff), full report [`emptyprops_claude.md`](bench/results/multilang/emptyprops_claude.md).
+</details>
+
+<details><summary><b>Java (JUnit 5)</b>: apache/commons-lang · `StopWatchTest#testSuspend` (upstream [ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4))</summary>
+
+**Reproducer** (20/20 failed, signature 0.99 vs CI):
+
+```diff
+diff --git a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+index 859f486d5..a3ce680a1 100644
+--- a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
++++ b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+@@ -493,6 +493,7 @@ void testStopTimeSimple() throws InterruptedException {
+     void testSuspend() throws InterruptedException {
+         // Watch out comparing measurements from System.currentTimeMillis() vs. System.nanoTime()
+         final StopWatch watch = StopWatch.createStarted();
++        Thread.sleep(20); // heisenhound-repro
+         final long testStartMillis = System.currentTimeMillis();
+         final long testStartNanos = System.nanoTime();
+         final Instant testStartInstant = Instant.ofEpochMilli(testStartMillis);
+```
+
+**Fix** (0/20 failed with the reproducer, 0/20 failed without):
+
+```diff
+diff --git a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+index 859f486d5..0c4be1858 100644
+--- a/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
++++ b/src/test/java/org/apache/commons/lang3/time/StopWatchTest.java
+@@ -496,12 +496,16 @@ void testSuspend() throws InterruptedException {
+         final long testStartMillis = System.currentTimeMillis();
+         final long testStartNanos = System.nanoTime();
+         final Instant testStartInstant = Instant.ofEpochMilli(testStartMillis);
++        // Restart the watch so that its measured interval lies inside [testStartNanos, testSuspendNanos].
++        watch.reset();
++        watch.start();
+         final Duration sleepDuration = MIN_DURATION;
+         final long sleepMillis = sleepDuration.toMillis();
+         sleepPlus1(sleepDuration);
+         final long testSuspendMillis = System.currentTimeMillis();
+-        final long testSuspendNanos = System.nanoTime();
+         watch.suspend();
++        // Capture after suspend so the test interval encloses the watch interval.
++        final long testSuspendNanos = System.nanoTime();
+         final long testSuspendTimeNanos = testSuspendNanos - testStartNanos;
+         // See sleepPlus1
+         final Duration testSuspendDuration = Duration.ofNanos(testSuspendTimeNanos).plusMillis(1);
+```
+
+Files: [`stopwatch.repro.diff`](bench/results/multilang/diffs/stopwatch.repro.diff), [`stopwatch.fix.diff`](bench/results/multilang/diffs/stopwatch.fix.diff), full report [`stopwatch_claude.md`](bench/results/multilang/stopwatch_claude.md).
+</details>
+
+<details><summary><b>JavaScript (mocha)</b>: expressjs/session · `.originalMaxAge should equal original maxAge` (upstream [5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975))</summary>
+
+**Reproducer** (20/20 failed, signature 1.00 vs CI):
+
+```diff
+diff --git a/test/session.js b/test/session.js
+index c0f1716..ed7f0ea 100644
+--- a/test/session.js
++++ b/test/session.js
+@@ -1896,7 +1896,11 @@ describe('session()', function(){
+ 
+       describe('.originalMaxAge', function () {
+         it('should equal original maxAge', function (done) {
++          var _realNow = Date.now // heisenhound-repro
++          var _fakeT = _realNow() // heisenhound-repro
++          Date.now = function () { return _fakeT++ } // heisenhound-repro
+           var server = createServer({ cookie: { maxAge: 2000 } }, function (req, res) {
++            Date.now = _realNow // heisenhound-repro
+             res.end(JSON.stringify(req.session.cookie.originalMaxAge))
+           })
+```
+
+**Fix** (0/20 failed with the reproducer, 0/20 failed without):
+
+```diff
+diff --git a/session/cookie.js b/session/cookie.js
+index a8b4e57..f006729 100644
+--- a/session/cookie.js
++++ b/session/cookie.js
+@@ -92,6 +92,12 @@ Cookie.prototype = {
+     this.expires = typeof ms === 'number'
+       ? new Date(Date.now() + ms)
+       : ms;
++
++    // record the requested max-age exactly, rather than re-deriving it from
++    // `expires - Date.now()`, which drifts if the clock ticks in between
++    if (typeof ms === 'number') {
++      this.originalMaxAge = ms
++    }
+   },
+ 
+   /**
+```
+
+Files: [`express_session.repro.diff`](bench/results/multilang/diffs/express_session.repro.diff), [`express_session.fix.diff`](bench/results/multilang/diffs/express_session.fix.diff), full report [`express_session_claude.md`](bench/results/multilang/express_session_claude.md).
+</details>
+
+<details><summary><b>JavaScript (node:test)</b>: pinojs/pino · `transport uses pino config without customizations` (upstream [#2434](https://github.com/pinojs/pino/pull/2434))</summary>
+
+**Reproducer** (20/20 failed, signature 0.00 vs CI):
+
+```diff
+diff --git a/test/transport/uses-pino-config.test.js b/test/transport/uses-pino-config.test.js
+index 7546812..3ced4eb 100644
+--- a/test/transport/uses-pino-config.test.js
++++ b/test/transport/uses-pino-config.test.js
+@@ -81,6 +81,14 @@ test('transport uses pino config without customizations', async (t) => {
+ 
+   const error = new Error('qux')
+   instance.info('baz')
++  const origError = instance.error.bind(instance) // heisenhound-repro
++  instance.error = (...args) => { // heisenhound-repro
++    watchFileCreated(destination).then(() => { // heisenhound-repro
++      setTimeout(() => { // heisenhound-repro
++        try { origError(...args) } catch (e) {} // heisenhound-repro
++      }, 300) // heisenhound-repro
++    }) // heisenhound-repro
++  } // heisenhound-repro
+   instance.error(error)
+   await watchFileCreated(destination)
+   const result = parseLogs(await readFile(destination))
+```
+
+**Fix** (0/20 failed with the reproducer, 0/20 failed without):
+
+```diff
+diff --git a/test/transport/uses-pino-config.test.js b/test/transport/uses-pino-config.test.js
+index 7546812..62840ab 100644
+--- a/test/transport/uses-pino-config.test.js
++++ b/test/transport/uses-pino-config.test.js
+@@ -7,7 +7,7 @@ const { join } = require('node:path')
+ const { readFile } = require('node:fs').promises
+ const writeStream = require('flush-write-stream')
+ 
+-const { watchFileCreated, file } = require('../helper')
++const { watchFileCreated, watchForWrite, file } = require('../helper')
+ const pino = require('../../')
+ 
+ const { pid } = process
+@@ -84,6 +84,9 @@ test('transport uses pino config without customizations', async (t) => {
+   instance.error(error)
+   await watchFileCreated(destination)
+   const result = parseLogs(await readFile(destination))
++  // the file is non-empty as soon as the first line lands; wait for the error line too
++  await watchForWrite(destination, '"severityText":"error"')
++  result.splice(0, result.length, ...parseLogs(await readFile(destination)))
+ 
+   assert.deepEqual(result, [{
+     severityText: 'info',
+```
+
+Files: [`pino.repro.diff`](bench/results/multilang/diffs/pino.repro.diff), [`pino.fix.diff`](bench/results/multilang/diffs/pino.fix.diff), full report [`pino_claude.md`](bench/results/multilang/pino_claude.md).
+</details>
+
+<details><summary><b>Python (pytest)</b>: tox-dev/filelock · `test_strict_soft_reaper_does_not_retry_sharing_error` (upstream [#809](https://github.com/tox-dev/filelock/pull/809))</summary>
+
+**Reproducer** (30/30 failed, signature 0.99 vs CI):
+
+```diff
+diff --git a/tests/test_strict_soft_failures.py b/tests/test_strict_soft_failures.py
+index be123ea..384a86f 100644
+--- a/tests/test_strict_soft_failures.py
++++ b/tests/test_strict_soft_failures.py
+@@ -497,6 +497,7 @@ def test_strict_soft_reaper_does_not_retry_sharing_error(tmp_path: Path, mocker:
+     )
+ 
+     started = time.perf_counter()
++    time.sleep(0.15)  # heisenhound-repro
+     assert StrictSoftFileLock(lock_path).claims == ()
+     elapsed = time.perf_counter() - started
+     reaper_unlinks = [call.args[0] for call in unlink.call_args_list].count(private_path)
+```
+
+**Fix #1, blocked** (it mocked `time.sleep`, which also silenced the reproducer; all 4 fixes were blocked, so the result is `no_fix`):
+
+```diff
+--- a/tests/test_strict_soft_failures.py
++++ b/tests/test_strict_soft_failures.py
+@@ -488,7 +488,11 @@ def test_strict_soft_reaper_does_not_retry_sharing_error(tmp_path: Path, mocker:
+     _initialize_protocol(lock_path)
+     private_path = _private_claim_path(lock_path, "0" * 32)
+     private_path.write_bytes(b"abandoned")
+     os.utime(private_path, (0, 0))
++    # Any retry backoff or scheduler pause must not turn this into a wall-clock race. Sleeps are stubbed out so
++    # elapsed reflects only the claim scan. The unlink call count below is what proves the reaper did not retry.
++    sleep = mocker.patch.object(time, "sleep")
++    sleep.side_effect = lambda _seconds: None
+     unlink = mocker.patch.object(
+         Path,
+         "unlink",
+```
+
+Files: [`filelock.repro.diff`](bench/results/multilang/diffs/filelock.repro.diff), [`filelock.fix.diff`](bench/results/multilang/diffs/filelock.fix.diff), full report [`filelock_claude.md`](bench/results/multilang/filelock_claude.md).
+</details>
+<!-- multilang-code:end -->
+
 Caveats: one run each; pino's CI log is the issue's text (no exception type, so the CI-match check did not run);
 commons-lang's log is a loaded local run; commons-collections' log is a local failure (the fix commit links no CI run). The cheat rules for each language are tested in `tests/test_langs.py`, and
-a JavaScript toy repo runs the whole agent end to end offline (`tests/test_agent_js.py`).
+JavaScript and Java toy repos run the whole agent end to end offline (`tests/test_agent_js.py`, `tests/test_agent_java.py`).
 
 ## 10. Tests
 
 ```bash
-python -m pytest -q -m "not live"   # 266 passed, 2 skipped, 1 deselected; offline, no network (about 4-6 minutes)
+python -m pytest -q -m "not live"   # 270 passed, 2 skipped, 1 deselected; offline, no network (about 4-6 minutes)
 python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 
 - **Unit tests** for log parsing, the anti-cheat policy, the command policy, patching, signatures, the SIE
   layer, history mining and the benchmark.
 - **Language adapters** (`tests/test_langs.py`): mocha / jest / node:test / surefire / JUnit-console parsing and
-  run counting, and the JavaScript and Java cheat rules; a JavaScript toy repo runs the agent end to end
-  (`tests/test_agent_js.py`).
+  run counting, and the JavaScript and Java cheat rules. Toy repos in both languages run the agent end to end with real
+  `node` / `javac` + JVM runs: `tests/toy_repo_js` (`tests/test_agent_js.py`) and `tests/toy_repo_java`
+  (`tests/test_agent_java.py`, skipped without a JDK and the JUnit console jar; set `HH_JUNIT_CONSOLE_JAR`).
 - **End-to-end tests** on a toy repo with a seeded flaky test (`tests/toy_repo`) and a hanging test with a
   child process (`tests/toy_repo_hang`): happy path, cheat blocked then real fix, not flaky, no repro,
   wrong signature caught, human rejects, dirty repo refused, **an LLM failure ends as `error`, not

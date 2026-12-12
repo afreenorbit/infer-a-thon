@@ -151,6 +151,19 @@ def test_java_cheats_are_blocked():
     assert check_patch(ok, additive_only=True, lang=java).allowed
 
 
+
+def test_java_qualified_and_static_import_cheats_are_blocked():
+    """Seen while writing the Java toy e2e test: the annotation rule only matched `@Disabled`, so the fully
+    qualified form and a statically imported assumption slipped through."""
+    java = langs.get("java")
+    for line in ["    @org.junit.jupiter.api.Disabled(\"flaky\")", "    @org.junit.Ignore",
+                 "    @org.junitpioneer.jupiter.RetryingTest(3)", "        assumeTrue(false);",
+                 "        assumingThat(isCi, () -> {});"]:
+        assert not check_patch(diff("src/test/java/A.java", [line]), lang=java).allowed, line
+    for line in ["        Thread.sleep(50); // heisenhound-repro", "        boolean assumed = presumeTrue(x);",
+                 "        helper.assumeTrue(x);"]:
+        assert check_patch(diff("src/test/java/A.java", [line]), lang=java).allowed, line
+
 def test_python_policy_unchanged_by_default():
     py = diff("tests/test_x.py", ["    time.sleep(1)  # heisenhound-repro"])
     assert check_patch(py, additive_only=True).allowed

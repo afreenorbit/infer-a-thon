@@ -1,0 +1,23 @@
+diff --git a/test/transport/uses-pino-config.test.js b/test/transport/uses-pino-config.test.js
+index 7546812..62840ab 100644
+--- a/test/transport/uses-pino-config.test.js
++++ b/test/transport/uses-pino-config.test.js
+@@ -7,7 +7,7 @@ const { join } = require('node:path')
+ const { readFile } = require('node:fs').promises
+ const writeStream = require('flush-write-stream')
+ 
+-const { watchFileCreated, file } = require('../helper')
++const { watchFileCreated, watchForWrite, file } = require('../helper')
+ const pino = require('../../')
+ 
+ const { pid } = process
+@@ -84,6 +84,9 @@ test('transport uses pino config without customizations', async (t) => {
+   instance.error(error)
+   await watchFileCreated(destination)
+   const result = parseLogs(await readFile(destination))
++  // the file is non-empty as soon as the first line lands; wait for the error line too
++  await watchForWrite(destination, '"severityText":"error"')
++  result.splice(0, result.length, ...parseLogs(await readFile(destination)))
+ 
+   assert.deepEqual(result, [{
+     severityText: 'info',

@@ -1,0 +1,19 @@
+diff --git a/test/transport/uses-pino-config.test.js b/test/transport/uses-pino-config.test.js
+index 7546812..3ced4eb 100644
+--- a/test/transport/uses-pino-config.test.js
++++ b/test/transport/uses-pino-config.test.js
+@@ -81,6 +81,14 @@ test('transport uses pino config without customizations', async (t) => {
+ 
+   const error = new Error('qux')
+   instance.info('baz')
++  const origError = instance.error.bind(instance) // heisenhound-repro
++  instance.error = (...args) => { // heisenhound-repro
++    watchFileCreated(destination).then(() => { // heisenhound-repro
++      setTimeout(() => { // heisenhound-repro
++        try { origError(...args) } catch (e) {} // heisenhound-repro
++      }, 300) // heisenhound-repro
++    }) // heisenhound-repro
++  } // heisenhound-repro
+   instance.error(error)
+   await watchFileCreated(destination)
+   const result = parseLogs(await readFile(destination))

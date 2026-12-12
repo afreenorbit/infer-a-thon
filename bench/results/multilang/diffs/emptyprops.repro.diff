@@ -1,0 +1,28 @@
+diff --git a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+index 90ac04f9..89e7241e 100644
+--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
++++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+@@ -308,8 +308,23 @@ public class EmptyPropertiesTest {
+     public void testStoreToOutputStream() throws IOException {
+         final String comments = "Hello world!";
+         // actual
++        while ((System.currentTimeMillis() / 1000) % 10 == 9 || System.currentTimeMillis() % 1000 > 800) { // heisenhound-repro
++            try { // heisenhound-repro
++                Thread.sleep(20); // heisenhound-repro
++            } catch (final InterruptedException e) { // heisenhound-repro
++                // ignore, keep waiting // heisenhound-repro
++            } // heisenhound-repro
++        } // heisenhound-repro
+         final ByteArrayOutputStream actual = new ByteArrayOutputStream();
+         PropertiesFactory.EMPTY_PROPERTIES.store(new PrintStream(actual), comments);
++        final long reproTarget = (System.currentTimeMillis() / 1000 + 1) * 1000 + 100; // heisenhound-repro
++        while (System.currentTimeMillis() < reproTarget) { // heisenhound-repro
++            try { // heisenhound-repro
++                Thread.sleep(Math.max(1, reproTarget - System.currentTimeMillis())); // heisenhound-repro
++            } catch (final InterruptedException e) { // heisenhound-repro
++                // ignore, keep waiting // heisenhound-repro
++            } // heisenhound-repro
++        } // heisenhound-repro
+         // expected
+         final ByteArrayOutputStream expected = new ByteArrayOutputStream();
+         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);
