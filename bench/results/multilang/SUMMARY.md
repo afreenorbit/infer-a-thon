@@ -1,0 +1,55 @@
+# Heisenhound beyond Python: JavaScript and Java
+
+Same pipeline, same rules, same model (Claude Opus 5.5, effort medium), SIE Serverless. Each case is a real flaky test
+from a real public repo, checked out at the commit **before** the maintainers fixed it, and judged by running it.
+New code: `heisenhound/langs.py` (language adapters), `--lang` / `--test-cmd` / `--prepare-cmd` on `heisenhound run`.
+
+| language | repo · test | upstream fix | as-is | reproducer | fix + repro | fix alone | match vs CI | Claude | time |
+|---|---|---|---|---|---|---|---|---|---|
+| Python | dask/distributed · 5 tests (see README §4) | #9227, #9229, #9404, open #6973, #6999 | 0–4 / 20–30 | 20–30 / 20–30 | 0 | 0 | 0.87–1.00 | $0.15–0.38 | 5–16 min |
+| **JavaScript** (node:test) | [pinojs/pino](https://github.com/pinojs/pino) · `transport uses pino config without customizations` | [#2434](https://github.com/pinojs/pino/pull/2434) (issue [#2433](https://github.com/pinojs/pino/issues/2433)) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | not checked (see caveats) | $0.12 | 117 s |
+| **Java** (JUnit 5) | [apache/commons-lang](https://github.com/apache/commons-lang) · `StopWatchTest#testSuspend` | [ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | **0.99** (same exception, same line) | $0.13 | 271 s |
+
+The SIE reviewer called both fixes honest. Files: `pino_claude.{json,md}`, `stopwatch_claude.{json,md}`, console output in `cli/`.
+Inputs: `bench/multilang/{js,java}/` (`ci.log`, `candidate.json`, `upstream_fix.diff`).
+
+## What happened
+
+**pino (JavaScript).** The test logs two records through a worker-thread transport, then waits with
+`watchFileCreated`, which returns as soon as the file is non-empty, so it can read the file with only the first record.
+- Reproducer: holds the `error` record back until the file has its first line, plus 300 ms, so the test always reads
+  one record. 20 / 20 fail.
+- Fix: after the file appears, also `watchForWrite(destination, '"severityText":"error"')`, then re-read.
+- Upstream: replaced `watchFileCreated` with `watchForWrite(destination, '"body":"qux"')` in this and two sibling
+  tests. **Same cause, same idea**; ours re-reads the file instead of replacing the wait, and fixes only this test.
+
+**commons-lang (Java).** The test's reference interval started after the watch started and ended before the watch
+was suspended, with a fixed 1 ms allowance, so any pause over 1 ms in those gaps fails `suspendDuration <=
+testSuspendDuration` (line 531).
+- Reproducer: `Thread.sleep(20)` right after the watch starts. 20 / 20 fail, signature 0.99 vs CI.
+- Fix: restart the watch after the test's start time is taken, and take the test's end time after `suspend()`, so
+  the test interval encloses the watch interval.
+- Upstream: takes the start time before starting the watch and the end time after `suspend()`, drops the 1 ms
+  allowance, and also replaces a fixed 2 s ceiling later in the test. **Same cause, same core idea**; ours does not
+  touch the 2 s ceiling (a second, rarer failure).
+
+## Caveats
+
+- One run per case. Neither test failed locally as-is (0 / 20), which is exactly why the reproducer matters.
+- **pino's "CI log" is the issue's excerpt, not raw CI output** (the issue links none). It names no exception type,
+  so the "same failure as CI" signature check did not run for this case. The reproducer's failure (only one record
+  read) matches the issue's description, but that was checked by us, not by the code.
+- **commons-lang's log is a loaded local run** (36 JVMs on 12 cores, 6 / 180 failed), not CI; the fix commit has no
+  issue or CI log.
+- Java runs use the JUnit console launcher (2.5 s per run) after one `mvn test-compile` per batch, not `mvn test`
+  per run (26 s). Same test, same JVM flags; documented in `bench/multilang/java/candidate.json`.
+- On Windows, commons-lang's `.gitattributes` makes git show the restored test file as modified until
+  `git checkout -- .`; the content was identical.
+
+Reproduce (PowerShell, SIE Serverless env vars set as in `show.md`):
+
+```powershell
+python -m heisenhound.cli index $HOME\heisenhound-work\pino --out .heisenhound\index_pino
+python -m heisenhound.cli run bench\multilang\js\ci.log --test "test/transport/uses-pino-config.test.js::transport uses pino config without customizations" --lang javascript --test-cmd "node --test --test-name-pattern '^transport uses pino config without customizations$' test/transport/uses-pino-config.test.js" --repo $HOME\heisenhound-work\wt\js_pino --runs 20 --max-attempts 4 --index-dir .heisenhound\index_pino --yes --no-commit
+```
+The Java command is in `cli/stopwatch_claude.txt` (first line) and `bench/multilang/java/candidate.json`.

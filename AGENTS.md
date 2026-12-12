@@ -10,6 +10,16 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ## 0a. Session handoff (2026-12-06, resume here)
 
+**Multi-language (2026-12-12):** `heisenhound/langs.py` adds JavaScript (mocha/jest/vitest/node:test) and Java (surefire,
+JUnit console) adapters; `run --lang/--test-cmd/--prepare-cmd`; Python path unchanged. Real cases, Claude Opus 5.5 +
+SIE Serverless (`bench/results/multilang/SUMMARY.md`): pinojs/pino `transport uses pino config without customizations`
+(pre-#2434) 0/20 → 20/20 → 0/20+0/20, $0.12; apache/commons-lang `StopWatchTest#testSuspend` (pre-ed8caf9) 0/20 → 20/20
+(sig 0.99) → 0/20+0/20, $0.13. Clones in `~/heisenhound-work/{pino,commons-lang}`, worktrees `wt/js_pino`,
+`wt/java_stopwatch`; scouted backups: undici #5550 (`wt/js_undici`), ws 726abc3 (`wt/js_ws`), commons-lang 3769c18.
+Gotchas: pino's CI log is the issue text (no exception type, so the signature check is skipped); Java runs compile once
+per batch (`--prepare-cmd mvn ... test-compile`) then use the JUnit console launcher; commons-lang's `.gitattributes`
+makes git show restored files as `M` on Windows until `git checkout -- .`; PowerShell's `R` is an alias (Invoke-History).
+
 **Prompt-only baseline (2026-12-12), one case:** `bench/results/prompt_only/SUMMARY.md`. Claude Opus 5.5 + dask's own
 flaky-test skill (`scripts/prompt_only_agent.py`, $0.31) changed `actor.py`, verified 3,750 green runs, but its fix
 fails 30/30 with the bad timing forced and 30/30 on the maintainers' race test (`test_failed_worker_before_future_update`);

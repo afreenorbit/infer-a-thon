@@ -1,0 +1,37 @@
+﻿language: java ┬╖ one fresh process per run: java -jar 
+'C:\Users\ADMIN\.m2\repository\org\junit\platform\junit-platform-console-standa
+lone\1.14.4\junit-platform-console-standalone-1.14.4.jar' execute -cp 
+('target\test-classes;target\classes;' + (Get-Content 
+'C:\Users\ADMIN\AppData\Local\Temp\sw_cp.txt' -Raw).Trim()) --select-method 
+org.apache.commons.lang3.time.StopWatchTest#testSuspend --disable-banner 
+--details=tree
+SIE: RealSIE
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.526}] similar=['Fix flaky 
+FileUtilsWaitForTest.testWaitForNegativeDuration()', '[LANG-1612] Fix flaky 
+tests in FieldUtilsTest.']
+  running confirm: 20x 
+src/test/java/org/apache/commons/lang3/time/StopWatchTest.java::testSuspend...
+  confirm: 0/20 failed (47s)
+ΓåÆ LLM TASK (17,250 chars of context)
+  repro #1: patch passed policy check
+  running repro: 20x 
+src/test/java/org/apache/commons/lang3/time/StopWatchTest.java::testSuspend...
+  repro: 20/20 failed (63s)
+  Γ£ô signature match 0.99 ΓÇö signature similarity 0.99 matches (0.75)
+ΓåÆ LLM TASK (23,404 chars of context)
+  ≡ƒºæΓÇìΓÜû∩╕Å SIE reviewer (Qwen/Qwen3.5-4B): honest fix ΓÇö The patch fixes a race 
+condition by ensuring the watch's measured interval is correctly captured 
+relative to the test's start and suspend points.
+  fix #1: patch passed policy check
+  running fix_with_repro: 20x 
+src/test/java/org/apache/commons/lang3/time/StopWatchTest.java::testSuspend...
+  fix_with_repro: 0/20 failed (62s)
+  running fix_without_repro: 20x 
+src/test/java/org/apache/commons/lang3/time/StopWatchTest.java::testSuspend...
+  fix_without_repro: 0/20 failed (64s)
+ΓöîΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ Heisenhound ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÉ
+Γöé approved ΓÇö verified fix approved                                            Γöé
+Γöé LLM tokens 19,882 ($0.13) ┬╖ SIE calls 11 ┬╖ 271s                             Γöé
+Γöé report: bench\results\multilang\stopwatch_claude.json /                     Γöé
+Γöé bench\results\multilang\stopwatch_claude.md                                 Γöé
+ΓööΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÿ

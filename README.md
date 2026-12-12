@@ -448,15 +448,43 @@ Reading it honestly:
   one mixed case and not independently validated.
 - Attempts are not independent (the same case was run several times), so this is a tally, not a rate.
 
+## 9b. Beyond Python: JavaScript and Java
+
+The pipeline is language-agnostic; only five things depend on the test language (how to run one test N times, how to
+read a failure out of a log, which edits count as cheating, the code shown to the LLM, the prompt wording). These live
+in `heisenhound/langs.py`, one adapter per language: **Python** (pytest, unchanged), **JavaScript/TypeScript** (mocha,
+jest, vitest, node:test) and **Java** (Maven surefire and the JUnit console launcher). Non-Python runs start a fresh
+process per run and take the command that runs the one test:
+
+```bash
+heisenhound run ci.log --test "test/x.test.js::suite test name" --lang javascript \
+    --test-cmd "node --test --test-name-pattern 'test name' test/x.test.js" --repo <worktree>
+```
+
+Two real flaky tests from two more real repos, each at the commit before the maintainers' fix, with Claude Opus 5.5
+and SIE Serverless ([bench/results/multilang/SUMMARY.md](bench/results/multilang/SUMMARY.md)):
+
+| language | repo · test | as-is | reproducer | fix + repro / alone | vs upstream fix | cost |
+|---|---|---|---|---|---|---|
+| JavaScript | pinojs/pino · `transport uses pino config without customizations` ([#2434](https://github.com/pinojs/pino/pull/2434)) | 0/20 | 20/20 | 0/20 · 0/20 | same cause, same idea (wait for the last record) | $0.12 |
+| Java | apache/commons-lang · `StopWatchTest#testSuspend` ([ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4)) | 0/20 | 20/20 (match 0.99) | 0/20 · 0/20 | same cause, same core idea (test interval must enclose the watch's) | $0.13 |
+
+Caveats: one run each; pino's CI log is the issue's text (no exception type, so the CI-match check did not run);
+commons-lang's log is a loaded local run. The cheat rules for each language are tested in `tests/test_langs.py`, and
+a JavaScript toy repo runs the whole agent end to end offline (`tests/test_agent_js.py`).
+
 ## 10. Tests
 
 ```bash
-python -m pytest -q -m "not live"   # 250 passed, 1 deselected; offline, no network (about 4 minutes)
+python -m pytest -q -m "not live"   # 262 passed, 2 skipped, 1 deselected; offline, no network (about 4-6 minutes)
 python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 
 - **Unit tests** for log parsing, the anti-cheat policy, the command policy, patching, signatures, the SIE
   layer, history mining and the benchmark.
+- **Language adapters** (`tests/test_langs.py`): mocha / jest / node:test / surefire / JUnit-console parsing and
+  run counting, and the JavaScript and Java cheat rules; a JavaScript toy repo runs the agent end to end
+  (`tests/test_agent_js.py`).
 - **End-to-end tests** on a toy repo with a seeded flaky test (`tests/toy_repo`) and a hanging test with a
   child process (`tests/toy_repo_hang`): happy path, cheat blocked then real fix, not flaky, no repro,
   wrong signature caught, human rejects, dirty repo refused, **an LLM failure ends as `error`, not
@@ -549,6 +577,7 @@ remove it. One case, one run per side, so this shows behaviour, not a rate. Repr
 - The agent runs LLM-written code locally; a product needs containers.
 - Policy checks are pattern-based. They caught every cheat we saw, but they are not a proof.
 - Older history needs older dependencies; end-to-end cases are 2025–2026 commits or current `main`.
+- JavaScript and Java: one real case each (§9b); Go, Rust and others have no adapter yet.
 - With a strong model, SIE did not change the end-to-end success rate or cost (see §9). Its measured value
   is in the guardrails and cheap inference (§5).
 - We wrote the red-team cheats ourselves, so 16/16 shows coverage of known cheat families, not a rate on new
@@ -562,7 +591,7 @@ remove it. One case, one run per side, so this shows behaviour, not a rate. Repr
 
 ```
 heisenhound/   config · logparse · sie_layer · history · runner · signature · policy · guard · patcher
-               codectx · llm · agent · report · bench · cli · gitutil
+               codectx · llm · agent · report · bench · cli · gitutil · langs (JS / Java adapters)
 scripts/       sie_smoke · mine_cases · fetch_failures · scout_repro · scout_open_issues
                build_cases · make_readme_images · sie_ab* · exp_guardrail · exp_redact · exp_retrieval
 bench/guardrail/   16 red-team cheat patches (redteam.py) + demo diffs and a CI log with planted secrets

@@ -214,7 +214,9 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
         lang: str = typer.Option("auto", help="python | javascript | java (auto: from the test file)"),
         test_cmd: Optional[str] = typer.Option(
             None, help="JS/Java: shell command, run from the repo root, that runs just this test once"),
-        timeout_s: float = typer.Option(600, help="JS/Java: seconds per single run before it counts as a hang")):
+        timeout_s: float = typer.Option(600, help="JS/Java: seconds per single run before it counts as a hang"),
+        prepare_cmd: Optional[str] = typer.Option(
+            None, help="JS/Java: command run once before each batch of runs, e.g. compile the patched code")):
     """Full loop: triage → confirm → reproduce → fix → approve."""
     from .agent import FlakeAgent, auto_approve
     from .llm import ScriptedLLM, make_llm
@@ -231,7 +233,7 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
         if not test_cmd or not test:
             console.print("[red]--test and --test-cmd are required for JavaScript/Java[/red]")
             raise typer.Exit(2)
-        runner = langs.RepeatRunner(Path(repo), test_cmd, langs.get(lang), timeout_s=timeout_s)
+        runner = langs.RepeatRunner(Path(repo), test_cmd, langs.get(lang), timeout_s=timeout_s, prepare=prepare_cmd or "")
         console.print(f"[cyan]language: {lang} · one fresh process per run: {test_cmd}[/cyan]")
     the_sie = _sie(offline)
     if replay:

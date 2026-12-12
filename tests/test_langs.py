@@ -75,6 +75,31 @@ def test_jest_failure_is_parsed():
     assert f.frames[0][:2] == ("test/queue.test.js", 17)
 
 
+JUNIT_CONSOLE_FAIL = """\
+Failures (1):
+  JUnit Jupiter:StopWatchTest:testSuspend()
+    MethodSource [className = 'org.apache.commons.lang3.time.StopWatchTest', methodName = 'testSuspend', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: suspendDuration PT0.14S <= testSuspendDuration PT0.13S ==> expected: <true> but was: <false>
+       org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:191)
+       org.apache.commons.lang3.time.StopWatchTest.testSuspend(StopWatchTest.java:531)
+       java.base/java.lang.reflect.Method.invoke(Method.java:565)
+
+Test run finished after 2419 ms
+[         1 tests successful      ]
+[         1 tests failed          ]
+"""
+
+
+def test_junit_console_launcher_is_parsed_and_counted():
+    java = langs.get("java")
+    [f] = java.parse_log(JUNIT_CONSOLE_FAIL, None)
+    assert f.test_name == "testSuspend" and f.exception == "AssertionFailedError"
+    assert f.frames == [("StopWatchTest.java", 531, "org.apache.commons.lang3.time.StopWatchTest.testSuspend")]
+    assert not any(e.startswith("Test run finished") for e in f.error_lines)
+    assert java.run_result(JUNIT_CONSOLE_FAIL) == (2, True)
+    assert java.run_result("[  1 tests successful ]\n[  0 tests failed ]") == (1, False)
+
+
 def test_surefire_failure_is_parsed_and_counted():
     java = langs.get("java")
     [f] = java.parse_log(SUREFIRE_FAIL, None)

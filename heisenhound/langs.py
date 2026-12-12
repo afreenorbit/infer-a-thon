@@ -82,14 +82,27 @@ class RepeatRunner:
     timeout_s: float = 600
     env: dict[str, str] | None = None
     keep_failures: int = 3
+    prepare: str = ""  # run once before each batch (e.g. compile the patched sources); a failure fails the batch
     history: list[RunStats] = field(default_factory=list)
+
+    def _shell(self, command: str) -> list[str]:
+        return ["powershell", "-NoProfile", "-NonInteractive", "-Command", command] if os.name == "nt" \
+            else ["bash", "-lc", command]
 
     def run(self, nodeid: str, count: int) -> RunStats:
         stats = RunStats(nodeid=nodeid, count=count)
         t0 = time.perf_counter()
         env = {**os.environ, "FORCE_COLOR": "0", "NO_COLOR": "1", "CI": "", **(self.env or {})}
-        cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command", self.command] if os.name == "nt" \
-            else ["bash", "-lc", self.command]
+        if self.prepare:
+            out, timed_out = _run_with_tree_kill(self._shell(self.prepare + "; exit $LASTEXITCODE" if os.name == "nt"
+                                                             else self.prepare), self.repo, env, self.timeout_s * 3)
+            if timed_out or re.search(r"BUILD FAILURE|COMPILATION ERROR|\[ERROR\]", out):
+                # The patch does not compile: nothing can run. ran == 0 makes the agent reject the attempt.
+                stats.output_tail = "\n".join(clean_lines(out)[-80:])
+                stats.seconds = time.perf_counter() - t0
+                self.history.append(stats)
+                return stats
+        cmd = self._shell(self.command)
         last_out = ""
         for _ in range(count):
             out, timed_out = _run_with_tree_kill(cmd, self.repo, env, self.timeout_s)
@@ -267,8 +280,10 @@ def _failure_from_block(title: str, body: list[str], repo, test_file_hint: str =
 
 
 def _has_signal(f: Failure) -> bool:
-    """A real failure block has a stack frame or an error/timeout line (not mocha's title-only progress list)."""
-    return bool(f.frames) or _has_error(f)
+    """A real failure block has a stack frame, an error/timeout line, or any message text (not mocha's
+    title-only progress list, whose body is just the 'N passing / N failing' counters)."""
+    return bool(f.frames) or _has_error(f) or any(
+        not re.match(r"^\d+ (passing|failing|pending)\b|^(?:#|ℹ)\s", e) for e in f.error_lines)
 
 
 def _has_error(f: Failure) -> bool:
@@ -422,18 +437,26 @@ def _javascript() -> Lang:
 # Java: Maven surefire / JUnit 4 and 5
 # ------------------------------------------------------------------------------------------
 
-JAVA_FRAME_RE = re.compile(r"^\s*at\s+(?P<fn>[\w$.<>]+)\((?P<file>[\w$]+\.java):(?P<line>\d+)\)")
-JAVA_EXC_RE = re.compile(r"^\s*(?:Caused by:\s+)?(?P<exc>(?:[a-z_][\w$]*\.)*[A-Z][\w$]*(?:Error|Exception|Failure|Failed\w*))(?::\s*(?P<msg>.*))?$")
+JAVA_FRAME_RE = re.compile(r"^\s*(?:at\s+)?(?:[\w.$-]+/)?(?P<fn>[\w$.<>]+)\((?P<file>[\w$]+\.java):(?P<line>\d+)\)")
+JAVA_EXC_RE = re.compile(r"^\s*(?:=>\s*)?(?:Caused by:\s+)?(?P<exc>(?:[a-z_][\w$]*\.)*[A-Z][\w$]*(?:Error|Exception|Failure|Failed\w*))(?::\s*(?P<msg>.*))?$")
 JAVA_TEST_HEAD = [
     re.compile(r"^\[ERROR\]\s+(?P<cls>[\w.$]+)\.(?P<m>[\w$]+)(?:\(\))?(?:\[\d+\])?\s+(?:--\s+)?Time elapsed:.*<<<\s*(?:FAILURE|ERROR)!"),
     re.compile(r"^\[ERROR\]\s+(?P<m>[\w$]+)\((?P<cls>[\w.$]+)\)\s+Time elapsed:.*<<<\s*(?:FAILURE|ERROR)!"),
     re.compile(r"^(?P<m>[\w$]+)\((?P<cls>[\w.$]+)\)\s+Time elapsed:.*<<<\s*(?:FAILURE|ERROR)!"),
+    # JUnit Platform console launcher: "MethodSource [className = 'a.b.C', methodName = 'm', ...]"
+    re.compile(r"^MethodSource \[className = '(?P<cls>[\w.$]+)', methodName = '(?P<m>[\w$]+)'"),
 ]
 
 
 def java_run_result(out: str) -> tuple[int, bool]:
     run = failed = 0
     seen = False
+    text = ANSI_RE.sub("", out)
+    # JUnit Platform console launcher: "[   1 tests successful ]" / "[   0 tests failed ]"
+    ok = re.search(r"\[\s*(\d+) tests successful\s*\]", text)
+    bad = re.search(r"\[\s*(\d+) tests failed\s*\]", text)
+    if ok and bad:
+        return int(ok.group(1)) + int(bad.group(1)), int(bad.group(1)) > 0
     for line in clean_lines(out):
         m = re.search(r"Tests run:\s*(\d+),\s*Failures:\s*(\d+),\s*Errors:\s*(\d+)", line)
         if m and "Time elapsed" not in line:  # the final Results line, not the per-class line
@@ -482,13 +505,17 @@ def java_parse_log(raw: str, repo: str | Path | None = None) -> list[Failure]:
                 continue
             if not exc and (m := JAVA_EXC_RE.match(s.removeprefix("[ERROR] "))):
                 exc = m.group("exc").rsplit(".", 1)[-1]
-                msgs.append(s.removeprefix("[ERROR] "))
+                msgs.append(s.removeprefix("[ERROR] ").removeprefix("=> "))
             elif exc and len(msgs) < 6 and s and not s.startswith("at "):
                 msgs.append(s)
         test_file = _java_file_for(repo, cls) if cls else ""
         simple = (cls.rsplit(".", 1)[-1].split("$")[0] + ".java") if cls else ""
         top = next((f for f in frames if simple and f[0] == simple), frames[0] if frames else None)
         line_hint = read_line(repo, test_file or top[0], top[1]) if top and (test_file or repo) else ""
+        # Keep project frames only, outermost first like a Python traceback (Java prints innermost first).
+        project = [f for f in frames if not re.match(r"(java|javax|jdk|sun|org\.junit|org\.opentest4j|org\.apache\.maven)\.", f[2])]
+        frames = list(reversed(project or frames))
+        msgs = [m for m in msgs if not re.match(r"^(Test run finished|Tests run:|\[\s*\d+ )", m)]
         nodeid = f"{test_file or cls}::{meth}" if meth else (test_file or cls)
         failures.append(Failure(nodeid=nodeid, kind="failed", summary=(msgs[0] if msgs else "")[:300],
                                 exception=exc or "AssertionError", error_lines=msgs[:8], frames=frames[:12],

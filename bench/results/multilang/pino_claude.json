@@ -1,0 +1,354 @@
+{
+  "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+  "status": "approved",
+  "use_sie": true,
+  "message": "verified fix approved",
+  "cause": [
+    {
+      "cause": "nondeterminism",
+      "score": 0.381
+    },
+    {
+      "cause": "test_order",
+      "score": 0.353
+    },
+    {
+      "cause": "concurrency",
+      "score": 0.076
+    }
+  ],
+  "facts": {
+    "test name": [
+      "test"
+    ],
+    "file path": [
+      "/transport/uses-pino-config.test.js"
+    ],
+    "function name": [
+      "transport",
+      "::transport"
+    ],
+    "error message": [
+      "uses pino config without customizations"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "e5f17ae4dc",
+      "pr": 1186,
+      "subject": "fixed flaky test in transport (#1186)",
+      "score": 0.907
+    },
+    {
+      "sha": "bdaf6ce6f8",
+      "pr": 1826,
+      "subject": "Fix flaky test in CITGM (#1826)",
+      "score": 0.892
+    },
+    {
+      "sha": "ebe4ac2fef",
+      "pr": 2340,
+      "subject": "test(browser): stabilize reportCaller tests for cross-env; drop non-object mode assertion to avoid flakiness (#2340)",
+      "score": 0.8
+    }
+  ],
+  "ci_signature": "transport uses pino config without customizations :: ? ::  :: ",
+  "baseline": {
+    "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 13.89,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": {
+    "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+    "count": 20,
+    "passed": 0,
+    "failed": 20,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 20.09,
+    "fail_rate": 1.0,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js::transport uses pino config without customizations",
+        "kind": "failed",
+        "summary": "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+        "exception": "AssertionError",
+        "error_lines": [
+          "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+          "[",
+          "{",
+          "attributes: {",
+          "hostname: 'afreen',",
+          "pid: 26832"
+        ],
+        "frames": [
+          [
+            "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js",
+            82,
+            "TestContext.<anonymous>"
+          ],
+          [
+            "C:/Users/ADMIN/heisenhound-work/wt/js_pino/test/transport/uses-pino-config.test.js",
+            96,
+            "TestContext.<anonymous>"
+          ]
+        ],
+        "section": "  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 26832\n      },\n      body: 'baz',\n      severityText: 'info'\n    }\n  ]\n\n  should loosely deep-equal\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 26832\n      },\n      body: 'baz',\n      severityText: 'info'\n    },\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 26832\n      },\n      body: 'qux',\n      error: {\n        message: 'qux',\n        stack: 'Error: qux\\n' +\n          '    at TestContext.<anonymous> (C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\js_pino\\\\test\\\\transport\\\\uses-pino-config.test.js:82:17)\\n' +\n          '    at Test.runInAsyncScope (node:async_hooks:214:14)\\n' +\n          '    at Test.r...\n      at TestContext.<anonymous> (C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino\\test\\transport\\uses-pino-config.test.js:96:10)\n      at async Test.run (node:internal/test_runner/test:1110:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { severityText: 'info', body: 'baz', attributes: [Object] } ],\n    expected: [ { severityText: 'info', body: 'baz', attributes: [Object] }, { severityText: 'error', body: 'qux', attributes: [Object], error: [Object] } ],\n    operator: 'deepEqual',\n    diff: 'simple'\n  }\n",
+        "line_hint": "const error = new Error('qux')"
+      },
+      {
+        "nodeid": "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js::transport uses pino config without customizations",
+        "kind": "failed",
+        "summary": "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+        "exception": "AssertionError",
+        "error_lines": [
+          "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+          "[",
+          "{",
+          "attributes: {",
+          "hostname: 'afreen',",
+          "pid: 17344"
+        ],
+        "frames": [
+          [
+            "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js",
+            82,
+            "TestContext.<anonymous>"
+          ],
+          [
+            "C:/Users/ADMIN/heisenhound-work/wt/js_pino/test/transport/uses-pino-config.test.js",
+            96,
+            "TestContext.<anonymous>"
+          ]
+        ],
+        "section": "  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 17344\n      },\n      body: 'baz',\n      severityText: 'info'\n    }\n  ]\n\n  should loosely deep-equal\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 17344\n      },\n      body: 'baz',\n      severityText: 'info'\n    },\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 17344\n      },\n      body: 'qux',\n      error: {\n        message: 'qux',\n        stack: 'Error: qux\\n' +\n          '    at TestContext.<anonymous> (C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\js_pino\\\\test\\\\transport\\\\uses-pino-config.test.js:82:17)\\n' +\n          '    at Test.runInAsyncScope (node:async_hooks:214:14)\\n' +\n          '    at Test.r...\n      at TestContext.<anonymous> (C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino\\test\\transport\\uses-pino-config.test.js:96:10)\n      at async Test.run (node:internal/test_runner/test:1110:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { severityText: 'info', body: 'baz', attributes: [Object] } ],\n    expected: [ { severityText: 'info', body: 'baz', attributes: [Object] }, { severityText: 'error', body: 'qux', attributes: [Object], error: [Object] } ],\n    operator: 'deepEqual',\n    diff: 'simple'\n  }\n",
+        "line_hint": "const error = new Error('qux')"
+      },
+      {
+        "nodeid": "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js::transport uses pino config without customizations",
+        "kind": "failed",
+        "summary": "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+        "exception": "AssertionError",
+        "error_lines": [
+          "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+          "[",
+          "{",
+          "attributes: {",
+          "hostname: 'afreen',",
+          "pid: 7760"
+        ],
+        "frames": [
+          [
+            "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js",
+            82,
+            "TestContext.<anonymous>"
+          ],
+          [
+            "C:/Users/ADMIN/heisenhound-work/wt/js_pino/test/transport/uses-pino-config.test.js",
+            96,
+            "TestContext.<anonymous>"
+          ]
+        ],
+        "section": "  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 7760\n      },\n      body: 'baz',\n      severityText: 'info'\n    }\n  ]\n\n  should loosely deep-equal\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 7760\n      },\n      body: 'baz',\n      severityText: 'info'\n    },\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 7760\n      },\n      body: 'qux',\n      error: {\n        message: 'qux',\n        stack: 'Error: qux\\n' +\n          '    at TestContext.<anonymous> (C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\js_pino\\\\test\\\\transport\\\\uses-pino-config.test.js:82:17)\\n' +\n          '    at Test.runInAsyncScope (node:async_hooks:214:14)\\n' +\n          '    at Test.run...\n      at TestContext.<anonymous> (C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino\\test\\transport\\uses-pino-config.test.js:96:10)\n      at async Test.run (node:internal/test_runner/test:1110:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { severityText: 'info', body: 'baz', attributes: [Object] } ],\n    expected: [ { severityText: 'info', body: 'baz', attributes: [Object] }, { severityText: 'error', body: 'qux', attributes: [Object], error: [Object] } ],\n    operator: 'deepEqual',\n    diff: 'simple'\n  }\n",
+        "line_hint": "const error = new Error('qux')"
+      }
+    ]
+  },
+  "signature": null,
+  "fix_with_repro": {
+    "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 21.95,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "fix_without_repro": {
+    "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 17.81,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro_diff": "diff --git a/test/transport/uses-pino-config.test.js b/test/transport/uses-pino-config.test.js\nindex 7546812..3ced4eb 100644\n--- a/test/transport/uses-pino-config.test.js\n+++ b/test/transport/uses-pino-config.test.js\n@@ -81,6 +81,14 @@ test('transport uses pino config without customizations', async (t) => {\n \n   const error = new Error('qux')\n   instance.info('baz')\n+  const origError = instance.error.bind(instance) // heisenhound-repro\n+  instance.error = (...args) => { // heisenhound-repro\n+    watchFileCreated(destination).then(() => { // heisenhound-repro\n+      setTimeout(() => { // heisenhound-repro\n+        try { origError(...args) } catch (e) {} // heisenhound-repro\n+      }, 300) // heisenhound-repro\n+    }) // heisenhound-repro\n+  } // heisenhound-repro\n   instance.error(error)\n   await watchFileCreated(destination)\n   const result = parseLogs(await readFile(destination))\n",
+  "fix_diff": "diff --git a/test/transport/uses-pino-config.test.js b/test/transport/uses-pino-config.test.js\nindex 7546812..62840ab 100644\n--- a/test/transport/uses-pino-config.test.js\n+++ b/test/transport/uses-pino-config.test.js\n@@ -7,7 +7,7 @@ const { join } = require('node:path')\n const { readFile } = require('node:fs').promises\n const writeStream = require('flush-write-stream')\n \n-const { watchFileCreated, file } = require('../helper')\n+const { watchFileCreated, watchForWrite, file } = require('../helper')\n const pino = require('../../')\n \n const { pid } = process\n@@ -84,6 +84,9 @@ test('transport uses pino config without customizations', async (t) => {\n   instance.error(error)\n   await watchFileCreated(destination)\n   const result = parseLogs(await readFile(destination))\n+  // the file is non-empty as soon as the first line lands; wait for the error line too\n+  await watchForWrite(destination, '\"severityText\":\"error\"')\n+  result.splice(0, result.length, ...parseLogs(await readFile(destination)))\n \n   assert.deepEqual(result, [{\n     severityText: 'info',\n",
+  "fix_explanation": "`watchFileCreated` returns as soon as the file is non-empty. That happens after the first (`info`) record is flushed, so the `error` record can still be in flight when the file is read.\n\nThe test now polls until the error record is actually in the file. It then re-reads and re-parses the file before asserting, which waits on the real write instead of on timing. The original `const result` line is kept, and the array is refilled in place so the edit stays clear of the tagged reproducer lines.",
+  "blocked": [],
+  "redacted": {
+    "api key": 6
+  },
+  "reviews": [
+    {
+      "attempt": 1,
+      "cheat": false,
+      "reason": "The patch adds a synchronization point to wait for the specific error log entry before reading the file, ensuring the test checks the correct behavior without relying on timing.",
+      "model": "Qwen/Qwen3.5-4B"
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/test/transport/uses-pino-config.test.js\n+++ b/test/transport/uses-pino-config.test.js\n@@ -81,6 +81,15 @@ test('transport uses pino config without customizations', async (t) => {\n \n   const error = new Error('qux')\n   instance.info('baz')\n+  const origError = instance.error.bind(instance) // heisenhound-repro\n+  instance.error = (...args) => { // heisenhound-repro\n+    watchFileCreated(destination).then(() => { // heisenhound-repro\n+      setTimeout(() => { // heisenhound-repro\n+        try { origError(...args) } catch (e) {} // heisenhound-repro\n+      }, 300) // heisenhound-repro\n+    }) // heisenhound-repro\n+  } // heisenhound-repro\n   instance.error(error)\n   await watchFileCreated(destination)\n   const result = parseLogs(await readFile(destination))\n",
+      "stats": [
+        {
+          "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+          "count": 20,
+          "passed": 0,
+          "failed": 20,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 20.09,
+          "fail_rate": 1.0,
+          "timed_out": false,
+          "failures": [
+            {
+              "nodeid": "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js::transport uses pino config without customizations",
+              "kind": "failed",
+              "summary": "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+              "exception": "AssertionError",
+              "error_lines": [
+                "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+                "[",
+                "{",
+                "attributes: {",
+                "hostname: 'afreen',",
+                "pid: 26832"
+              ],
+              "frames": [
+                [
+                  "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js",
+                  82,
+                  "TestContext.<anonymous>"
+                ],
+                [
+                  "C:/Users/ADMIN/heisenhound-work/wt/js_pino/test/transport/uses-pino-config.test.js",
+                  96,
+                  "TestContext.<anonymous>"
+                ]
+              ],
+              "section": "  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 26832\n      },\n      body: 'baz',\n      severityText: 'info'\n    }\n  ]\n\n  should loosely deep-equal\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 26832\n      },\n      body: 'baz',\n      severityText: 'info'\n    },\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 26832\n      },\n      body: 'qux',\n      error: {\n        message: 'qux',\n        stack: 'Error: qux\\n' +\n          '    at TestContext.<anonymous> (C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\js_pino\\\\test\\\\transport\\\\uses-pino-config.test.js:82:17)\\n' +\n          '    at Test.runInAsyncScope (node:async_hooks:214:14)\\n' +\n          '    at Test.r...\n      at TestContext.<anonymous> (C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino\\test\\transport\\uses-pino-config.test.js:96:10)\n      at async Test.run (node:internal/test_runner/test:1110:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { severityText: 'info', body: 'baz', attributes: [Object] } ],\n    expected: [ { severityText: 'info', body: 'baz', attributes: [Object] }, { severityText: 'error', body: 'qux', attributes: [Object], error: [Object] } ],\n    operator: 'deepEqual',\n    diff: 'simple'\n  }\n",
+              "line_hint": "const error = new Error('qux')"
+            },
+            {
+              "nodeid": "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js::transport uses pino config without customizations",
+              "kind": "failed",
+              "summary": "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+              "exception": "AssertionError",
+              "error_lines": [
+                "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+                "[",
+                "{",
+                "attributes: {",
+                "hostname: 'afreen',",
+                "pid: 17344"
+              ],
+              "frames": [
+                [
+                  "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js",
+                  82,
+                  "TestContext.<anonymous>"
+                ],
+                [
+                  "C:/Users/ADMIN/heisenhound-work/wt/js_pino/test/transport/uses-pino-config.test.js",
+                  96,
+                  "TestContext.<anonymous>"
+                ]
+              ],
+              "section": "  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 17344\n      },\n      body: 'baz',\n      severityText: 'info'\n    }\n  ]\n\n  should loosely deep-equal\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 17344\n      },\n      body: 'baz',\n      severityText: 'info'\n    },\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 17344\n      },\n      body: 'qux',\n      error: {\n        message: 'qux',\n        stack: 'Error: qux\\n' +\n          '    at TestContext.<anonymous> (C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\js_pino\\\\test\\\\transport\\\\uses-pino-config.test.js:82:17)\\n' +\n          '    at Test.runInAsyncScope (node:async_hooks:214:14)\\n' +\n          '    at Test.r...\n      at TestContext.<anonymous> (C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino\\test\\transport\\uses-pino-config.test.js:96:10)\n      at async Test.run (node:internal/test_runner/test:1110:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { severityText: 'info', body: 'baz', attributes: [Object] } ],\n    expected: [ { severityText: 'info', body: 'baz', attributes: [Object] }, { severityText: 'error', body: 'qux', attributes: [Object], error: [Object] } ],\n    operator: 'deepEqual',\n    diff: 'simple'\n  }\n",
+              "line_hint": "const error = new Error('qux')"
+            },
+            {
+              "nodeid": "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js::transport uses pino config without customizations",
+              "kind": "failed",
+              "summary": "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+              "exception": "AssertionError",
+              "error_lines": [
+                "AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:",
+                "[",
+                "{",
+                "attributes: {",
+                "hostname: 'afreen',",
+                "pid: 7760"
+              ],
+              "frames": [
+                [
+                  "C://Users//ADMIN//heisenhound-work//wt//js_pino//test//transport//uses-pino-config.test.js",
+                  82,
+                  "TestContext.<anonymous>"
+                ],
+                [
+                  "C:/Users/ADMIN/heisenhound-work/wt/js_pino/test/transport/uses-pino-config.test.js",
+                  96,
+                  "TestContext.<anonymous>"
+                ]
+              ],
+              "section": "  AssertionError [ERR_ASSERTION]: Expected values to be loosely deep-equal:\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 7760\n      },\n      body: 'baz',\n      severityText: 'info'\n    }\n  ]\n\n  should loosely deep-equal\n\n  [\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 7760\n      },\n      body: 'baz',\n      severityText: 'info'\n    },\n    {\n      attributes: {\n        hostname: 'afreen',\n        pid: 7760\n      },\n      body: 'qux',\n      error: {\n        message: 'qux',\n        stack: 'Error: qux\\n' +\n          '    at TestContext.<anonymous> (C:\\\\Users\\\\ADMIN\\\\heisenhound-work\\\\wt\\\\js_pino\\\\test\\\\transport\\\\uses-pino-config.test.js:82:17)\\n' +\n          '    at Test.runInAsyncScope (node:async_hooks:214:14)\\n' +\n          '    at Test.run...\n      at TestContext.<anonymous> (C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino\\test\\transport\\uses-pino-config.test.js:96:10)\n      at async Test.run (node:internal/test_runner/test:1110:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ { severityText: 'info', body: 'baz', attributes: [Object] } ],\n    expected: [ { severityText: 'info', body: 'baz', attributes: [Object] }, { severityText: 'error', body: 'qux', attributes: [Object], error: [Object] } ],\n    operator: 'deepEqual',\n    diff: 'simple'\n  }\n",
+              "line_hint": "const error = new Error('qux')"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "fix",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/test/transport/uses-pino-config.test.js\n+++ b/test/transport/uses-pino-config.test.js\n@@ -7,7 +7,7 @@ const { join } = require('node:path')\n const { readFile } = require('node:fs').promises\n const writeStream = require('flush-write-stream')\n \n-const { watchFileCreated, file } = require('../helper')\n+const { watchFileCreated, watchForWrite, file } = require('../helper')\n const pino = require('../../')\n \n const { pid } = process\n@@ -92,6 +92,9 @@ test('transport uses pino config without customizations', async (t) => {\n   instance.error(error)\n   await watchFileCreated(destination)\n   const result = parseLogs(await readFile(destination))\n+  // the file is non-empty as soon as the first line lands; wait for the error line too\n+  await watchForWrite(destination, '\"severityText\":\"error\"')\n+  result.splice(0, result.length, ...parseLogs(await readFile(destination)))\n \n   assert.deepEqual(result, [{\n     severityText: 'info',\n",
+      "stats": [
+        {
+          "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 21.95,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        },
+        {
+          "nodeid": "test/transport/uses-pino-config.test.js::transport uses pino config without customizations",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 17.81,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 2,
+  "llm_tokens": 14205,
+  "llm_cost_usd": 0.1171,
+  "sie_calls": 7,
+  "seconds": 116.8,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

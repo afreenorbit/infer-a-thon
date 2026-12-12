@@ -1,0 +1,17 @@
+# source: local run of pre-fix 8baa3561883e15c65f02ce8ca2f8c61675b6aaf6 (apache/commons-lang, parent of ed8caf905) under CPU load: 36 concurrent JUnit-console JVMs on 12 cores, 6/180 failed (4 this message, 2 'totalTimeFromNanos ... < testTooLongMillis 2000'); unloaded: 0/20 via mvn, 0/200 via JUnit console
+# command: java -jar junit-platform-console-standalone-1.14.4.jar execute -cp <test classpath> --select-method org.apache.commons.lang3.time.StopWatchTest#testSuspend
+Failures (1):
+  JUnit Jupiter:StopWatchTest:testSuspend()
+    MethodSource [className = 'org.apache.commons.lang3.time.StopWatchTest', methodName = 'testSuspend', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: suspendDuration PT0.145774S <= testSuspendDuration PT0.1429509S ==> expected: <true> but was: <false>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+       org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:42)
+       org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:191)
+       org.apache.commons.lang3.time.StopWatchTest.testSuspend(StopWatchTest.java:531)
+       java.base/java.lang.reflect.Method.invoke(Method.java:565)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+
+Test run finished after 2419 ms
