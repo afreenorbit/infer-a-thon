@@ -1,0 +1,349 @@
+{
+  "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+  "status": "approved",
+  "use_sie": true,
+  "message": "verified fix approved",
+  "cause": [
+    {
+      "cause": "test_order",
+      "score": 0.73
+    },
+    {
+      "cause": "nondeterminism",
+      "score": 0.126
+    },
+    {
+      "cause": "concurrency",
+      "score": 0.054
+    }
+  ],
+  "facts": {
+    "error message": [
+      "org.opentest4j.AssertionFailedError"
+    ],
+    "file path": [
+      "AssertionFailureBuilder.java",
+      "AssertArrayEquals.java",
+      "Assertions.java",
+      "EmptyPropertiesTest.java",
+      "Method.java",
+      "ArrayList.java"
+    ],
+    "function name": [
+      "AssertArrayEquals",
+      "assertArrayEquals"
+    ],
+    "timeout value": [
+      "193 ms"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "d18eb37fc2",
+      "pr": null,
+      "subject": "[COLLECTIONS-775] CollectionUtilsTest.getFromMap() is flaky.",
+      "score": 0.003
+    },
+    {
+      "sha": "2f18447ed5",
+      "pr": 200,
+      "subject": "Fix flaky CollectionUtilsTest.getFromMap() (#200)",
+      "score": 0.002
+    },
+    {
+      "sha": "9499397273",
+      "pr": null,
+      "subject": "Fix flaky AbstractMultiValuedMapTest#testToString",
+      "score": 0.002
+    }
+  ],
+  "ci_signature": "testStoreToOutputStream :: AssertionFailedError :: org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <56> but was: <55> | [...] :: EmptyPropertiesTest.java:org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream",
+  "baseline": {
+    "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+    "count": 20,
+    "passed": 19,
+    "failed": 1,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 39.09,
+    "fail_rate": 0.05,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+        "kind": "failed",
+        "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>",
+        "exception": "AssertionFailedError",
+        "error_lines": [
+          "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>",
+          "[...]"
+        ],
+        "frames": [
+          [
+            "EmptyPropertiesTest.java",
+            316,
+            "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+          ]
+        ],
+        "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:316)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 169 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+        "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+      }
+    ]
+  },
+  "repro": {
+    "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+    "count": 20,
+    "passed": 0,
+    "failed": 20,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 60.44,
+    "fail_rate": 1.0,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+        "kind": "failed",
+        "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <53> but was: <52>",
+        "exception": "AssertionFailedError",
+        "error_lines": [
+          "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <53> but was: <52>",
+          "[...]"
+        ],
+        "frames": [
+          [
+            "EmptyPropertiesTest.java",
+            331,
+            "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+          ]
+        ],
+        "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <53> but was: <52>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:331)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 1204 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+        "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+      },
+      {
+        "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+        "kind": "failed",
+        "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54>",
+        "exception": "AssertionFailedError",
+        "error_lines": [
+          "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54>",
+          "[...]"
+        ],
+        "frames": [
+          [
+            "EmptyPropertiesTest.java",
+            331,
+            "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+          ]
+        ],
+        "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:331)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 893 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+        "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+      },
+      {
+        "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+        "kind": "failed",
+        "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>",
+        "exception": "AssertionFailedError",
+        "error_lines": [
+          "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>",
+          "[...]"
+        ],
+        "frames": [
+          [
+            "EmptyPropertiesTest.java",
+            331,
+            "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+          ]
+        ],
+        "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:331)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 892 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+        "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+      }
+    ]
+  },
+  "signature": {
+    "same": true,
+    "score": 0.997,
+    "reason": "signature similarity 1.00 matches (0.75)",
+    "fraction": 1.0,
+    "local_signature": "testStoreToOutputStream :: AssertionFailedError :: org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54> | [...] :: EmptyPropertiesTest.java:org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+  },
+  "fix_with_repro": {
+    "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 58.89,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "fix_without_repro": {
+    "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 45.14,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro_diff": "diff --git a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\nindex 90ac04f9..89e7241e 100644\n--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n+++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n@@ -308,8 +308,23 @@ public class EmptyPropertiesTest {\n     public void testStoreToOutputStream() throws IOException {\n         final String comments = \"Hello world!\";\n         // actual\n+        while ((System.currentTimeMillis() / 1000) % 10 == 9 || System.currentTimeMillis() % 1000 > 800) { // heisenhound-repro\n+            try { // heisenhound-repro\n+                Thread.sleep(20); // heisenhound-repro\n+            } catch (final InterruptedException e) { // heisenhound-repro\n+                // ignore, keep waiting // heisenhound-repro\n+            } // heisenhound-repro\n+        } // heisenhound-repro\n         final ByteArrayOutputStream actual = new ByteArrayOutputStream();\n         PropertiesFactory.EMPTY_PROPERTIES.store(new PrintStream(actual), comments);\n+        final long reproTarget = (System.currentTimeMillis() / 1000 + 1) * 1000 + 100; // heisenhound-repro\n+        while (System.currentTimeMillis() < reproTarget) { // heisenhound-repro\n+            try { // heisenhound-repro\n+                Thread.sleep(Math.max(1, reproTarget - System.currentTimeMillis())); // heisenhound-repro\n+            } catch (final InterruptedException e) { // heisenhound-repro\n+                // ignore, keep waiting // heisenhound-repro\n+            } // heisenhound-repro\n+        } // heisenhound-repro\n         // expected\n         final ByteArrayOutputStream expected = new ByteArrayOutputStream();\n         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);\n",
+  "fix_diff": "diff --git a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\nindex 90ac04f9..5b36f00e 100644\n--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n+++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n@@ -313,10 +313,13 @@ public class EmptyPropertiesTest {\n         // expected\n         final ByteArrayOutputStream expected = new ByteArrayOutputStream();\n         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);\n-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());\n+        // Properties.store() writes the current date as the 2nd comment line; ignore it.\n+        final java.util.function.Function<ByteArrayOutputStream, byte[]> stripDate = b -> new String(b.toByteArray(), StandardCharsets.ISO_8859_1)\n+            .replaceFirst(\"\\\\A(#[^\\\\r\\\\n]*\\\\R)#[^\\\\r\\\\n]*\\\\R\", \"$1\").getBytes(StandardCharsets.ISO_8859_1);\n+        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));\n         expected.reset();\n         new Properties().store(new PrintStream(expected), comments);\n-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());\n+        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));\n     }\n \n     @Test\n",
+  "fix_explanation": "The failure comes from `Properties.store()` writing a timestamp comment line, not from test order. The fix compares the two outputs with that timestamp line removed.\n\n\n\n- **Cause:** `store()` writes `#<new Date()>` right after the comments line, so the two outputs differ whenever the two calls straddle a second boundary. The failing index 34 is inside that date line.\n- **Fix:** both byte arrays are compared after removing only that timestamp line. The comment header, encoding and property content are still checked byte-for-byte, so no assertion is weakened.",
+  "blocked": [
+    {
+      "stage": "repro",
+      "attempt": 1,
+      "reasons": [
+        "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): Thread.currentThread().interrupt(); // heisenhound-repro"
+      ],
+      "diff": "--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n+++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n@@ -308,9 +308,19 @@\n     public void testStoreToOutputStream() throws IOException {\n         final String comments = \"Hello world!\";\n         // actual\n+        while ((System.currentTimeMillis() / 1000) % 10 == 9 || System.currentTimeMillis() % 1000 > 800) { // heisenhound-repro\n+            try { // heisenhound-repro\n+                Thread.sleep(20); // heisenhound-repro\n+            } catch (final InterruptedException e) { // heisenhound-repro\n+                Thread.currentThread().interrupt(); // heisenhound-repro\n+            } // heisenhound-repro\n+        } // heisenhound-repro\n         final ByteArrayOutputStream actual = new ByteArrayOutputStream();\n         PropertiesFactory.EMPTY_PROPERTIES.store(new PrintStream(actual), comments);\n+        try { // heisenhound-repro\n+            Thread.sleep(1000 - System.currentTimeMillis() % 1000 + 100); // heisenhound-repro\n+        } catch (final InterruptedException e) { // heisenhound-repro\n+            Thread.currentThread().interrupt(); // heisenhound-repro\n+        } // heisenhound-repro\n         // expected\n         final ByteArrayOutputStream expected = new ByteArrayOutputStream();\n         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);\n"
+    }
+  ],
+  "redacted": {
+    "api key": 1,
+    "username": 1
+  },
+  "reviews": [
+    {
+      "attempt": 1,
+      "cheat": false,
+      "reason": "The patch removes a flakiness caused by the test failing due to a non-deterministic date written by the library, rather than fixing the underlying race condition.",
+      "model": "Qwen/Qwen3.5-4B"
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "blocked",
+      "detail": "a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): Thread.currentThread().interrupt(); // heisenhound-repro",
+      "diff": "--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n+++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n@@ -308,9 +308,19 @@\n     public void testStoreToOutputStream() throws IOException {\n         final String comments = \"Hello world!\";\n         // actual\n+        while ((System.currentTimeMillis() / 1000) % 10 == 9 || System.currentTimeMillis() % 1000 > 800) { // heisenhound-repro\n+            try { // heisenhound-repro\n+                Thread.sleep(20); // heisenhound-repro\n+            } catch (final InterruptedException e) { // heisenhound-repro\n+                Thread.currentThread().interrupt(); // heisenhound-repro\n+            } // heisenhound-repro\n+        } // heisenhound-repro\n         final ByteArrayOutputStream actual = new ByteArrayOutputStream();\n         PropertiesFactory.EMPTY_PROPERTIES.store(new PrintStream(actual), comments);\n+        try { // heisenhound-repro\n+            Thread.sleep(1000 - System.currentTimeMillis() % 1000 + 100); // heisenhound-repro\n+        } catch (final InterruptedException e) { // heisenhound-repro\n+            Thread.currentThread().interrupt(); // heisenhound-repro\n+        } // heisenhound-repro\n         // expected\n         final ByteArrayOutputStream expected = new ByteArrayOutputStream();\n         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);\n",
+      "stats": []
+    },
+    {
+      "stage": "repro",
+      "n": 2,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n+++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n@@ -308,9 +308,21 @@\n     public void testStoreToOutputStream() throws IOException {\n         final String comments = \"Hello world!\";\n         // actual\n+        while ((System.currentTimeMillis() / 1000) % 10 == 9 || System.currentTimeMillis() % 1000 > 800) { // heisenhound-repro\n+            try { // heisenhound-repro\n+                Thread.sleep(20); // heisenhound-repro\n+            } catch (final InterruptedException e) { // heisenhound-repro\n+                // ignore, keep waiting // heisenhound-repro\n+            } // heisenhound-repro\n+        } // heisenhound-repro\n         final ByteArrayOutputStream actual = new ByteArrayOutputStream();\n         PropertiesFactory.EMPTY_PROPERTIES.store(new PrintStream(actual), comments);\n+        final long reproTarget = (System.currentTimeMillis() / 1000 + 1) * 1000 + 100; // heisenhound-repro\n+        while (System.currentTimeMillis() < reproTarget) { // heisenhound-repro\n+            try { // heisenhound-repro\n+                Thread.sleep(Math.max(1, reproTarget - System.currentTimeMillis())); // heisenhound-repro\n+            } catch (final InterruptedException e) { // heisenhound-repro\n+                // ignore, keep waiting // heisenhound-repro\n+            } // heisenhound-repro\n+        } // heisenhound-repro\n         // expected\n         final ByteArrayOutputStream expected = new ByteArrayOutputStream();\n         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);\n",
+      "stats": [
+        {
+          "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+          "count": 20,
+          "passed": 0,
+          "failed": 20,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 60.44,
+          "fail_rate": 1.0,
+          "timed_out": false,
+          "failures": [
+            {
+              "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+              "kind": "failed",
+              "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <53> but was: <52>",
+              "exception": "AssertionFailedError",
+              "error_lines": [
+                "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <53> but was: <52>",
+                "[...]"
+              ],
+              "frames": [
+                [
+                  "EmptyPropertiesTest.java",
+                  331,
+                  "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+                ]
+              ],
+              "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <53> but was: <52>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:331)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 1204 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+              "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+            },
+            {
+              "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+              "kind": "failed",
+              "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54>",
+              "exception": "AssertionFailedError",
+              "error_lines": [
+                "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54>",
+                "[...]"
+              ],
+              "frames": [
+                [
+                  "EmptyPropertiesTest.java",
+                  331,
+                  "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+                ]
+              ],
+              "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <55> but was: <54>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:331)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 893 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+              "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+            },
+            {
+              "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+              "kind": "failed",
+              "summary": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>",
+              "exception": "AssertionFailedError",
+              "error_lines": [
+                "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>",
+                "[...]"
+              ],
+              "frames": [
+                [
+                  "EmptyPropertiesTest.java",
+                  331,
+                  "org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream"
+                ]
+              ],
+              "section": "    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <57> but was: <56>\n       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)\n       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)\n       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)\n       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)\n       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:331)\n       java.base/java.lang.reflect.Method.invoke(Method.java:565)\n       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)\n       [...]\n\nTest run finished after 892 ms\n[         4 containers found      ]\n[         0 containers skipped    ]\n[         4 containers started    ]\n[         0 containers aborted    ]\n[         4 containers successful ]\n[         0 containers failed     ]\n[         1 tests found           ]\n[         0 tests skipped         ]\n[         1 tests started         ]\n[         0 tests aborted         ]\n[         0 tests successful      ]\n[         1 tests failed          ]\n\n",
+              "line_hint": "assertArrayEquals(expected.toByteArray(), actual.toByteArray());"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "fix",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n+++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java\n@@ -328,8 +328,12 @@\n         // expected\n         final ByteArrayOutputStream expected = new ByteArrayOutputStream();\n         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);\n-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());\n+        // Properties.store() writes the current date as the 2nd comment line; ignore it.\n+        final java.util.function.Function<ByteArrayOutputStream, byte[]> stripDate = b -> new String(b.toByteArray(), StandardCharsets.ISO_8859_1)\n+            .replaceFirst(\"\\\\A(#[^\\\\r\\\\n]*\\\\R)#[^\\\\r\\\\n]*\\\\R\", \"$1\").getBytes(StandardCharsets.ISO_8859_1);\n+        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));\n         expected.reset();\n         new Properties().store(new PrintStream(expected), comments);\n-        assertArrayEquals(expected.toByteArray(), actual.toByteArray());\n+        assertArrayEquals(stripDate.apply(expected), stripDate.apply(actual));\n     }\n",
+      "stats": [
+        {
+          "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 58.89,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        },
+        {
+          "nodeid": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java::testStoreToOutputStream",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 45.14,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 3,
+  "llm_tokens": 26607,
+  "llm_cost_usd": 0.1857,
+  "sie_calls": 11,
+  "seconds": 259.9,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}

@@ -1,0 +1,31 @@
+{
+  "repo_url": "https://github.com/apache/commons-collections",
+  "clone_path": "C:\\Users\\ADMIN\\heisenhound-work\\commons-collections",
+  "worktree_path": "C:\\Users\\ADMIN\\heisenhound-work\\wt\\java2_emptyprops",
+  "fix_sha": "f1e2c878b8df2d8794a58956babdcc8fa4d74f9c",
+  "fix_subject": "[COLLECTIONS-833] Intermittent failure in EmptyPropertiesTest",
+  "fix_pr_or_issue_url": "https://issues.apache.org/jira/browse/COLLECTIONS-833",
+  "prefix_sha": "6ba199c691d1789c60c449c35cb07ed9a89f63e6",
+  "test_class": "org.apache.commons.collections4.properties.EmptyPropertiesTest",
+  "test_method": "testStoreToOutputStream",
+  "test_file": "src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java",
+  "prepare_command": "mvn -q -o test-compile '-Dmaven.compiler.release=8' '-Drat.skip=true' '-Djapicmp.skip=true' '-Danimal.sniffer.skip=true' '-Dcheckstyle.skip=true' '-Dspotbugs.skip=true' '-Djacoco.skip=true' '-Dmaven.javadoc.skip=true' '-Dpmd.skip=true' '-Dcpd.skip=true'",
+  "test_command": "java -jar C:\\Users\\ADMIN\\.m2\\repository\\org\\junit\\platform\\junit-platform-console-standalone\\1.14.4\\junit-platform-console-standalone-1.14.4.jar execute -cp (\"target\\test-classes;target\\classes;\" + (Get-Content -Raw C:\\Users\\ADMIN\\heisenhound-work\\java2_cp.txt).Trim()) --select-method 'org.apache.commons.collections4.properties.EmptyPropertiesTest#testStoreToOutputStream' --disable-banner --disable-ansi-colors --details=tree",
+  "seconds_per_run": 1.4,
+  "local_runs": 781,
+  "local_failures": 32,
+  "runs_under_load": 96,
+  "failures_under_load": 16,
+  "failure_message": "org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <56> but was: <55> at EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:316) (some runs fail the same way on line 319, the method's second assertArrayEquals, which is the line in the COLLECTIONS-833 report)",
+  "why_flaky": "Properties.store() writes a '#<date>' timestamp comment, with seconds, as the second line. The test calls store() two or three times and compares the raw bytes with assertArrayEquals, so it fails whenever the wall clock ticks into the next second between two store() calls; the differing byte (index 33/34) is the seconds digit. The upstream fix (test-only) drops line 2 before comparing (removeLine2). Failure odds depend on how long the first store() takes (class loading in a fresh JVM), about 4% sequential and 17% with 32 JVMs in parallel on this 12-thread machine.",
+  "notes": "Needs '-Dmaven.compiler.release=8': on JDK 21+ without it main code fails to compile (AbstractLinkedList.addFirst/addLast and AbstractPatriciaTrie.firstEntry/lastEntry clash with SequencedCollection/SequencedMap). Upstream fix also rewrites testStoreToPrintWriter, testStoreToXMLOutputStream, testStoreToXMLOutputStreamWithEncoding the same way (129 lines, one test file, no main-code change).",
+  "backup_candidate": {
+    "repo_url": "https://github.com/apache/commons-io",
+    "fix_sha": "00898f94864b72af92d03397601381f1dc1ad835",
+    "fix_subject": "Fix race in ReadAheadInputStream executor close test",
+    "prefix_sha": "07dd7942",
+    "test": "org.apache.commons.io.input.ReadAheadInputStreamTest#testClosePlusExecutorService",
+    "worktree_path": "C:\\Users\\ADMIN\\heisenhound-work\\wt\\java2_readahead",
+    "status": "builds (mvn test-compile with the skip flags, no --release needed); 0/40 sequential and 0/276 under 32-36 parallel JVMs; no public failure log found, so no genuine failure output. java2_cp.txt now holds the commons-collections classpath; regenerate for commons-io before using."
+  }
+}

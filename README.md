@@ -462,7 +462,7 @@ heisenhound run ci.log --test "test/x.test.js::suite test name" --lang javascrip
     --test-cmd "node --test --test-name-pattern 'test name' test/x.test.js" --repo <worktree>
 ```
 
-Four real flaky tests from four more real repos, each at the commit before the maintainers' fix, with Claude Opus 5.5
+Five real flaky tests from five more real repos, each at the commit before the maintainers' fix, with Claude Opus 5.5
 and SIE Serverless ([bench/results/multilang/SUMMARY.md](bench/results/multilang/SUMMARY.md)):
 
 | language | repo · test | as-is | reproducer | fix + repro / alone | vs upstream fix | cost |
@@ -471,9 +471,10 @@ and SIE Serverless ([bench/results/multilang/SUMMARY.md](bench/results/multilang
 | JavaScript | pinojs/pino · `transport uses pino config without customizations` ([#2434](https://github.com/pinojs/pino/pull/2434)) | 0/20 | 20/20 | 0/20 · 0/20 | same cause, same idea (wait for the last record) | $0.12 |
 | JavaScript | expressjs/session · `.originalMaxAge should equal original maxAge` ([5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975)) | 0/20 (1/100) | 20/20 (match 1.00) | 0/20 · 0/20 | same cause, **stricter**: fixed the library; upstream only widened the assertion | $0.07 |
 | Java | apache/commons-lang · `StopWatchTest#testSuspend` ([ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4)) | 0/20 | 20/20 (match 0.99) | 0/20 · 0/20 | same cause, same core idea (test interval must enclose the watch's) | $0.13 |
+| Java | apache/commons-collections · `EmptyPropertiesTest#testStoreToOutputStream` ([f1e2c87](https://github.com/apache/commons-collections/commit/f1e2c878b8df2d8794a58956babdcc8fa4d74f9c), COLLECTIONS-833) | 1/20 | 20/20 (match 1.00) | 0/20 · 0/20 | same cause, same idea (ignore the timestamp line `store()` writes) | $0.19 |
 
 Caveats: one run each; pino's CI log is the issue's text (no exception type, so the CI-match check did not run);
-commons-lang's log is a loaded local run. The cheat rules for each language are tested in `tests/test_langs.py`, and
+commons-lang's log is a loaded local run; commons-collections' log is a local failure (the fix commit links no CI run). The cheat rules for each language are tested in `tests/test_langs.py`, and
 a JavaScript toy repo runs the whole agent end to end offline (`tests/test_agent_js.py`).
 
 ## 10. Tests

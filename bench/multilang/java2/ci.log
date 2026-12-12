@@ -1,0 +1,38 @@
+# source: genuine local failing run (fresh JVM, sequential; 32 of 781 sequential runs failed) of org.apache.commons.collections4.properties.EmptyPropertiesTest#testStoreToOutputStream at apache/commons-collections 6ba199c6 (= f1e2c878^), JUnit console launcher 1.14.4 --disable-ansi-colors, OpenJDK 25.0.4.1, Windows; verbatim stdout+stderr. Upstream report COLLECTIONS-833 (https://issues.apache.org/jira/browse/COLLECTIONS-833) shows the same failure on the method's second assertArrayEquals: "EmptyPropertiesTest.testStoreToOutputStream:319 array contents differ at index [33], expected: <51> but was: <50>"
+╷
+├─ JUnit Platform Suite ✔
+├─ JUnit Jupiter ✔
+│  └─ EmptyPropertiesTest ✔
+│     └─ testStoreToOutputStream() ✘ array contents differ at index [34], expected: <56> but was: <55>
+└─ JUnit Vintage ✔
+
+Failures (1):
+  JUnit Jupiter:EmptyPropertiesTest:testStoreToOutputStream()
+    MethodSource [className = 'org.apache.commons.collections4.properties.EmptyPropertiesTest', methodName = 'testStoreToOutputStream', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: array contents differ at index [34], expected: <56> but was: <55>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertArrayEquals.failArraysNotEqual(AssertArrayEquals.java:440)
+       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:209)
+       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:63)
+       org.junit.jupiter.api.AssertArrayEquals.assertArrayEquals(AssertArrayEquals.java:59)
+       org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1229)
+       org.apache.commons.collections4.properties.EmptyPropertiesTest.testStoreToOutputStream(EmptyPropertiesTest.java:316)
+       java.base/java.lang.reflect.Method.invoke(Method.java:565)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+       [...]
+
+Test run finished after 193 ms
+[         4 containers found      ]
+[         0 containers skipped    ]
+[         4 containers started    ]
+[         0 containers aborted    ]
+[         4 containers successful ]
+[         0 containers failed     ]
+[         1 tests found           ]
+[         0 tests skipped         ]
+[         1 tests started         ]
+[         0 tests aborted         ]
+[         0 tests successful      ]
+[         1 tests failed          ]
+

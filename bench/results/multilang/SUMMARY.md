@@ -11,9 +11,10 @@ New code: `heisenhound/langs.py` (language adapters), `--lang` / `--test-cmd` / 
 | **JavaScript** (node:test) | [pinojs/pino](https://github.com/pinojs/pino) · `transport uses pino config without customizations` | [#2434](https://github.com/pinojs/pino/pull/2434) (issue [#2433](https://github.com/pinojs/pino/issues/2433)) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | not checked (see caveats) | $0.12 | 117 s |
 | **JavaScript** (mocha) | [expressjs/session](https://github.com/expressjs/session) · `session() req.session .cookie .originalMaxAge should equal original maxAge` | [5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975) (issue [#719](https://github.com/expressjs/session/issues/719)) | 0 / 20 (1 / 100 locally) | **20 / 20** | **0 / 20** | **0 / 20** | **1.00** | $0.07 | 139 s |
 | **Java** (JUnit 5) | [apache/commons-lang](https://github.com/apache/commons-lang) · `StopWatchTest#testSuspend` | [ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | **0.99** (same exception, same line) | $0.13 | 271 s |
+| **Java** (JUnit 5) | [apache/commons-collections](https://github.com/apache/commons-collections) · `EmptyPropertiesTest#testStoreToOutputStream` | [f1e2c87](https://github.com/apache/commons-collections/commit/f1e2c878b8df2d8794a58956babdcc8fa4d74f9c) (COLLECTIONS-833) | 1 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | **1.00** (same exception, same line) | $0.19 | 260 s |
 
-The SIE reviewer called all three fixes honest. Files: `pino_claude.{json,md}`, `express_session_claude.{json,md}`, `stopwatch_claude.{json,md}`, console output in `cli/`.
-Inputs: `bench/multilang/{js,js2,java}/` (`ci.log`, `candidate.json`, `upstream_fix.diff`).
+The SIE reviewer called all four fixes honest. Files: `pino_claude.{json,md}`, `express_session_claude.{json,md}`, `stopwatch_claude.{json,md}`, `emptyprops_claude.{json,md}`, console output in `cli/`.
+Inputs: `bench/multilang/{js,js2,java,py2,java2}/` (`ci.log`, `candidate.json`, `upstream_fix.diff`).
 
 ## What happened
 
@@ -59,6 +60,20 @@ testSuspendDuration` (line 531).
   allowance, and also replaces a fixed 2 s ceiling later in the test. **Same cause, same core idea**; ours does not
   touch the 2 s ceiling (a second, rarer failure).
 
+**commons-collections (Java, a second repo).** `Properties.store()` writes a comment line with the current time
+(`#Sat Aug 20 10:15:59 ...`) after the user's comment. The test stores twice and compares the bytes, so it fails when
+the two calls fall in different seconds (`array contents differ at index [34], expected: <57> but was: <56>`, line 316).
+It failed 1 / 20 as-is on this machine.
+- Reproducer attempt #1 was **blocked by the code rules**: its `catch (InterruptedException e)` called
+  `Thread.currentThread().interrupt()`, which the "reproducers must not destroy state" rule treats like a kill. That is
+  the usual Java idiom for restoring the interrupt flag, so this block is over-strict; the model retried without it.
+- Reproducer #2: waits until early in a second, stores once, then sleeps until just past the next second boundary
+  before the second store, so the two timestamps always differ. 20 / 20 fail, signature 1.00 vs the CI log.
+- Fix: compare both outputs with only that second `#...` line removed; the comment line and the rest are still
+  compared byte for byte. The SIE reviewer called it honest.
+- Upstream: the same idea (`removeLine2(...)` before comparing, in this and three sibling tests), plus formatting
+  changes. **Same cause, same fix**; ours touches only the failing test.
+
 ## Caveats
 
 - One run per case. None of the three failed in the 20 as-is runs (express-session fails about 1 in 100), which is
@@ -70,7 +85,10 @@ testSuspendDuration` (line 531).
   issue or CI log.
 - Java runs use the JUnit console launcher (2.5 s per run) after one `mvn test-compile` per batch, not `mvn test`
   per run (26 s). Same test, same JVM flags; documented in `bench/multilang/java/candidate.json`.
-- On Windows, commons-lang's `.gitattributes` makes git show the restored test file as modified until
+- commons-collections' log is a local failure from this machine; the fix commit links no CI run. SIE `pii-redact`
+  masked one JUnit stack frame (`AssertionFailureBuilder.java:132`) as an "api key" before the prompt: a harmless
+  false positive, since parsing and signature matching use the raw log.
+- On Windows, commons-lang's and commons-collections' `.gitattributes` makes git show the restored test file as modified until
   `git checkout -- .`; the content was identical.
 
 Reproduce (PowerShell, SIE Serverless env vars set as in `show.md`):

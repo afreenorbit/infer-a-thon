@@ -19,6 +19,13 @@ SIE Serverless (`bench/results/multilang/SUMMARY.md`): pinojs/pino `transport us
 Gotchas: pino's CI log is the issue text (no exception type, so the signature check is skipped); Java runs compile once
 per batch (`--prepare-cmd mvn ... test-compile`) then use the JUnit console launcher; commons-lang's `.gitattributes`
 makes git show restored files as `M` on Windows until `git checkout -- .`; PowerShell's `R` is an alias (Invoke-History).
+Later cases (same SUMMARY): expressjs/session originalMaxAge 20/20 → fixed in the library 0/20+0/20, $0.07;
+tox-dev/filelock reproduced 30/30 (sig 0.99) but `no_fix` (4 fixes blocked; new rule "a fix may not mock a function the
+reproducer calls"), $0.36; apache/commons-collections `EmptyPropertiesTest#testStoreToOutputStream` (pre-f1e2c87)
+1/20 → 20/20 (sig 1.00) → 0/20+0/20, $0.19, same idea as upstream (ignore the timestamp line). Totals: Python, JS, Java;
+6 repos (dask + 5); 10 real cases; 9 fixed. Known over-strict rule: Java `Thread.currentThread().interrupt()` in a
+`catch` is blocked as "destroying state" in reproducers (commons-collections repro #1). Classpath for the Java runs:
+`~/heisenhound-work/java2_cp.txt`.
 
 **Prompt-only baseline (2026-12-12), one case:** `bench/results/prompt_only/SUMMARY.md`. Claude Opus 5.5 + dask's own
 flaky-test skill (`scripts/prompt_only_agent.py`, $0.31) changed `actor.py`, verified 3,750 green runs, but its fix

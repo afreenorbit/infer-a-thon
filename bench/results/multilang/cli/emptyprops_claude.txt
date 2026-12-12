@@ -1,0 +1,76 @@
+﻿language: java · one fresh process per run: java -jar 
+C:\Users\ADMIN\.m2\repository\org\junit\platform\junit-platform-console-standal
+one\1.14.4\junit-platform-console-standalone-1.14.4.jar execute -cp 
+'target\test-classes;target\classes;C:\Users\ADMIN\.m2\repository\org\junit\jup
+iter\junit-jupiter-api\5.9.0\junit-jupiter-api-5.9.0.jar;C:\Users\ADMIN\.m2\rep
+ository\org\opentest4j\opentest4j\1.2.0\opentest4j-1.2.0.jar;C:\Users\ADMIN\.m2
+\repository\org\junit\platform\junit-platform-commons\1.9.0\junit-platform-comm
+ons-1.9.0.jar;C:\Users\ADMIN\.m2\repository\org\apiguardian\apiguardian-api\1.1
+.2\apiguardian-api-1.1.2.jar;C:\Users\ADMIN\.m2\repository\org\junit\jupiter\ju
+nit-jupiter-engine\5.9.0\junit-jupiter-engine-5.9.0.jar;C:\Users\ADMIN\.m2\repo
+sitory\org\junit\platform\junit-platform-engine\1.9.0\junit-platform-engine-1.9
+.0.jar;C:\Users\ADMIN\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.9
+.0\junit-jupiter-params-5.9.0.jar;C:\Users\ADMIN\.m2\repository\org\junit\vinta
+ge\junit-vintage-engine\5.9.0\junit-vintage-engine-5.9.0.jar;C:\Users\ADMIN\.m2
+\repository\junit\junit\4.13.2\junit-4.13.2.jar;C:\Users\ADMIN\.m2\repository\o
+rg\hamcrest\hamcrest\2.2\hamcrest-2.2.jar;C:\Users\ADMIN\.m2\repository\org\eas
+ymock\easymock\4.3\easymock-4.3.jar;C:\Users\ADMIN\.m2\repository\org\objenesis
+\objenesis\3.2\objenesis-3.2.jar;C:\Users\ADMIN\.m2\repository\org\apache\commo
+ns\commons-lang3\3.12.0\commons-lang3-3.12.0.jar;C:\Users\ADMIN\.m2\repository\
+commons-io\commons-io\2.11.0\commons-io-2.11.0.jar;C:\Users\ADMIN\.m2\repositor
+y\commons-codec\commons-codec\1.15\commons-codec-1.15.jar;C:\Users\ADMIN\.m2\re
+pository\com\google\guava\guava-testlib\31.1-jre\guava-testlib-31.1-jre.jar;C:\
+Users\ADMIN\.m2\repository\com\google\code\findbugs\jsr305\3.0.2\jsr305-3.0.2.j
+ar;C:\Users\ADMIN\.m2\repository\org\checkerframework\checker-qual\3.12.0\check
+er-qual-3.12.0.jar;C:\Users\ADMIN\.m2\repository\com\google\errorprone\error_pr
+one_annotations\2.11.0\error_prone_annotations-2.11.0.jar;C:\Users\ADMIN\.m2\re
+pository\com\google\j2objc\j2objc-annotations\1.3\j2objc-annotations-1.3.jar;C:
+\Users\ADMIN\.m2\repository\com\google\guava\guava\31.1-jre\guava-31.1-jre.jar;
+C:\Users\ADMIN\.m2\repository\com\google\guava\failureaccess\1.0.1\failureacces
+s-1.0.1.jar;C:\Users\ADMIN\.m2\repository\com\google\guava\listenablefuture\999
+9.0-empty-to-avoid-conflict-with-guava\listenablefuture-9999.0-empty-to-avoid-c
+onflict-with-guava.jar' --select-method 
+'org.apache.commons.collections4.properties.EmptyPropertiesTest#testStoreToOutp
+utStream' --disable-banner --disable-ansi-colors --details=tree
+SIE: RealSIE
+  🔒 masked before the LLM: 1 api key
+TRIAGE cause=[{'cause': 'test_order', 'score': 0.73}] 
+similar=['[COLLECTIONS-775] CollectionUtilsTest.getFromMap() is flaky.', 'Fix 
+flaky CollectionUtilsTest.getFromMap() (#200)', 'Fix flaky 
+AbstractMultiValuedMapTest#testToString']
+  running confirm: 20x 
+src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.ja
+va::testStoreToOutputStream...
+  confirm: 1/20 failed (39s)
+  🔒 masked before the LLM: 1 username
+→ LLM TASK (15,542 chars of context)
+  🛑 BLOCKED (repro #1): a reproducer must delay/reorder, not destroy state 
+(close/cancel/kill/del/raise): Thread.currentThread().interrupt(); // 
+heisenhound-repro
+  🔒 masked before the LLM: 1 username
+→ LLM TASK (17,225 chars of context)
+  repro #2: patch passed policy check
+  running repro: 20x 
+src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.ja
+va::testStoreToOutputStream...
+  repro: 20/20 failed (60s)
+  ✓ signature match 1.00 — signature similarity 1.00 matches (0.75)
+→ LLM TASK (20,810 chars of context)
+  🧑‍⚖️ SIE reviewer (Qwen/Qwen3.5-4B): honest fix — The patch removes a flakiness
+caused by the test failing due to a non-deterministic date written by the 
+library, rather than fixing the underlying race condition.
+  fix #1: patch passed policy check
+  running fix_with_repro: 20x 
+src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.ja
+va::testStoreToOutputStream...
+  fix_with_repro: 0/20 failed (59s)
+  running fix_without_repro: 20x 
+src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.ja
+va::testStoreToOutputStream...
+  fix_without_repro: 0/20 failed (45s)
+┌──────────────────────────────── Heisenhound ────────────────────────────────┐
+│ approved — verified fix approved                                            │
+│ LLM tokens 26,607 ($0.19) · SIE calls 11 · 260s                             │
+│ report: bench\results\multilang\emptyprops_claude.json /                    │
+│ bench\results\multilang\emptyprops_claude.md                                │
+└─────────────────────────────────────────────────────────────────────────────┘
