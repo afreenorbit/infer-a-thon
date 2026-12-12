@@ -1,0 +1,6 @@
+# source: https://github.com/pinojs/pino/issues/2433 (failure excerpt as reported in the issue; the raw CI log is not linked). Local pre-fix 5a236d74: 0/20 sequential + 0/180 under 12-way parallel load.
+# reported: seen sporadically on Windows / lower Node majors; reruns clear it
+# test: test/transport/uses-pino-config.test.js::transport uses pino config without customizations
+✖ transport uses pino config without customizations
+  test/transport/uses-pino-config.test.js:88
+  expected 2 records, actual 1 (info present, error missing)

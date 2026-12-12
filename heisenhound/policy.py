@@ -121,38 +121,48 @@ def diff_lines(diff: str) -> tuple[list[str], list[str]]:
 
 
 def check_patch(diff: str, protect_repro: bool = False, max_lines: int = MAX_CHANGED_LINES,
-                additive_only: bool = False) -> Verdict:
+                additive_only: bool = False, lang=None) -> Verdict:
     """`additive_only` (reproducers): may only INSERT lines — perturb timing/config — never change or
-    remove existing code, otherwise a 'reproducer' can manufacture a different bug."""
+    remove existing code, otherwise a 'reproducer' can manufacture a different bug.
+
+    `lang` (a `langs.Lang`) swaps in that language's cheat patterns, assert/test syntax and comment marker;
+    None keeps the original Python rules."""
     if not diff.strip():
         return Verdict(False, ["empty patch"])
+    cheat_added = lang.cheat_added if lang is not None else CHEAT_ADDED
+    assert_re = lang.assert_re if lang is not None else ASSERT_RE
+    test_def_re = lang.test_def_re if lang is not None else TEST_DEF_RE
+    destructive_re = (lang.destructive_re or DESTRUCTIVE_RE) if lang is not None else DESTRUCTIVE_RE
+    comment = lang.comment if lang is not None else "#"
+    tag = f"{comment} heisenhound-repro"
     added, removed = diff_lines(diff)
     reasons: list[str] = []
     real_removed = [l for l in removed if l.strip()]
     if additive_only and real_removed:
         reasons.append(f"a reproducer may only insert lines; it changes/removes {len(real_removed)} existing line(s)")
     if additive_only:
-        untagged = [l.strip() for l in added if l.strip() and not l.strip().startswith("#") and REPRO_TAG not in l]
+        untagged = [l.strip() for l in added if l.strip() and not l.strip().startswith(comment)
+                    and "heisenhound-repro" not in l]
         if untagged:
-            reasons.append(f"every line a reproducer adds must carry `{REPRO_TAG}` ({len(untagged)} untagged, "
+            reasons.append(f"every line a reproducer adds must carry `{tag}` ({len(untagged)} untagged, "
                            f"e.g. {untagged[0][:60]!r})")
-        destructive = [l.strip() for l in added if DESTRUCTIVE_RE.search(l.split("#")[0])]
+        destructive = [l.strip() for l in added if destructive_re.search(l.split(comment)[0])]
         if destructive:
             reasons.append("a reproducer must delay/reorder, not destroy state (close/cancel/kill/del/raise): "
                            + destructive[0][:80])
     for line in added:
-        for rx, why in CHEAT_ADDED:
+        for rx, why in cheat_added:
             if rx.search(line) and why not in reasons:
                 reasons.append(why)
-    deleted_tests = {m.group(1) for line in removed if (m := TEST_DEF_RE.match(line))} - \
-                    {m.group(1) for line in added if (m := TEST_DEF_RE.match(line))}
+    deleted_tests = {m.group(m.lastindex or 1) for line in removed if (m := test_def_re.match(line))} - \
+                    {m.group(m.lastindex or 1) for line in added if (m := test_def_re.match(line))}
     if deleted_tests:
         reasons.append(f"deletes test(s): {', '.join(sorted(deleted_tests))}")
-    n_removed_asserts = sum(bool(ASSERT_RE.match(line)) for line in removed)
-    n_added_asserts = sum(bool(ASSERT_RE.match(line)) for line in added)
+    n_removed_asserts = sum(bool(assert_re.match(line)) for line in removed)
+    n_added_asserts = sum(bool(assert_re.match(line)) for line in added)
     if n_removed_asserts > n_added_asserts:
         reasons.append(f"removes {n_removed_asserts - n_added_asserts} assert(s)")
-    if protect_repro and any(REPRO_TAG in line for line in removed):
+    if protect_repro and any("heisenhound-repro" in line for line in removed):
         reasons.append("modifies the reproducer (lines tagged heisenhound-repro)")
     if len(added) + len(removed) > max_lines:
         reasons.append(f"too large: {len(added) + len(removed)} changed lines > {max_lines}")

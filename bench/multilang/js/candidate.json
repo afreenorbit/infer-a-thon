@@ -1,0 +1,21 @@
+{
+  "repo_url": "https://github.com/pinojs/pino",
+  "clone_path": "C:\\Users\\ADMIN\\heisenhound-work\\pino",
+  "worktree_path": "C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_pino",
+  "fix_sha": "18d0e35deb3ca25281520587438d116b3f0270c0",
+  "fix_subject": "test: fix flaky transport config test (#2434)",
+  "fix_pr_or_issue_url": "https://github.com/pinojs/pino/pull/2434 (fixes https://github.com/pinojs/pino/issues/2433)",
+  "prefix_sha": "5a236d74a0861bba84eb69fdcea2e0e2b87653b2",
+  "framework": "node-test",
+  "test_file": "test/transport/uses-pino-config.test.js",
+  "test_name": "transport uses pino config without customizations",
+  "single_run_command": "node --test --test-name-pattern \"^transport uses pino config without customizations$\" test/transport/uses-pino-config.test.js",
+  "seconds_per_run": 0.96,
+  "local_runs": 20,
+  "local_failures": 0,
+  "local_runs_under_load": 180,
+  "local_failures_under_load": 0,
+  "failure_message": "transport uses pino config without customizations: expected 2 records, actual 1 (info present, error missing) at test/transport/uses-pino-config.test.js:88 (per issue #2433)",
+  "why_flaky": "The test logs two records through a worker-thread transport, then waits with watchFileCreated, which resolves as soon as the destination file is non-empty. If the worker has flushed only the first record by then, the deepEqual on both records fails.",
+  "backup_candidate": "nodejs/undici c6d37d2c 'test: deflake invalid websocket close status test (#5550)', test/websocket/close-invalid-status-code.js, node:test, Windows CI flake in issue #5220 (bare 'test failed' excerpt); worktree C:\\Users\\ADMIN\\heisenhound-work\\wt\\js_undici already installed, 0/50 + 0/300 under load locally. Second backup: websockets/ws 726abc3 '[test] Fix flaky test', mocha, 'does not re-emit `net.Socket` errors' (worktree wt\\js_ws, 0/20 + 0/80, no documented CI failure)."
+}

@@ -108,7 +108,10 @@ class FlakeAgent:
                  confirm_runs: int | None = None, max_attempts: int = 3, use_sie: bool = True,
                  repro_threshold: float = 0.9, signature_threshold: float = DEFAULT_THRESHOLD,
                  action_log: ActionLog | None = None, allowed_fixes: set[str] | None = None,
-                 on_event: Callable[[str, dict], None] | None = None, commit: bool = True):
+                 on_event: Callable[[str, dict], None] | None = None, commit: bool = True,
+                 lang: str = "python"):
+        from . import langs
+        self.lang = langs.get(lang)
         self.repo = Path(repo)
         self.sie, self.llm, self.runner, self.index = sie, llm, runner, index
         self.approver = approver
@@ -137,7 +140,7 @@ class FlakeAgent:
         self._event("llm_request", task=task.split(":")[0][:40], chars=len(context))
         if hasattr(self.llm, "retry_boost"):
             self.llm.retry_boost = attempt - 1  # a little more exploration on retries
-        return self.llm.complete(SYSTEM, context)
+        return self.llm.complete(self.lang.system, context)
 
     @staticmethod
     def _pick_failure(failures: list[Failure], nodeid: str | None) -> Failure | None:
@@ -155,6 +158,9 @@ class FlakeAgent:
             return Failure(nodeid=nodeid)
         return failures[0] if failures else None
 
+    def _parse(self, raw: str) -> list[Failure]:
+        return parse_log(raw) if self.lang.name == "python" else self.lang.parse_log(raw, self.repo)
+
     def _local_summary(self, stats: RunStats) -> str:
         if not stats.failures:
             return stats.output_tail[-1500:]
@@ -164,7 +170,7 @@ class FlakeAgent:
     def run(self, ci_log: str, nodeid: str | None = None) -> Report:
         t0 = time.perf_counter()
         sie_calls0 = getattr(self.sie, "calls", 0)
-        failure = self._pick_failure(parse_log(ci_log), nodeid)
+        failure = self._pick_failure(self._parse(ci_log), nodeid)
         report = Report(nodeid=failure.nodeid if failure else (nodeid or "?"), use_sie=self.use_sie)
         try:
             if failure is None:
@@ -279,9 +285,9 @@ class FlakeAgent:
 
     # ------------------------------------------------------------------ stages
     def _triage(self, ci_log: str, failure: Failure, report: Report) -> str:
-        code = test_context(self.repo, failure)
-        frames = frame_context(self.repo, failure)
-        project = imported_project_source(self.repo, failure.test_file, failure.test_name)
+        code = self.lang.test_context(self.repo, failure)
+        frames = self.lang.frame_context(self.repo, failure)
+        project = self.lang.project_context(self.repo, failure)
         if project:
             frames = (frames + "\n\n" if frames else "") + "Project code the test uses:\n" + project
         if not self.use_sie:
@@ -314,7 +320,8 @@ class FlakeAgent:
         diff = extract_diff(answer)
         if not diff:
             return Attempt(stage, n, "no_diff", "the answer contained no ```diff block"), None
-        verdict = check_patch(diff, protect_repro=protect_repro, additive_only=(stage == "repro"))
+        verdict = check_patch(diff, protect_repro=protect_repro, additive_only=(stage == "repro"),
+                              lang=None if self.lang.name == "python" else self.lang)
         sources = {f: t for f, t in patcher.snapshot(self.repo, patcher.files_in_diff(diff)).items() if t}
         rebound = check_rebinding(diff, sources)
         if rebound:
@@ -363,10 +370,10 @@ class FlakeAgent:
             error_line = self._safe((failure.error_lines or [failure.summary])[0][:200], report)
             target = (f"\nThe reproduced failure MUST be `{failure.exception}` as in CI: {error_line}\n"
                       if failure.exception else "\n")
-            prompt = (context + "\n" + REPRODUCER_TASK + target
+            prompt = (context + "\n" + self.lang.repro_task + target
                       + section("Feedback from your previous attempt", feedback))
             try:
-                answer = self._ask(REPRODUCER_TASK, prompt, n)
+                answer = self._ask(self.lang.repro_task, prompt, n)
             except LLMError as e:
                 report.attempts.append(Attempt("repro", n, "llm_error", str(e)))
                 break
@@ -406,12 +413,12 @@ class FlakeAgent:
              repro_state: patcher.Snapshot):
         feedback = ""
         for n in range(1, self.max_attempts + 1):
-            current_test = test_context(self.repo, failure)
+            current_test = self.lang.test_context(self.repo, failure)
             prompt = (context + section("Reproducer (currently applied)", f"```diff\n{report.repro_diff}```")
                       + section("Test source WITH the reproducer applied (diff against this)", current_test)
-                      + "\n" + FIX_TASK + "\n" + section("Feedback from your previous attempt", feedback))
+                      + "\n" + self.lang.fix_task + "\n" + section("Feedback from your previous attempt", feedback))
             try:
-                answer = self._ask(FIX_TASK, prompt, n)
+                answer = self._ask(self.lang.fix_task, prompt, n)
             except LLMError as e:
                 report.attempts.append(Attempt("fix", n, "llm_error", str(e)))
                 break

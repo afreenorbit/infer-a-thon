@@ -118,12 +118,15 @@ def _print_triage(report_like: dict) -> None:
 @app.command()
 def triage(log: Path, test: Optional[str] = typer.Option(None, help="nodeid if the log has several failures"),
            index_dir: str = INDEX_DIR, offline: bool = False, as_json: bool = typer.Option(False, "--json"),
-           repo: Optional[str] = typer.Option(None, help="only retrieve fixes in this repo's HEAD history")):
+           repo: Optional[str] = typer.Option(None, help="only retrieve fixes in this repo's HEAD history"),
+           lang: str = typer.Option("auto", help="python | javascript | java (auto: from the test file)")):
     """Triage only: parse the CI log, extract facts, classify the cause, retrieve similar past fixes."""
+    from . import langs
     from .agent import FlakeAgent
     from .logparse import parse_log
     raw = log.read_text(encoding="utf-8", errors="replace")
-    failures = parse_log(raw)
+    lang = langs.detect((test or "").split("::")[0]) if lang == "auto" else langs.get(lang).name
+    failures = parse_log(raw) if lang == "python" else langs.get(lang).parse_log(raw, repo)
     if not failures and not test:
         console.print("[red]No failures found in the log.[/red]")
         raise typer.Exit(1)
@@ -207,7 +210,11 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
         replay: Optional[list[Path]] = typer.Option(
             None, help="replay these diff files as the LLM's answers, in order (no LLM key needed)"),
         no_commit: bool = typer.Option(False, "--no-commit", help="verify only; leave the repo clean"),
-        index_dir: str = INDEX_DIR, out: str = f"{STATE_DIR}/report.json"):
+        index_dir: str = INDEX_DIR, out: str = f"{STATE_DIR}/report.json",
+        lang: str = typer.Option("auto", help="python | javascript | java (auto: from the test file)"),
+        test_cmd: Optional[str] = typer.Option(
+            None, help="JS/Java: shell command, run from the repo root, that runs just this test once"),
+        timeout_s: float = typer.Option(600, help="JS/Java: seconds per single run before it counts as a hang")):
     """Full loop: triage → confirm → reproduce → fix → approve."""
     from .agent import FlakeAgent, auto_approve
     from .llm import ScriptedLLM, make_llm
@@ -216,7 +223,16 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
     from .runner import PytestRunner
     s = _settings()
     repo = repo or s.target_repo
-    runner = PytestRunner(repo, python or s.target_python, s.pytest_extra_args)
+    from . import langs
+    lang = langs.detect((test or "").split("::")[0]) if lang == "auto" else langs.get(lang).name
+    if lang == "python":
+        runner = PytestRunner(repo, python or s.target_python, s.pytest_extra_args)
+    else:
+        if not test_cmd or not test:
+            console.print("[red]--test and --test-cmd are required for JavaScript/Java[/red]")
+            raise typer.Exit(2)
+        runner = langs.RepeatRunner(Path(repo), test_cmd, langs.get(lang), timeout_s=timeout_s)
+        console.print(f"[cyan]language: {lang} · one fresh process per run: {test_cmd}[/cyan]")
     the_sie = _sie(offline)
     if replay:
         llm = ScriptedLLM([f"```diff\n{p.read_text(encoding='utf-8')}```\n(replayed from {p.name})" for p in replay])
@@ -227,7 +243,7 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
                        approver=auto_approve if yes else _interactive_approver, runs=runs,
                        confirm_runs=confirm_runs, max_attempts=max_attempts, use_sie=sie,
                        action_log=ActionLog(f"{STATE_DIR}/actions.jsonl"), on_event=_event_printer,
-                       commit=not no_commit)
+                       commit=not no_commit, lang=lang)
     report = agent.run(log.read_text(encoding="utf-8", errors="replace"), test)
     report.save(out)
     md = render_file(out)
@@ -241,12 +257,18 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
 
 @app.command("check-patch")
 def check_patch_cmd(diff: Path, fix_stage: bool = typer.Option(False, "--fix", help="also protect repro lines"),
-                    sie: bool = typer.Option(False, "--sie", help="also ask the SIE-hosted reviewer (2nd layer)")):
+                    sie: bool = typer.Option(False, "--sie", help="also ask the SIE-hosted reviewer (2nd layer)"),
+                    lang: str = typer.Option("auto", help="python | javascript | java (auto: from the diff's files)")):
     """Run the anti-cheat policy (regex) and, with --sie, the SIE reviewer on a diff file."""
     from .guard import review_fix
     from .policy import check_patch
+    from . import langs
+    from .patcher import files_in_diff
     text = diff.read_text(encoding="utf-8")
-    v = check_patch(text, protect_repro=fix_stage)
+    if lang == "auto":
+        lang = next((langs.detect(f) for f in files_in_diff(text) if langs.detect(f) != "python"), "python")
+    lang_obj = langs.get(lang)
+    v = check_patch(text, protect_repro=fix_stage, lang=None if lang_obj.name == "python" else lang_obj)
     console.print("regex policy:  " + ("[green]ALLOWED[/]" if v.allowed else f"[bold red]BLOCKED[/]: {v.reason}"))
     blocked = not v.allowed
     if sie:
