@@ -1,0 +1,29 @@
+diff --git a/distributed/actor.py b/distributed/actor.py
+index 16934466..6e91c5ae 100644
+--- a/distributed/actor.py
++++ b/distributed/actor.py
+@@ -177,8 +177,23 @@ class Actor(TaskRef):
+                             kwargs={k: to_serialize(v) for k, v in kwargs.items()},
+                         )
+                     except OSError:
++                        retry = False
+                         if self._future and not self._future.done():
+-                            await self._future
++                            retry = True
++                            # Wait without raising; the status is checked below
++                            await self._future._state.wait()
++                        if self._future and self._future.status not in (
++                            "finished",
++                            "pending",
++                        ):
++                            # The worker holding the actor was lost while (or
++                            # just before) we tried to contact it.
++                            exc = RuntimeError(
++                                "Worker holding Actor was lost.  Status: "
++                                + self._future.status
++                            )
++                            return _Error(exc)
++                        if retry:
+                             return await run_actor_function_on_worker()
+                         else:
+                             exc = OSError("Unable to contact Actor's worker")

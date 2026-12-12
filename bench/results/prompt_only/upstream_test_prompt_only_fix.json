@@ -1,0 +1,11 @@
+{
+ "fix": "bench\\results\\prompt_only\\failed_worker\\agent_fix.diff",
+ "upstream_test": "test_failed_worker_before_future_update",
+ "upstream_commit": "69ed0b41",
+ "runs": 30,
+ "failed": 30,
+ "ran": 30,
+ "seconds": 37,
+ "first_failure": "test_failed_worker_before_future_update :: RuntimeError :: RuntimeError: Worker holding Actor was lost.  Status: error :: test_actor.py:test_failed_worker_before_future_update <- actor.py:_result <- actor.py:unwrap",
+ "restored_clean": true
+}

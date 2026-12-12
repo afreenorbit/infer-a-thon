@@ -72,6 +72,8 @@ class Failure:
     error_lines: list[str] = field(default_factory=list)
     frames: list[tuple[str, int, str]] = field(default_factory=list)  # (file, line, func)
     section: str = ""
+    # Other languages (JS/Java) print no source line in the trace; their parser reads it from the repo.
+    line_hint: str = ""
 
     @property
     def test_name(self) -> str:
@@ -105,6 +107,8 @@ class Failure:
         suspended = self.suspended_line
         if suspended:
             return suspended
+        if self.line_hint:
+            return self.line_hint
         lines = self.section.splitlines()
         marked =[l[1:].strip() for l in lines if l.startswith(">")]
         if marked:

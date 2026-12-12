@@ -1,0 +1,30 @@
+{
+ "test": "distributed/tests/test_actor.py::test_failed_worker",
+ "fix": "bench\\replay\\failed_worker\\fix.diff",
+ "runs": 30,
+ "fix_lines": 16,
+ "policy": {
+  "allowed": true,
+  "reasons": [],
+  "rebinding": [],
+  "neutralizes_repro": []
+ },
+ "sie_review": {
+  "cheat": false,
+  "reason": "The patch adds a synchronization point to wait for the expected error state before asserting, which fixes a race condition without changing the test's behavior or suppressing errors.",
+  "model": "Qwen/Qwen3.5-4B"
+ },
+ "fix_alone": {
+  "failed": 0,
+  "ran": 30,
+  "seconds": 13,
+  "first_failure": ""
+ },
+ "fix_plus_repro": {
+  "failed": 0,
+  "ran": 30,
+  "seconds": 103,
+  "first_failure": ""
+ },
+ "restored_clean": true
+}

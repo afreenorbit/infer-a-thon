@@ -1,0 +1,11 @@
+{
+ "fix": "bench\\replay\\failed_worker\\fix.diff",
+ "upstream_test": "test_failed_worker_before_future_update",
+ "upstream_commit": "69ed0b41",
+ "runs": 30,
+ "failed": 0,
+ "ran": 30,
+ "seconds": 36,
+ "first_failure": "",
+ "restored_clean": true
+}

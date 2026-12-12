@@ -92,26 +92,7 @@ gives **0/30 with the reproducer still applied** and **0/30 without**. $0.15 of 
 
 ### How the pipeline works
 
-```mermaid
-flowchart TD
-  A[CI log + repo] --> B["TRIAGE (SIE): facts · cause · 3 similar past fixes<br/>SIE masks secrets/PII before the LLM"]
-  B --> C{"CONFIRM: run N×"}
-  C -- fails N/N --> X[not flaky: stop]
-  C -- flaky --> D[LLM writes a reproducer]
-  D --> P1{policy check}
-  P1 -- cheat --> D
-  P1 --> E{"run N×: ≥ 90% fail<br/>and SIE: same failure as CI?"}
-  E -- no --> D
-  E -- out of tries --> U[no_repro: not confident]
-  E -- yes --> F[LLM writes a fix]
-  F --> P2{"policy check<br/>+ SIE reviewer"}
-  P2 -- cheat --> F
-  P2 --> G{"run N× with reproducer,<br/>then without: 0 fails?"}
-  G -- no --> F
-  G -- yes --> H{human y/N}
-  H -- n --> R[revert everything]
-  H -- y --> I["commit on heisenhound/* branch<br/>+ report.md + actions.jsonl"]
-```
+![Heisenhound pipeline: triage, confirm, reproduce, fix, approve, commit](docs/img/pipeline.png)
 
 ### Architecture
 
@@ -545,6 +526,22 @@ recipe (reproduce with `--count`, fix, verify, don't open PRs). Heisenhound adds
 5. **Safety in code, not in a prompt**, and a human gate before any commit.
 6. **SIE guardrails around the LLM**: secrets masked before the log leaves the machine, and a second
    reviewer that catches cheats no rule anticipated.
+
+**We tested this head to head (one case).** Claude Opus 5.5 with dask's own skill as its only instructions
+(`scripts/prompt_only_agent.py`), on `test_failed_worker` at the pre-fix commit, with the same CI log. It changed
+`distributed/actor.py`, verified 3,750 green runs, and reported "fixed" ($0.31, 12 turns). Both fixes were then
+judged the same way, by code ([bench/results/prompt_only/SUMMARY.md](bench/results/prompt_only/SUMMARY.md)):
+
+| check | Claude + dask's skill | Heisenhound |
+|---|---|---|
+| fix alone, 30 runs | 0 / 30 failed | 0 / 30 failed |
+| fix with the "worker lost" message forced 3 s late, 30 runs | **30 / 30 failed** (CI's `OSError`) | **0 / 30 failed** |
+| the maintainers' own race test from their fix (`test_failed_worker_before_future_update`), 30 runs | **30 / 30 failed** | **0 / 30 failed** |
+
+Many green runs are not proof for a flaky test: the prompt-only fix made the race rarer on this laptop but did not
+remove it. One case, one run per side, so this shows behaviour, not a rate. Reproduce:
+`scripts/prompt_only_agent.py`, then `scripts/judge_fix.py` and `scripts/judge_upstream_test.py`
+(`python scripts/show_comparison.py` prints the table).
 
 ## 13. Honest limitations
 

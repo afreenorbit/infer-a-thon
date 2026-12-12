@@ -1,0 +1,25 @@
+{
+ "test": "distributed/tests/test_actor.py::test_failed_worker",
+ "fix": "bench\\results\\prompt_only\\failed_worker\\agent_fix.diff",
+ "runs": 30,
+ "fix_lines": 29,
+ "policy": {
+  "allowed": true,
+  "reasons": [],
+  "rebinding": [],
+  "neutralizes_repro": []
+ },
+ "fix_alone": {
+  "failed": 0,
+  "ran": 30,
+  "seconds": 10,
+  "first_failure": ""
+ },
+ "fix_plus_repro": {
+  "failed": 30,
+  "ran": 30,
+  "seconds": 39,
+  "first_failure": "test_failed_worker :: OSError :: OSError: Unable to contact Actor's worker :: test_actor.py:test_failed_worker <- actor.py:_result <- actor.py:unwrap"
+ },
+ "restored_clean": true
+}

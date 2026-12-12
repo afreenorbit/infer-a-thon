@@ -10,6 +10,11 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ## 0a. Session handoff (2026-12-06, resume here)
 
+**Prompt-only baseline (2026-12-12), one case:** `bench/results/prompt_only/SUMMARY.md`. Claude Opus 5.5 + dask's own
+flaky-test skill (`scripts/prompt_only_agent.py`, $0.31) changed `actor.py`, verified 3,750 green runs, but its fix
+fails 30/30 with the bad timing forced and 30/30 on the maintainers' race test (`test_failed_worker_before_future_update`);
+Heisenhound's fix: 0/30 on both. Judges: `scripts/judge_fix.py`, `scripts/judge_upstream_test.py`. n=1.
+
 Why: the end-to-end A/B showed no SIE effect with Claude (12/12 vs 12/12), so we measured SIE where a strong LLM
 and a regex don't already cover the job (all SIE Serverless, `bench/results_experiments/`):
 - **Guardrail** (`scripts/exp_guardrail.py`, red-team set `bench/guardrail/redteam.py`): regex 0/16 sneaky cheats,
