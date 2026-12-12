@@ -221,11 +221,21 @@ def _js_blocks(lines: list[str]) -> list[tuple[str, list[str]]]:
     for i, line in enumerate(lines):
         s = line.strip()
         if m := re.match(r"^\d+\)\s+(.+?):?$", s):
-            title = m.group(1)
-            nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
-            if nxt.endswith(":") and not JS_EXC_RE.match(nxt):  # mocha: suite on one line, test on the next
-                title = f"{title} {nxt[:-1]}"
-            starts.append((i, title))
+            parts = [m.group(1)]
+            # mocha prints nested suites one per line and ends the test title with ":"
+            if not s.endswith(":"):
+                for nxt in lines[i + 1:i + 12]:
+                    t = nxt.strip()
+                    if not t or JS_EXC_RE.match(t) or t.startswith("at "):
+                        parts = parts[:1] if not any(p.endswith(":") for p in parts) else parts
+                        break
+                    parts.append(t)
+                    if t.endswith(":"):
+                        break
+                if not parts[-1].endswith(":"):  # the progress list ("1) title"), not a failure block
+                    continue
+            title = " ".join(p.rstrip(":") for p in parts)
+            starts.append((i + len(parts) - 1, title))
         elif m := re.match(r"^●\s+(.+)$", s):
             if not s.startswith("● Console"):
                 starts.append((i, m.group(1).replace(" › ", " ")))

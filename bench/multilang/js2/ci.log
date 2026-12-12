@@ -1,0 +1,28 @@
+# source: local failing run 51 of 100 (sequential), expressjs/session @ ac3f0a2 (5d5b51f^), node v24.13.1, Windows; command: node node_modules\mocha\bin\_mocha --require test/support/env --check-leaks --reporter spec test/session.js --grep "originalMaxAge should equal original maxAge$"
+
+
+  session()
+    req.session
+      .cookie
+        .originalMaxAge
+          1) should equal original maxAge
+
+
+  0 passing (191ms)
+  1 failing
+
+  1) session()
+       req.session
+         .cookie
+           .originalMaxAge
+             should equal original maxAge:
+     Error: expected '2000' response body, got '1999'
+      at error (node_modules\supertest\lib\test.js:301:13)
+      at Test._assertBody (node_modules\supertest\lib\test.js:218:14)
+      at Test._assertFunction (node_modules\supertest\lib\test.js:283:11)
+      at Test.assert (node_modules\supertest\lib\test.js:173:18)
+      at Server.localAssert (node_modules\supertest\lib\test.js:131:12)
+      at Object.onceWrapper (node:events:622:28)
+      at Server.emit (node:events:508:28)
+      at emitCloseNT (node:net:2419:8)
+      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)

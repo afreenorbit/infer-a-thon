@@ -461,12 +461,13 @@ heisenhound run ci.log --test "test/x.test.js::suite test name" --lang javascrip
     --test-cmd "node --test --test-name-pattern 'test name' test/x.test.js" --repo <worktree>
 ```
 
-Two real flaky tests from two more real repos, each at the commit before the maintainers' fix, with Claude Opus 5.5
+Three real flaky tests from three more real repos, each at the commit before the maintainers' fix, with Claude Opus 5.5
 and SIE Serverless ([bench/results/multilang/SUMMARY.md](bench/results/multilang/SUMMARY.md)):
 
 | language | repo · test | as-is | reproducer | fix + repro / alone | vs upstream fix | cost |
 |---|---|---|---|---|---|---|
 | JavaScript | pinojs/pino · `transport uses pino config without customizations` ([#2434](https://github.com/pinojs/pino/pull/2434)) | 0/20 | 20/20 | 0/20 · 0/20 | same cause, same idea (wait for the last record) | $0.12 |
+| JavaScript | expressjs/session · `.originalMaxAge should equal original maxAge` ([5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975)) | 0/20 (1/100) | 20/20 (match 1.00) | 0/20 · 0/20 | same cause, **stricter**: fixed the library; upstream only widened the assertion | $0.07 |
 | Java | apache/commons-lang · `StopWatchTest#testSuspend` ([ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4)) | 0/20 | 20/20 (match 0.99) | 0/20 · 0/20 | same cause, same core idea (test interval must enclose the watch's) | $0.13 |
 
 Caveats: one run each; pino's CI log is the issue's text (no exception type, so the CI-match check did not run);
@@ -476,7 +477,7 @@ a JavaScript toy repo runs the whole agent end to end offline (`tests/test_agent
 ## 10. Tests
 
 ```bash
-python -m pytest -q -m "not live"   # 262 passed, 2 skipped, 1 deselected; offline, no network (about 4-6 minutes)
+python -m pytest -q -m "not live"   # 263 passed, 2 skipped, 1 deselected; offline, no network (about 4-6 minutes)
 python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 
@@ -577,7 +578,7 @@ remove it. One case, one run per side, so this shows behaviour, not a rate. Repr
 - The agent runs LLM-written code locally; a product needs containers.
 - Policy checks are pattern-based. They caught every cheat we saw, but they are not a proof.
 - Older history needs older dependencies; end-to-end cases are 2025–2026 commits or current `main`.
-- JavaScript and Java: one real case each (§9b); Go, Rust and others have no adapter yet.
+- JavaScript: two real cases, Java: one (§9b); Go, Rust and others have no adapter yet.
 - With a strong model, SIE did not change the end-to-end success rate or cost (see §9). Its measured value
   is in the guardrails and cheap inference (§5).
 - We wrote the red-team cheats ourselves, so 16/16 shows coverage of known cheat families, not a rate on new

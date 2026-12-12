@@ -188,3 +188,18 @@ def test_repeat_runner_counts_runs(tmp_path):
     st = runner.run("test/a.test.js::s t", 4)
     assert (st.passed, st.failed) == (2, 2)
     assert st.failures and st.failures[0].exception == "Error"
+MOCHA_NESTED = """\
+  1) session()
+       req.session
+         .cookie
+           .originalMaxAge
+             should equal original maxAge:
+     Error: expected '2000' response body, got '1999'
+      at error (node_modules/supertest/lib/test.js:301:13)
+"""
+
+
+def test_mocha_nested_suites_make_one_title():
+    [f] = langs.get("js").parse_log("  session()\n    1) should equal original maxAge\n\n  0 passing\n  1 failing\n\n" + MOCHA_NESTED, None)
+    assert f.test_name == "session() req.session .cookie .originalMaxAge should equal original maxAge"
+    assert f.error_lines[0] == "Error: expected '2000' response body, got '1999'"

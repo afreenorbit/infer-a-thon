@@ -8,10 +8,11 @@ New code: `heisenhound/langs.py` (language adapters), `--lang` / `--test-cmd` / 
 |---|---|---|---|---|---|---|---|---|---|
 | Python | dask/distributed · 5 tests (see README §4) | #9227, #9229, #9404, open #6973, #6999 | 0–4 / 20–30 | 20–30 / 20–30 | 0 | 0 | 0.87–1.00 | $0.15–0.38 | 5–16 min |
 | **JavaScript** (node:test) | [pinojs/pino](https://github.com/pinojs/pino) · `transport uses pino config without customizations` | [#2434](https://github.com/pinojs/pino/pull/2434) (issue [#2433](https://github.com/pinojs/pino/issues/2433)) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | not checked (see caveats) | $0.12 | 117 s |
+| **JavaScript** (mocha) | [expressjs/session](https://github.com/expressjs/session) · `session() req.session .cookie .originalMaxAge should equal original maxAge` | [5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975) (issue [#719](https://github.com/expressjs/session/issues/719)) | 0 / 20 (1 / 100 locally) | **20 / 20** | **0 / 20** | **0 / 20** | **1.00** | $0.07 | 139 s |
 | **Java** (JUnit 5) | [apache/commons-lang](https://github.com/apache/commons-lang) · `StopWatchTest#testSuspend` | [ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | **0.99** (same exception, same line) | $0.13 | 271 s |
 
-The SIE reviewer called both fixes honest. Files: `pino_claude.{json,md}`, `stopwatch_claude.{json,md}`, console output in `cli/`.
-Inputs: `bench/multilang/{js,java}/` (`ci.log`, `candidate.json`, `upstream_fix.diff`).
+The SIE reviewer called all three fixes honest. Files: `pino_claude.{json,md}`, `express_session_claude.{json,md}`, `stopwatch_claude.{json,md}`, console output in `cli/`.
+Inputs: `bench/multilang/{js,js2,java}/` (`ci.log`, `candidate.json`, `upstream_fix.diff`).
 
 ## What happened
 
@@ -22,6 +23,16 @@ Inputs: `bench/multilang/{js,java}/` (`ci.log`, `candidate.json`, `upstream_fix.
 - Fix: after the file appears, also `watchForWrite(destination, '"severityText":"error"')`, then re-read.
 - Upstream: replaced `watchFileCreated` with `watchForWrite(destination, '"body":"qux"')` in this and two sibling
   tests. **Same cause, same idea**; ours re-reads the file instead of replacing the wait, and fixes only this test.
+
+**express-session (JavaScript, mocha).** Setting a cookie's `maxAge` stores `expires = Date.now() + ms`, and
+`originalMaxAge` is then read back as `expires - Date.now()`. If the clock ticks 1 ms in between, the test sees `1999`
+instead of `2000` (`expected '2000' response body, got '1999'`, 1 in 100 local runs).
+- Reproducer: makes `Date.now()` advance by 1 ms on every call while the session is created, so the tick always
+  happens. 20 / 20 fail, signature 1.00 vs the real local failure.
+- Fix: **in the library** (`session/cookie.js`): store the requested `ms` as `originalMaxAge` instead of re-deriving it.
+  The rest of the suite is unchanged (135 passing before and after; the same 2 unrelated failures on node 24).
+- Upstream: **changed only the tests to accept `1999` as well as `2000`**, i.e. widened the assertion. Our policy and
+  reviewer treat that as hiding the failure, so the agent had to find the real cause. **Same cause, a stricter fix.**
 
 **commons-lang (Java).** The test's reference interval started after the watch started and ended before the watch
 was suspended, with a fixed 1 ms allowance, so any pause over 1 ms in those gaps fails `suspendDuration <=
@@ -35,7 +46,8 @@ testSuspendDuration` (line 531).
 
 ## Caveats
 
-- One run per case. Neither test failed locally as-is (0 / 20), which is exactly why the reproducer matters.
+- One run per case. None of the three failed in the 20 as-is runs (express-session fails about 1 in 100), which is
+  exactly why the reproducer matters.
 - **pino's "CI log" is the issue's excerpt, not raw CI output** (the issue links none). It names no exception type,
   so the "same failure as CI" signature check did not run for this case. The reproducer's failure (only one record
   read) matches the issue's description, but that was checked by us, not by the code.

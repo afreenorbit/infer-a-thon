@@ -1,0 +1,30 @@
+{
+    "repo_url":  "https://github.com/expressjs/session",
+    "clone_path":  "C:\\Users\\ADMIN\\heisenhound-work\\express-session",
+    "worktree_path":  "C:\\Users\\ADMIN\\heisenhound-work\\wt\\js2_session",
+    "fix_sha":  "5d5b51ff220f0e0d2adca06b3fbffc3310e56975",
+    "fix_subject":  "tests: resolve originalMaxAge flaky tests",
+    "fix_pr_or_issue_url":  "https://github.com/expressjs/session/issues/719",
+    "prefix_sha":  "ac3f0a256ba376f3e760c83cfde87adf3706cd2e",
+    "framework":  "mocha 7.1.1 (+ supertest 4.0.2)",
+    "test_file":  "test/session.js",
+    "test_name":  "session() req.session .cookie .originalMaxAge should equal original maxAge",
+    "single_run_command":  "node node_modules\\mocha\\bin\\_mocha --require test/support/env --check-leaks --reporter spec test/session.js --grep \"originalMaxAge should equal original maxAge$\"",
+    "seconds_per_run":  1.4,
+    "local_runs":  100,
+    "local_failures":  1,
+    "local_runs_under_load":  200,
+    "local_failures_under_load":  1,
+    "failure_message":  "Error: expected \u00272000\u0027 response body, got \u00271999\u0027",
+    "why_flaky":  "Cookie\u0027s maxAge setter stores expires = new Date(Date.now() + ms); the expires setter then sets originalMaxAge = this.maxAge, and the maxAge getter returns expires - Date.now() (session/cookie.js lines 60-63, 83-109). If the millisecond clock ticks between the two Date.now() calls, originalMaxAge becomes 1999 instead of 2000 and the test\u0027s exact \u00272000\u0027 body check fails. Upstream fix (test-only) accepts \u00271999\u0027 too; a code fix (keep the requested ms as originalMaxAge) is also possible.",
+    "notes":  "Use bin/_mocha, not bin/mocha: on node 24 bin/mocha printed nothing for a --grep run. The \u0027$\u0027 anchor is needed: the sibling tests \u0027should equal original maxAge for all requests\u0027 (two tests with that identical name, the one quoted in issue #719\u0027s CI trace) also match without it; the upstream fix changes all three. ~1% failure rate, so use \u003e= 200 runs to confirm.",
+    "backup_candidate":  {
+                             "repo_url":  "https://github.com/expressjs/session",
+                             "fix_sha":  "4b40b2fb54cde1774e7810c42ca01fe5c971bcbf",
+                             "fix_subject":  "tests: fix flaky cookie.maxAge test",
+                             "fix_pr_or_issue_url":  "https://github.com/expressjs/session/pull/713",
+                             "test_file":  "test/cookie.js",
+                             "failure_message":  "59999 !== 60000 (quoted in PR #713; not reproduced locally)",
+                             "notes":  "Same clock-tick mechanism, same repo, not measured. Rejected: websockets/ws 726abc3 \u0027does not re-emit net.Socket errors\u0027 passed 30/30 sequential and 200/200 under 10x load on Windows; axios #10820 adds retries across several tests; node-fetch #1523 only flaked inside undici\u0027s CI."
+                         }
+}

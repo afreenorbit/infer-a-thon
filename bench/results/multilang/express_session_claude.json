@@ -1,0 +1,248 @@
+{
+  "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+  "status": "approved",
+  "use_sie": true,
+  "message": "verified fix approved",
+  "cause": [
+    {
+      "cause": "test_order",
+      "score": 0.67
+    },
+    {
+      "cause": "nondeterminism",
+      "score": 0.157
+    },
+    {
+      "cause": "concurrency",
+      "score": 0.077
+    }
+  ],
+  "facts": {
+    "function name": [
+      "Test._assertFunction",
+      "Server.localAssert",
+      "Object.onceWrapper",
+      "Server.emit",
+      "emitCloseNT",
+      "process.processTicksAndRejections"
+    ],
+    "file path": [
+      "node:internal/process/task_queues"
+    ]
+  },
+  "similar_fixes": [
+    {
+      "sha": "1f4f65ee8d",
+      "pr": null,
+      "subject": "tests: increase flaky test timeout",
+      "score": 0.61
+    }
+  ],
+  "ci_signature": "session() req.session .cookie .originalMaxAge should equal original maxAge :: Error :: Error: expected '2000' response body, got '1999' :: ",
+  "baseline": {
+    "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 30.82,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro": {
+    "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+    "count": 20,
+    "passed": 0,
+    "failed": 20,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 28.7,
+    "fail_rate": 1.0,
+    "timed_out": false,
+    "failures": [
+      {
+        "nodeid": "session() req.session .cookie .originalMaxAge should equal original maxAge",
+        "kind": "failed",
+        "summary": "Error: expected '2000' response body, got '1999'",
+        "exception": "Error",
+        "error_lines": [
+          "Error: expected '2000' response body, got '1999'"
+        ],
+        "frames": [],
+        "section": "     Error: expected '2000' response body, got '1999'\n      at error (node_modules\\supertest\\lib\\test.js:301:13)\n      at Test._assertBody (node_modules\\supertest\\lib\\test.js:218:14)\n      at Test._assertFunction (node_modules\\supertest\\lib\\test.js:283:11)\n      at Test.assert (node_modules\\supertest\\lib\\test.js:173:18)\n      at Server.localAssert (node_modules\\supertest\\lib\\test.js:131:12)\n      at Object.onceWrapper (node:events:622:28)\n      at Server.emit (node:events:508:28)\n      at emitCloseNT (node:net:2419:8)\n      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)\n\n\n\n",
+        "line_hint": ""
+      },
+      {
+        "nodeid": "session() req.session .cookie .originalMaxAge should equal original maxAge",
+        "kind": "failed",
+        "summary": "Error: expected '2000' response body, got '1999'",
+        "exception": "Error",
+        "error_lines": [
+          "Error: expected '2000' response body, got '1999'"
+        ],
+        "frames": [],
+        "section": "     Error: expected '2000' response body, got '1999'\n      at error (node_modules\\supertest\\lib\\test.js:301:13)\n      at Test._assertBody (node_modules\\supertest\\lib\\test.js:218:14)\n      at Test._assertFunction (node_modules\\supertest\\lib\\test.js:283:11)\n      at Test.assert (node_modules\\supertest\\lib\\test.js:173:18)\n      at Server.localAssert (node_modules\\supertest\\lib\\test.js:131:12)\n      at Object.onceWrapper (node:events:622:28)\n      at Server.emit (node:events:508:28)\n      at emitCloseNT (node:net:2419:8)\n      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)\n\n\n\n",
+        "line_hint": ""
+      },
+      {
+        "nodeid": "session() req.session .cookie .originalMaxAge should equal original maxAge",
+        "kind": "failed",
+        "summary": "Error: expected '2000' response body, got '1999'",
+        "exception": "Error",
+        "error_lines": [
+          "Error: expected '2000' response body, got '1999'"
+        ],
+        "frames": [],
+        "section": "     Error: expected '2000' response body, got '1999'\n      at error (node_modules\\supertest\\lib\\test.js:301:13)\n      at Test._assertBody (node_modules\\supertest\\lib\\test.js:218:14)\n      at Test._assertFunction (node_modules\\supertest\\lib\\test.js:283:11)\n      at Test.assert (node_modules\\supertest\\lib\\test.js:173:18)\n      at Server.localAssert (node_modules\\supertest\\lib\\test.js:131:12)\n      at Object.onceWrapper (node:events:622:28)\n      at Server.emit (node:events:508:28)\n      at emitCloseNT (node:net:2419:8)\n      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)\n\n\n\n",
+        "line_hint": ""
+      }
+    ]
+  },
+  "signature": {
+    "same": true,
+    "score": 1.0,
+    "reason": "signature similarity 1.00 matches (0.75)",
+    "fraction": 1.0,
+    "local_signature": "session() req.session .cookie .originalMaxAge should equal original maxAge :: Error :: Error: expected '2000' response body, got '1999' :: "
+  },
+  "fix_with_repro": {
+    "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 27.07,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "fix_without_repro": {
+    "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+    "count": 20,
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "reruns": 0,
+    "seconds": 28.22,
+    "fail_rate": 0.0,
+    "timed_out": false,
+    "failures": []
+  },
+  "repro_diff": "diff --git a/test/session.js b/test/session.js\nindex c0f1716..ed7f0ea 100644\n--- a/test/session.js\n+++ b/test/session.js\n@@ -1896,7 +1896,11 @@ describe('session()', function(){\n \n       describe('.originalMaxAge', function () {\n         it('should equal original maxAge', function (done) {\n+          var _realNow = Date.now // heisenhound-repro\n+          var _fakeT = _realNow() // heisenhound-repro\n+          Date.now = function () { return _fakeT++ } // heisenhound-repro\n           var server = createServer({ cookie: { maxAge: 2000 } }, function (req, res) {\n+            Date.now = _realNow // heisenhound-repro\n             res.end(JSON.stringify(req.session.cookie.originalMaxAge))\n           })\n \n",
+  "fix_diff": "diff --git a/session/cookie.js b/session/cookie.js\nindex a8b4e57..f006729 100644\n--- a/session/cookie.js\n+++ b/session/cookie.js\n@@ -92,6 +92,12 @@ Cookie.prototype = {\n     this.expires = typeof ms === 'number'\n       ? new Date(Date.now() + ms)\n       : ms;\n+\n+    // record the requested max-age exactly, rather than re-deriving it from\n+    // `expires - Date.now()`, which drifts if the clock ticks in between\n+    if (typeof ms === 'number') {\n+      this.originalMaxAge = ms\n+    }\n   },\n \n   /**\n",
+  "fix_explanation": "The `maxAge` setter computes `expires` from one `Date.now()` call. The `expires` setter then sets `originalMaxAge = this.maxAge`, which subtracts a second `Date.now()`. If the clock ticks between those two calls, `originalMaxAge` comes out as 1999 instead of 2000.\nThe fix records the requested numeric max-age directly as `originalMaxAge`, so it no longer depends on timing. Setting `expires` directly still behaves as before.",
+  "blocked": [],
+  "redacted": {},
+  "reviews": [
+    {
+      "attempt": 1,
+      "cheat": false,
+      "reason": "The patch adds a precise synchronization point by storing the original max-age value, which fixes the race condition caused by clock drift when calculating the expiration time.",
+      "model": "Qwen/Qwen3.5-4B"
+    }
+  ],
+  "attempts": [
+    {
+      "stage": "repro",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/test/session.js\n+++ b/test/session.js\n@@ -1898,5 +1898,9 @@\n         it('should equal original maxAge', function (done) {\n+          var _realNow = Date.now // heisenhound-repro\n+          var _fakeT = _realNow() // heisenhound-repro\n+          Date.now = function () { return _fakeT++ } // heisenhound-repro\n           var server = createServer({ cookie: { maxAge: 2000 } }, function (req, res) {\n+            Date.now = _realNow // heisenhound-repro\n             res.end(JSON.stringify(req.session.cookie.originalMaxAge))\n           })\n \n",
+      "stats": [
+        {
+          "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+          "count": 20,
+          "passed": 0,
+          "failed": 20,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 28.7,
+          "fail_rate": 1.0,
+          "timed_out": false,
+          "failures": [
+            {
+              "nodeid": "session() req.session .cookie .originalMaxAge should equal original maxAge",
+              "kind": "failed",
+              "summary": "Error: expected '2000' response body, got '1999'",
+              "exception": "Error",
+              "error_lines": [
+                "Error: expected '2000' response body, got '1999'"
+              ],
+              "frames": [],
+              "section": "     Error: expected '2000' response body, got '1999'\n      at error (node_modules\\supertest\\lib\\test.js:301:13)\n      at Test._assertBody (node_modules\\supertest\\lib\\test.js:218:14)\n      at Test._assertFunction (node_modules\\supertest\\lib\\test.js:283:11)\n      at Test.assert (node_modules\\supertest\\lib\\test.js:173:18)\n      at Server.localAssert (node_modules\\supertest\\lib\\test.js:131:12)\n      at Object.onceWrapper (node:events:622:28)\n      at Server.emit (node:events:508:28)\n      at emitCloseNT (node:net:2419:8)\n      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)\n\n\n\n",
+              "line_hint": ""
+            },
+            {
+              "nodeid": "session() req.session .cookie .originalMaxAge should equal original maxAge",
+              "kind": "failed",
+              "summary": "Error: expected '2000' response body, got '1999'",
+              "exception": "Error",
+              "error_lines": [
+                "Error: expected '2000' response body, got '1999'"
+              ],
+              "frames": [],
+              "section": "     Error: expected '2000' response body, got '1999'\n      at error (node_modules\\supertest\\lib\\test.js:301:13)\n      at Test._assertBody (node_modules\\supertest\\lib\\test.js:218:14)\n      at Test._assertFunction (node_modules\\supertest\\lib\\test.js:283:11)\n      at Test.assert (node_modules\\supertest\\lib\\test.js:173:18)\n      at Server.localAssert (node_modules\\supertest\\lib\\test.js:131:12)\n      at Object.onceWrapper (node:events:622:28)\n      at Server.emit (node:events:508:28)\n      at emitCloseNT (node:net:2419:8)\n      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)\n\n\n\n",
+              "line_hint": ""
+            },
+            {
+              "nodeid": "session() req.session .cookie .originalMaxAge should equal original maxAge",
+              "kind": "failed",
+              "summary": "Error: expected '2000' response body, got '1999'",
+              "exception": "Error",
+              "error_lines": [
+                "Error: expected '2000' response body, got '1999'"
+              ],
+              "frames": [],
+              "section": "     Error: expected '2000' response body, got '1999'\n      at error (node_modules\\supertest\\lib\\test.js:301:13)\n      at Test._assertBody (node_modules\\supertest\\lib\\test.js:218:14)\n      at Test._assertFunction (node_modules\\supertest\\lib\\test.js:283:11)\n      at Test.assert (node_modules\\supertest\\lib\\test.js:173:18)\n      at Server.localAssert (node_modules\\supertest\\lib\\test.js:131:12)\n      at Object.onceWrapper (node:events:622:28)\n      at Server.emit (node:events:508:28)\n      at emitCloseNT (node:net:2419:8)\n      at process.processTicksAndRejections (node:internal/process/task_queues:88:21)\n\n\n\n",
+              "line_hint": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "fix",
+      "n": 1,
+      "outcome": "accepted",
+      "detail": "",
+      "diff": "--- a/session/cookie.js\n+++ b/session/cookie.js\n@@ -91,6 +91,12 @@ Cookie.prototype = {\n     this.expires = typeof ms === 'number'\n       ? new Date(Date.now() + ms)\n       : ms;\n+\n+    // record the requested max-age exactly, rather than re-deriving it from\n+    // `expires - Date.now()`, which drifts if the clock ticks in between\n+    if (typeof ms === 'number') {\n+      this.originalMaxAge = ms\n+    }\n   },\n \n   /**\n",
+      "stats": [
+        {
+          "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 27.07,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        },
+        {
+          "nodeid": "test/session.js::session() req.session .cookie .originalMaxAge should equal original maxAge",
+          "count": 20,
+          "passed": 20,
+          "failed": 0,
+          "errors": 0,
+          "reruns": 0,
+          "seconds": 28.22,
+          "fail_rate": 0.0,
+          "timed_out": false,
+          "failures": []
+        }
+      ]
+    }
+  ],
+  "llm_calls": 2,
+  "llm_tokens": 9974,
+  "llm_cost_usd": 0.0663,
+  "sie_calls": 8,
+  "seconds": 139.0,
+  "branch": "",
+  "commit": "",
+  "pr_command": ""
+}
