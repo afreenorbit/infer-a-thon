@@ -1,0 +1,36 @@
+{
+  "repo_url": "https://github.com/tox-dev/filelock",
+  "clone_path": "C:\\Users\\ADMIN\\heisenhound-work\\filelock",
+  "worktree_path": "C:\\Users\\ADMIN\\heisenhound-work\\wt\\py_filelock",
+  "venv_python": "C:\\Users\\ADMIN\\heisenhound-work\\venvs\\filelock\\Scripts\\python.exe",
+  "fix_sha": "cf092c7992d8348932835b563a3fcaf35cb88b5f",
+  "fix_subject": "test: drop timing races from two runner-load flakes (#809)",
+  "fix_pr_or_issue_url": "https://github.com/tox-dev/filelock/pull/809",
+  "prefix_sha": "66d309d69ece1d87b99f6f4750c8253c8e0f4077",
+  "nodeid": "tests/test_strict_soft_failures.py::test_strict_soft_reaper_does_not_retry_sharing_error",
+  "extra_pytest_args": ["--timeout", "60"],
+  "seconds_per_run": 0.08,
+  "local_runs": 2210,
+  "local_failures": 5,
+  "local_runs_detail": {
+    "alone_count_30": "0/30 (in a 90-test batch with the lease test, 43 s)",
+    "alone_count_100": "0/100, 7.6 s",
+    "8_parallel_x30": "0/240",
+    "8_parallel_x30_plus_16_cpu_burners": "1/240 (machine stalled, batch took 53 min)",
+    "16_parallel_x100": "4/1600, 28 s wall"
+  },
+  "failure_message": "assert (1, False, True) == (1, True, True)  (index 1 is `elapsed < 0.1`)",
+  "why_flaky": "The test times StrictSoftFileLock(lock_path).claims with time.perf_counter() and requires it to finish in under 0.1 s, as a proxy for 'the reaper did not retry the sharing violation'. On a loaded machine the call can take longer than 100 ms without any retry, so the wall-clock bound fails while the unlink count (1) is still correct.",
+  "upstream_fix_note": "The commit also fixes a second test (tests/test_soft_lease.py::test_lease_tolerates_a_transient_refresh_error, lease too short under load); for this test the fix replaces the wall-clock bound with a mock of filelock._strict.time.sleep and asserts call_count == 0. 0/240 failures seen locally for the lease test.",
+  "backup_candidate": {
+    "repo_url": "https://github.com/python-websockets/websockets",
+    "fix_sha": "5b63a4c34da3735d57e0e96c909584ab4b576d43",
+    "fix_subject": "Fix flaky tests. (threads must register connections before asserting on server.connections)",
+    "fix_url": "https://github.com/python-websockets/websockets/commit/5b63a4c34da3735d57e0e96c909584ab4b576d43",
+    "worktree_path": "C:\\Users\\ADMIN\\heisenhound-work\\wt\\py_websockets",
+    "venv_python": "C:\\Users\\ADMIN\\heisenhound-work\\venvs\\websockets\\Scripts\\python.exe",
+    "nodeid": "tests/sync/test_client.py::ClientTests::test_cross_origin_redirect",
+    "local": "8/400 with 16 parallel processes, 0/60 sequential, 1/40 when run after test_connections in the same process; failure: AssertionError: set() is not true at tests/sync/test_client.py:306 (self.assertTrue(other_server.connections))",
+    "caveat": "unittest.TestCase test: pytest-repeat --count does not repeat it (reports 1 passed), and heisenhound/runner.py line 110 would then count count-1 failures. Needs a process loop instead of --count."
+  }
+}

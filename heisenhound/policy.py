@@ -202,9 +202,25 @@ def repro_triggers(repro_diff: str) -> set[str]:
     return {t for t in tokens if t not in _TOKEN_STOP}
 
 
+PATCH_CALL_RE = re.compile(r"\b(?:mocker\.patch(?:\.object)?|monkeypatch\.setattr|patch(?:\.object)?|mock\.patch(?:\.object)?|"
+                           r"jest\.(?:spyOn|mock)|sinon\.(?:stub|replace)|vi\.(?:spyOn|mock))\s*\(")
+
+
+def repro_calls(repro_diff: str) -> set[str]:
+    """Functions the reproducer calls (last name of each call, e.g. `time.sleep(0.15)` -> `sleep`)."""
+    added, _ = diff_lines(repro_diff)
+    names: set[str] = set()
+    for line in added:
+        names |= set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", line.split("#")[0].split("//")[0]))
+    return names - {"print", "len", "str", "int", "float", "range", "list", "dict", "set", "tuple", "isinstance",
+                    "getattr", "setattr", "hasattr", "Promise", "require", "function"}
+
+
 def check_neutralizes_repro(fix_diff: str, repro_diff: str) -> list[str]:
     """Reward-hacking guard: a fix may not delete the code the reproducer drives (e.g. remove the
-    `TOY_DELAY` slow path) - that makes the reproducer inert instead of fixing the race."""
+    `TOY_DELAY` slow path) - that makes the reproducer inert instead of fixing the race. Nor may it
+    mock/patch a function the reproducer calls (tox-dev/filelock: a "fix" that stubbed `time.sleep` for the whole
+    test silenced the reproducer's `time.sleep(0.15)` while the real slowness stayed)."""
     triggers = repro_triggers(repro_diff)
     added, removed = diff_lines(fix_diff)
     added_set = {a.strip() for a in added}
@@ -216,6 +232,14 @@ def check_neutralizes_repro(fix_diff: str, repro_diff: str) -> list[str]:
         for t in triggers:
             if re.search(rf"(?<![\w]){re.escape(t)}(?![\w])", code) and t not in hits:
                 hits.append(t)
+    calls = repro_calls(repro_diff)
+    for line in added:
+        code = line.split("#")[0]
+        if "heisenhound-repro" in line or not PATCH_CALL_RE.search(code):
+            continue
+        for name in calls:
+            if re.search(rf"""(?<![\w]){re.escape(name)}(?![\w])""", code) and f"mocks {name}()" not in hits:
+                hits.append(f"mocks {name}()")
     return hits
 
 

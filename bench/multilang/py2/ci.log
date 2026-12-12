@@ -1,0 +1,43 @@
+# source: local run 2026-12-12, tox-dev/filelock @ 66d309d (parent of cf092c7), Windows, Python 3.14, 16 parallel copies of `python -m pytest tests/test_strict_soft_failures.py::test_strict_soft_reaper_does_not_retry_sharing_error --count 100 -p no:cacheprovider -q --timeout 120 -rf`; this copy failed 1/100 (4/1600 overall)
+..................................................F..................... [ 72%]
+............................                                             [100%]
+================================== FAILURES ===================================
+________ test_strict_soft_reaper_does_not_retry_sharing_error[51-100] _________
+
+tmp_path = WindowsPath('C:/Users/ADMIN/AppData/Local/Temp/pytest-of-ADMIN/pytest-410/test_strict_soft_reaper_does_n50')
+mocker = <pytest_mock.plugin.MockerFixture object at 0x00000152FF45F2B0>
+
+    def test_strict_soft_reaper_does_not_retry_sharing_error(tmp_path: Path, mocker: MockerFixture) -> None:
+        lock_path = tmp_path / "resource.lock"
+        _initialize_protocol(lock_path)
+        private_path = _private_claim_path(lock_path, "0" * 32)
+        private_path.write_bytes(b"abandoned")
+        os.utime(private_path, (0, 0))
+        unlink = mocker.patch.object(
+            Path,
+            "unlink",
+            autospec=True,
+            side_effect=PermissionError(EACCES, "sharing violation"),
+        )
+    
+        started = time.perf_counter()
+        assert StrictSoftFileLock(lock_path).claims == ()
+        elapsed = time.perf_counter() - started
+        reaper_unlinks = [call.args[0] for call in unlink.call_args_list].count(private_path)
+>       assert (reaper_unlinks, elapsed < 0.1, private_path.exists()) == (1, True, True)
+E       assert (1, False, True) == (1, True, True)
+E         
+E         At index 1 diff: False != True
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           (
+E               1,
+E         -     True,
+E         +     False,
+E               True,
+E           )
+
+tests\test_strict_soft_failures.py:503: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_strict_soft_failures.py::test_strict_soft_reaper_does_not_retry_sharing_error[51-100]
+1 failed, 99 passed in 23.67s

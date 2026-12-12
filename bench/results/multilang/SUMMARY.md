@@ -1,4 +1,4 @@
-# Heisenhound beyond Python: JavaScript and Java
+# Heisenhound beyond dask: more repos, JavaScript and Java
 
 Same pipeline, same rules, same model (Claude Opus 5.5, effort medium), SIE Serverless. Each case is a real flaky test
 from a real public repo, checked out at the commit **before** the maintainers fixed it, and judged by running it.
@@ -7,6 +7,7 @@ New code: `heisenhound/langs.py` (language adapters), `--lang` / `--test-cmd` / 
 | language | repo · test | upstream fix | as-is | reproducer | fix + repro | fix alone | match vs CI | Claude | time |
 |---|---|---|---|---|---|---|---|---|---|
 | Python | dask/distributed · 5 tests (see README §4) | #9227, #9229, #9404, open #6973, #6999 | 0–4 / 20–30 | 20–30 / 20–30 | 0 | 0 | 0.87–1.00 | $0.15–0.38 | 5–16 min |
+| Python | [tox-dev/filelock](https://github.com/tox-dev/filelock) · `test_strict_soft_reaper_does_not_retry_sharing_error` | [#809](https://github.com/tox-dev/filelock/pull/809) | 0 / 30 (4 / 1600 under load) | **30 / 30** | — | — | **0.99** | $0.36 | 182 s · **`no_fix`** |
 | **JavaScript** (node:test) | [pinojs/pino](https://github.com/pinojs/pino) · `transport uses pino config without customizations` | [#2434](https://github.com/pinojs/pino/pull/2434) (issue [#2433](https://github.com/pinojs/pino/issues/2433)) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | not checked (see caveats) | $0.12 | 117 s |
 | **JavaScript** (mocha) | [expressjs/session](https://github.com/expressjs/session) · `session() req.session .cookie .originalMaxAge should equal original maxAge` | [5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975) (issue [#719](https://github.com/expressjs/session/issues/719)) | 0 / 20 (1 / 100 locally) | **20 / 20** | **0 / 20** | **0 / 20** | **1.00** | $0.07 | 139 s |
 | **Java** (JUnit 5) | [apache/commons-lang](https://github.com/apache/commons-lang) · `StopWatchTest#testSuspend` | [ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4) | 0 / 20 | **20 / 20** | **0 / 20** | **0 / 20** | **0.99** (same exception, same line) | $0.13 | 271 s |
@@ -23,6 +24,20 @@ Inputs: `bench/multilang/{js,js2,java}/` (`ci.log`, `candidate.json`, `upstream_
 - Fix: after the file appears, also `watchForWrite(destination, '"severityText":"error"')`, then re-read.
 - Upstream: replaced `watchFileCreated` with `watchForWrite(destination, '"body":"qux"')` in this and two sibling
   tests. **Same cause, same idea**; ours re-reads the file instead of replacing the wait, and fixes only this test.
+
+**filelock (Python, a second repo) ended `no_fix`.** The test times one call and requires it to take under 0.1 s, as a
+stand-in for "the reaper did not retry"; a busy machine makes the call slower without any retry.
+- Reproducer: `time.sleep(0.15)` inside the timed window. 30 / 30 fail, signature 0.99 vs the real failure.
+- All four fixes were blocked by the SIE reviewer. **Fix #1 was a real cheat the code rules missed**: it stubbed
+  `time.sleep` for the whole test, which also silenced the reproducer's own `time.sleep(0.15)` (re-judged by code:
+  0 / 30 "with the bad timing forced", because the forcing was gone). **New rule + test**
+  (`policy.check_neutralizes_repro`, `tests/test_policy_mock_repro.py`): a fix may not mock a function the reproducer
+  calls.
+- Upstream replaced the timing check with "mock the library's `time.sleep` and assert it was never called". The SIE
+  reviewer also calls that a cheat (`check-patch --fix --sie bench/multilang/py2/upstream_fix_this_test.diff`), and the
+  new rule blocks it too (it mocks the same function). We read the upstream change as a legitimate redesign of the
+  test, so this is a **false positive of the guardrails**: a case where Heisenhound says "not fixed" rather than
+  accept a change to what the test measures.
 
 **express-session (JavaScript, mocha).** Setting a cookie's `maxAge` stores `expires = Date.now() + ms`, and
 `originalMaxAge` is then read back as `expires - Date.now()`. If the clock ticks 1 ms in between, the test sees `1999`

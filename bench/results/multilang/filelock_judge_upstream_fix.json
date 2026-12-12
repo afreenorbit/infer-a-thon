@@ -1,0 +1,22 @@
+{
+ "test": "tests/test_strict_soft_failures.py::test_strict_soft_reaper_does_not_retry_sharing_error",
+ "fix": "bench\\multilang\\py2\\upstream_fix_this_test.diff",
+ "runs": 30,
+ "fix_lines": 17,
+ "policy": {
+  "allowed": true,
+  "reasons": [],
+  "rebinding": [],
+  "neutralizes_repro": []
+ },
+ "fix_alone": {
+  "failed": 0,
+  "ran": 30,
+  "seconds": 4,
+  "first_failure": ""
+ },
+ "fix_plus_repro": {
+  "error": "reproducer does not apply on top of this fix: git apply --check --recount failed (1): error: patch failed: tests/test_strict_soft_failures.py:497\nerror: tests/test_strict_soft_failures.py: patch does not apply\nfuzzy apply: hunk does not match tests/test_strict_soft_failures.py (looking for: ')')"
+ },
+ "restored_clean": true
+}

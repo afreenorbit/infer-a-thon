@@ -331,7 +331,7 @@ class FlakeAgent:
             inert = check_neutralizes_repro(diff, report.repro_diff)
             if inert:
                 verdict.allowed = False
-                verdict.reasons.append("disables the reproducer instead of fixing the race (removes code using "
+                verdict.reasons.append("disables the reproducer instead of fixing the race (removes or mocks code it uses: "
                                        f"{', '.join(inert)}); make the test robust to the slow path instead")
         if stage == "fix" and verdict.allowed and self.use_sie:
             # Second layer: an SIE-hosted LLM judges whether the fix removes the race or only hides it.

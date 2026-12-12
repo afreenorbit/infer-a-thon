@@ -1,0 +1,14 @@
+--- a/tests/test_strict_soft_failures.py
++++ b/tests/test_strict_soft_failures.py
+@@ -488,7 +488,11 @@ def test_strict_soft_reaper_does_not_retry_sharing_error(tmp_path: Path, mocker:
+     _initialize_protocol(lock_path)
+     private_path = _private_claim_path(lock_path, "0" * 32)
+     private_path.write_bytes(b"abandoned")
+     os.utime(private_path, (0, 0))
++    # Any retry backoff or scheduler pause must not turn this into a wall-clock race. Sleeps are stubbed out so
++    # elapsed reflects only the claim scan. The unlink call count below is what proves the reaper did not retry.
++    sleep = mocker.patch.object(time, "sleep")
++    sleep.side_effect = lambda _seconds: None
+     unlink = mocker.patch.object(
+         Path,
+         "unlink",
