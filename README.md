@@ -761,7 +761,7 @@ Details, caveats (parallel load changes timing): [docs/SPEED.md](docs/SPEED.md).
 ## 10. Tests
 
 ```bash
-python -m pytest -q -m "not live"   # 270 passed, 2 skipped, 1 deselected; offline, no network (about 4-6 minutes)
+python -m pytest -q -m "not live"   # 315 passed, 2 skipped, 1 deselected; offline, no network (about 9 minutes)
 python -m pytest -q -m live         # opt-in: talks to real SIE / LLM endpoints
 ```
 
