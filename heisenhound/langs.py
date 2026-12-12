@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Callable
 
 from .logparse import ANSI_RE, Failure, clean_lines
-from .runner import RunStats, _run_with_tree_kill
+from .runner import RunStats, StopRule, _run_with_tree_kill
 
 TAG_TOKEN = "heisenhound-repro"
 
@@ -83,14 +83,15 @@ class RepeatRunner:
     env: dict[str, str] | None = None
     keep_failures: int = 3
     prepare: str = ""  # run once before each batch (e.g. compile the patched sources); a failure fails the batch
+    workers: int = 1   # runs in parallel (one process each)
     history: list[RunStats] = field(default_factory=list)
 
     def _shell(self, command: str) -> list[str]:
         return ["powershell", "-NoProfile", "-NonInteractive", "-Command", command] if os.name == "nt" \
             else ["bash", "-lc", command]
 
-    def run(self, nodeid: str, count: int) -> RunStats:
-        stats = RunStats(nodeid=nodeid, count=count)
+    def run(self, nodeid: str, count: int, stop: "StopRule | None" = None) -> RunStats:
+        stats = RunStats(nodeid=nodeid, count=count, planned=count, workers=max(1, self.workers))
         t0 = time.perf_counter()
         env = {**os.environ, "FORCE_COLOR": "0", "NO_COLOR": "1", "CI": "", **(self.env or {})}
         if self.prepare:
@@ -104,21 +105,51 @@ class RepeatRunner:
                 return stats
         cmd = self._shell(self.command)
         last_out = ""
-        for _ in range(count):
-            out, timed_out = _run_with_tree_kill(cmd, self.repo, env, self.timeout_s)
+        done = 0
+
+        def record(out: str, timed_out: bool) -> None:
+            nonlocal last_out, done
+            done += 1
             last_out = out
             executed, failed = self.lang.run_result(out)
             if timed_out:
                 stats.failed += 1
                 stats.timed_out = True
             elif executed == 0:
-                continue  # nothing ran: neither pass nor fail
+                return  # nothing ran: neither pass nor fail
             elif failed:
                 stats.failed += 1
             else:
                 stats.passed += 1
             if (failed or timed_out) and len(stats.failures) < self.keep_failures:
                 stats.failures += self.lang.parse_log(out, self.repo)[:1]
+
+        def decided() -> bool:
+            return stop is not None and stop.hit(stats.passed, stats.bad)
+
+        if stats.workers == 1:
+            for _ in range(count):
+                record(*_run_with_tree_kill(cmd, self.repo, env, self.timeout_s))
+                if decided():
+                    break
+        else:
+            # One process per run, `workers` at a time. A new run starts only while the verdict is still open, so
+            # an early stop leaves at most `workers - 1` extra runs, which finish and are counted.
+            from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+            with ThreadPoolExecutor(max_workers=stats.workers) as pool:
+                started = 0
+                pending: set = set()
+                while started < count or pending:
+                    while started < count and len(pending) < stats.workers and not decided():
+                        pending.add(pool.submit(_run_with_tree_kill, cmd, self.repo, env, self.timeout_s))
+                        started += 1
+                    if not pending:
+                        break
+                    finished, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    for fut in finished:
+                        record(*fut.result())
+        if done < count and decided():
+            stats.count, stats.stopped_early = done, True
         stats.seconds = time.perf_counter() - t0
         stats.output_tail = "\n".join(clean_lines(last_out)[-80:])
         self.history.append(stats)

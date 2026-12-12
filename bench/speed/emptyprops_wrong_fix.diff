@@ -1,0 +1,7 @@
+--- a/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
++++ b/src/test/java/org/apache/commons/collections4/properties/EmptyPropertiesTest.java
+@@ -328,3 +328,4 @@ public class EmptyPropertiesTest {
+         final ByteArrayOutputStream expected = new ByteArrayOutputStream();
+         PropertiesFactory.INSTANCE.createProperties().store(new PrintStream(expected), comments);
++        actual.flush(); // make sure everything was written before comparing
+         assertArrayEquals(expected.toByteArray(), actual.toByteArray());

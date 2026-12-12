@@ -1,0 +1,255 @@
+{
+ "case": "toy_java",
+ "notes": "toy JUnit 5 test; reproducer, wrong fix (longer sleep), real fix",
+ "runs": 10,
+ "same_verdict_all_modes": true,
+ "modes": [
+  {
+   "mode": "serial",
+   "early_stop": false,
+   "workers": 1,
+   "status": "approved",
+   "message": "verified fix approved",
+   "outcomes": [
+    "accepted",
+    "still_failing",
+    "accepted"
+   ],
+   "seconds": 84.9,
+   "confirm": {
+    "count": 10,
+    "failed": 3,
+    "seconds": 19.28
+   },
+   "stages": [
+    {
+     "stage": "repro",
+     "attempt": 1,
+     "outcome": "accepted",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 10,
+     "seconds": 13.9,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 1,
+     "outcome": "still_failing",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 10,
+     "seconds": 15.27,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 2,
+     "outcome": "accepted",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 0,
+     "seconds": 18.97,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 2,
+     "outcome": "accepted",
+     "which": "without repro",
+     "count": 10,
+     "planned": 10,
+     "failed": 0,
+     "seconds": 16.5,
+     "stopped_early": false
+    }
+   ],
+   "accepted": {
+    "repro": {
+     "count": 10,
+     "failed": 10,
+     "seconds": 13.9
+    },
+    "fix_with_repro": {
+     "count": 10,
+     "failed": 0,
+     "seconds": 18.97
+    },
+    "fix_without_repro": {
+     "count": 10,
+     "failed": 0,
+     "seconds": 16.5
+    }
+   }
+  },
+  {
+   "mode": "early-stop",
+   "early_stop": true,
+   "workers": 1,
+   "status": "approved",
+   "message": "verified fix approved",
+   "outcomes": [
+    "accepted",
+    "still_failing",
+    "accepted"
+   ],
+   "seconds": 73.3,
+   "confirm": {
+    "count": 10,
+    "failed": 4,
+    "seconds": 16.25
+   },
+   "stages": [
+    {
+     "stage": "repro",
+     "attempt": 1,
+     "outcome": "accepted",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 10,
+     "seconds": 15.57,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 1,
+     "outcome": "still_failing",
+     "which": "run",
+     "count": 1,
+     "planned": 10,
+     "failed": 1,
+     "seconds": 2.8,
+     "stopped_early": true
+    },
+    {
+     "stage": "fix",
+     "attempt": 2,
+     "outcome": "accepted",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 0,
+     "seconds": 19.32,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 2,
+     "outcome": "accepted",
+     "which": "without repro",
+     "count": 10,
+     "planned": 10,
+     "failed": 0,
+     "seconds": 18.15,
+     "stopped_early": false
+    }
+   ],
+   "accepted": {
+    "repro": {
+     "count": 10,
+     "failed": 10,
+     "seconds": 15.57
+    },
+    "fix_with_repro": {
+     "count": 10,
+     "failed": 0,
+     "seconds": 19.32
+    },
+    "fix_without_repro": {
+     "count": 10,
+     "failed": 0,
+     "seconds": 18.15
+    }
+   }
+  },
+  {
+   "mode": "parallel",
+   "early_stop": true,
+   "workers": 4,
+   "status": "approved",
+   "message": "verified fix approved",
+   "outcomes": [
+    "accepted",
+    "still_failing",
+    "accepted"
+   ],
+   "seconds": 35.5,
+   "confirm": {
+    "count": 10,
+    "failed": 3,
+    "seconds": 7.36
+   },
+   "stages": [
+    {
+     "stage": "repro",
+     "attempt": 1,
+     "outcome": "accepted",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 10,
+     "seconds": 7.97,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 1,
+     "outcome": "still_failing",
+     "which": "run",
+     "count": 4,
+     "planned": 10,
+     "failed": 4,
+     "seconds": 3.58,
+     "stopped_early": true
+    },
+    {
+     "stage": "fix",
+     "attempt": 2,
+     "outcome": "accepted",
+     "which": "run",
+     "count": 10,
+     "planned": 10,
+     "failed": 0,
+     "seconds": 8.3,
+     "stopped_early": false
+    },
+    {
+     "stage": "fix",
+     "attempt": 2,
+     "outcome": "accepted",
+     "which": "without repro",
+     "count": 10,
+     "planned": 10,
+     "failed": 0,
+     "seconds": 7.32,
+     "stopped_early": false
+    }
+   ],
+   "accepted": {
+    "repro": {
+     "count": 10,
+     "failed": 10,
+     "seconds": 7.97
+    },
+    "fix_with_repro": {
+     "count": 10,
+     "failed": 0,
+     "seconds": 8.3
+    },
+    "fix_without_repro": {
+     "count": 10,
+     "failed": 0,
+     "seconds": 7.32
+    }
+   }
+  }
+ ],
+ "machine": {
+  "cpus": 12,
+  "platform": "win32"
+ }
+}

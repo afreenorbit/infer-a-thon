@@ -1,0 +1,8 @@
+--- a/src/test/java/toy/JobsTest.java
++++ b/src/test/java/toy/JobsTest.java
+@@ -11,4 +11,4 @@ class JobsTest {
+         System.setProperty("toy.delay", "1"); // heisenhound-repro: force the slow job path
+         Jobs.Job job = Jobs.runJob();
+-        Thread.sleep(100); // assumes the job is done within 100 ms
++        Thread.sleep(200); // give the job a bit more time
+         assertTrue(job.isDone(), "job not finished in time");

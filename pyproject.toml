@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-repeat>=0.9"]
+dev = ["pytest>=7", "pytest-repeat>=0.9", "pytest-xdist>=3"]
 
 [project.scripts]
 heisenhound = "heisenhound.cli:app"

@@ -750,6 +750,13 @@ Caveats: one run each; pino's CI log is the issue's text (no exception type, so 
 commons-lang's log is a loaded local run; commons-collections' log is a local failure (the fix commit links no CI run). The cheat rules for each language are tested in `tests/test_langs.py`, and
 JavaScript and Java toy repos run the whole agent end to end offline (`tests/test_agent_js.py`, `tests/test_agent_java.py`).
 
+## 9c. Faster runs: stop early, run in parallel
+
+A batch now stops once its verdict cannot change (a fix's first failure, a reproducer that already passed too often);
+accepting still needs every run. `--workers N` runs the repetitions in parallel. Same verdicts in every mode; the full
+agent loop on the real dask `test_failed_worker` went from 152 s to 121 s (stop early) and 55 s (plus 4 workers).
+Details, caveats (parallel load changes timing): [docs/SPEED.md](docs/SPEED.md).
+
 ## 10. Tests
 
 ```bash

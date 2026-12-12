@@ -216,7 +216,11 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
             None, help="JS/Java: shell command, run from the repo root, that runs just this test once"),
         timeout_s: float = typer.Option(600, help="JS/Java: seconds per single run before it counts as a hang"),
         prepare_cmd: Optional[str] = typer.Option(
-            None, help="JS/Java: command run once before each batch of runs, e.g. compile the patched code")):
+            None, help="JS/Java: command run once before each batch of runs, e.g. compile the patched code"),
+        workers: int = typer.Option(1, help="run the repetitions this many at a time (Python: needs pytest-xdist "
+                                             "in the target venv). Parallel load changes timing; see docs/SPEED.md"),
+        early_stop: bool = typer.Option(True, "--early-stop/--no-early-stop",
+                                        help="end a batch once its verdict cannot change (only rejections end sooner)")):
     """Full loop: triage → confirm → reproduce → fix → approve."""
     from .agent import FlakeAgent, auto_approve
     from .llm import ScriptedLLM, make_llm
@@ -228,12 +232,13 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
     from . import langs
     lang = langs.detect((test or "").split("::")[0]) if lang == "auto" else langs.get(lang).name
     if lang == "python":
-        runner = PytestRunner(repo, python or s.target_python, s.pytest_extra_args)
+        runner = PytestRunner(repo, python or s.target_python, s.pytest_extra_args, workers=workers)
     else:
         if not test_cmd or not test:
             console.print("[red]--test and --test-cmd are required for JavaScript/Java[/red]")
             raise typer.Exit(2)
-        runner = langs.RepeatRunner(Path(repo), test_cmd, langs.get(lang), timeout_s=timeout_s, prepare=prepare_cmd or "")
+        runner = langs.RepeatRunner(Path(repo), test_cmd, langs.get(lang), timeout_s=timeout_s, prepare=prepare_cmd or "",
+                                    workers=workers)
         console.print(f"[cyan]language: {lang} · one fresh process per run: {test_cmd}[/cyan]")
     the_sie = _sie(offline)
     if replay:
@@ -245,7 +250,7 @@ def run(log: Path, test: Optional[str] = typer.Option(None, help="nodeid (defaul
                        approver=auto_approve if yes else _interactive_approver, runs=runs,
                        confirm_runs=confirm_runs, max_attempts=max_attempts, use_sie=sie,
                        action_log=ActionLog(f"{STATE_DIR}/actions.jsonl"), on_event=_event_printer,
-                       commit=not no_commit, lang=lang)
+                       commit=not no_commit, lang=lang, early_stop=early_stop)
     report = agent.run(log.read_text(encoding="utf-8", errors="replace"), test)
     report.save(out)
     md = render_file(out)

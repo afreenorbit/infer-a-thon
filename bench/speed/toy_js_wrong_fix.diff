@@ -1,0 +1,8 @@
+--- a/test/jobs.test.js
++++ b/test/jobs.test.js
+@@ -6,4 +6,4 @@ test('job finishes', async () => {
+   process.env.TOY_DELAY = '1'; // heisenhound-repro: force the slow job path
+   const job = runJob();
+-  await new Promise((r) => setTimeout(r, 50)); // assumes the job is done within 50ms
++  await new Promise((r) => setTimeout(r, 100)); // give the job a bit more time
+   assert.ok(job.done, 'job not finished in time');

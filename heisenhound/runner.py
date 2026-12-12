@@ -1,7 +1,13 @@
-"""Run one test N times with pytest-repeat and turn the output into numbers."""
+"""Run one test N times with pytest-repeat and turn the output into numbers.
+
+Two speed-ups, both off unless asked for by the caller:
+* a `StopRule` ends a batch as soon as its verdict can no longer change (a fix that already failed once, a reproducer
+  that already passed too often). Accepting still needs every planned run, so no verdict changes.
+* `workers > 1` runs the repetitions in parallel (pytest-xdist `-n`; one process per run for JS/Java)."""
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import time
@@ -10,6 +16,27 @@ from pathlib import Path
 from typing import Protocol, Sequence
 
 from .logparse import Failure, parse_log, summarize_counts, tail
+
+
+@dataclass(frozen=True)
+class StopRule:
+    """Stop a batch once more than `max_bad` runs failed, or more than `max_pass` runs passed."""
+    max_bad: int | None = None
+    max_pass: int | None = None
+
+    def hit(self, passed: int, bad: int) -> bool:
+        return (self.max_bad is not None and bad > self.max_bad) or (self.max_pass is not None and passed > self.max_pass)
+
+    @classmethod
+    def for_fix(cls) -> "StopRule":
+        """A fix must pass every run: the first failure decides."""
+        return cls(max_bad=0)
+
+    @classmethod
+    def for_reproducer(cls, count: int, threshold: float) -> "StopRule":
+        """A reproducer needs >= threshold of `count` runs to fail; once more than count - need passed, it cannot."""
+        need = math.ceil(threshold * count - 1e-9)
+        return cls(max_pass=count - need)
 
 
 @dataclass
@@ -24,6 +51,9 @@ class RunStats:
     failures: list[Failure] = field(default_factory=list)
     output_tail: str = ""
     timed_out: bool = False
+    planned: int = 0            # runs asked for; `count` is what actually ran (smaller when stopped early)
+    stopped_early: bool = False
+    workers: int = 1
 
     @property
     def bad(self) -> int:
@@ -44,16 +74,19 @@ class RunStats:
     def short(self) -> str:
         extra = " TIMEOUT" if self.timed_out else ""
         hidden = f" incl. {self.reruns} hidden by reruns" if self.reruns else ""
-        return f"{self.bad}/{self.attempts} failed{hidden} ({self.seconds:.0f}s){extra}"
+        early = f", stopped early of {self.planned}" if self.stopped_early else ""
+        par = f", {self.workers} in parallel" if self.workers > 1 else ""
+        return f"{self.bad}/{self.attempts} failed{hidden}{early} ({self.seconds:.0f}s{par}){extra}"
 
     def to_dict(self) -> dict:
         return {"nodeid": self.nodeid, "count": self.count, "passed": self.passed, "failed": self.failed,
                 "errors": self.errors, "reruns": self.reruns, "seconds": round(self.seconds, 2), "fail_rate": round(self.fail_rate, 3),
-                "timed_out": self.timed_out, "failures": [f.to_dict() for f in self.failures[:3]]}
+                "timed_out": self.timed_out, "planned": self.planned or self.count, "stopped_early": self.stopped_early,
+                "workers": self.workers, "failures": [f.to_dict() for f in self.failures[:3]]}
 
 
 class TestRunner(Protocol):
-    def run(self, nodeid: str, count: int) -> RunStats: ...
+    def run(self, nodeid: str, count: int) -> RunStats: ...  # runners may also accept `stop: StopRule | None`
 
 
 def build_command(python: str, nodeid: str, count: int, extra_args: Sequence[str] = ()) -> list[str]:
@@ -95,8 +128,13 @@ def _run_with_tree_kill(cmd: list[str], repo, env: dict, timeout_s: float) -> tu
 
 def run_repeated(repo: str | Path, nodeid: str, count: int, python: str = "python",
                  extra_args: Sequence[str] = (), timeout_s: float = 1800,
-                 env: dict[str, str] | None = None) -> RunStats:
-    cmd = build_command(python, nodeid, count, extra_args)
+                 env: dict[str, str] | None = None, stop: StopRule | None = None, workers: int = 1) -> RunStats:
+    extra = list(extra_args)
+    if stop and stop.max_bad is not None:
+        extra.append(f"--maxfail={stop.max_bad + 1}")  # pytest has no "max passes"; max_pass is ignored here
+    if workers > 1:
+        extra += ["-n", str(workers)]  # pytest-xdist
+    cmd = build_command(python, nodeid, count, extra)
     full_env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", **(env or {})}
     t = time.perf_counter()
     timed_out = False
@@ -108,6 +146,9 @@ def run_repeated(repo: str | Path, nodeid: str, count: int, python: str = "pytho
                      output_tail=tail(out, 80), timed_out=timed_out)
     if timed_out:
         stats.failed = max(stats.failed, count - stats.passed - stats.errors)
+    stats.planned, stats.workers = count, workers
+    if stop and not timed_out and 0 < stats.ran < count and stop.hit(stats.passed, stats.bad):
+        stats.count, stats.stopped_early = stats.ran, True
     return stats
 
 
@@ -115,13 +156,14 @@ class PytestRunner:
     """Concrete runner bound to a repo + interpreter (what the agent uses)."""
 
     def __init__(self, repo: str | Path, python: str = "python", extra_args: Sequence[str] = (),
-                 timeout_s: float = 1800, env: dict[str, str] | None = None):
+                 timeout_s: float = 1800, env: dict[str, str] | None = None, workers: int = 1):
         self.repo, self.python, self.extra_args = Path(repo), python, list(extra_args)
-        self.timeout_s, self.env = timeout_s, env
+        self.timeout_s, self.env, self.workers = timeout_s, env, workers
         self.history: list[RunStats] = []
 
-    def run(self, nodeid: str, count: int) -> RunStats:
-        stats = run_repeated(self.repo, nodeid, count, self.python, self.extra_args, self.timeout_s, self.env)
+    def run(self, nodeid: str, count: int, stop: StopRule | None = None) -> RunStats:
+        stats = run_repeated(self.repo, nodeid, count, self.python, self.extra_args, self.timeout_s, self.env,
+                             stop=stop, workers=self.workers)
         self.history.append(stats)
         return stats
 

@@ -23,7 +23,7 @@ from .llm import (CLASSIFY_TASK, FIX_TASK, LLM, LLMError, REPRODUCER_TASK, SYSTE
 from .logparse import Failure, normalize_nodeid, parse_log, tail
 from .guard import review_fix, scrub
 from .policy import ActionLog, check_neutralizes_repro, check_patch, check_rebinding
-from .runner import RunStats, TestRunner
+from .runner import RunStats, StopRule, TestRunner
 from .sie_layer import SIEService
 from .signature import DEFAULT_THRESHOLD, Match, best_match
 
@@ -109,7 +109,7 @@ class FlakeAgent:
                  repro_threshold: float = 0.9, signature_threshold: float = DEFAULT_THRESHOLD,
                  action_log: ActionLog | None = None, allowed_fixes: set[str] | None = None,
                  on_event: Callable[[str, dict], None] | None = None, commit: bool = True,
-                 lang: str = "python"):
+                 lang: str = "python", early_stop: bool = True):
         from . import langs
         self.lang = langs.get(lang)
         self.repo = Path(repo)
@@ -122,18 +122,21 @@ class FlakeAgent:
         self.allowed_fixes = allowed_fixes
         self.on_event = on_event or (lambda kind, data: None)
         self.do_commit = commit
+        # Stop a batch once its verdict cannot change (only rejections end sooner; accepting needs every run).
+        import inspect
+        self.early_stop = early_stop and "stop" in inspect.signature(runner.run).parameters
 
     # ------------------------------------------------------------------ helpers
     def _event(self, kind: str, **data) -> None:
         self.log.log(kind, **data)
         self.on_event(kind, data)
 
-    def _run(self, stage: str, nodeid: str, count: int) -> RunStats:
+    def _run(self, stage: str, nodeid: str, count: int, stop: StopRule | None = None) -> RunStats:
         self._event("run_start", stage=stage, nodeid=nodeid, count=count)
-        stats = self.runner.run(nodeid, count)
-        self._event("run", stage=stage, nodeid=nodeid, count=count, failed=stats.failed,
+        stats = self.runner.run(nodeid, count, stop=stop) if stop and self.early_stop else self.runner.run(nodeid, count)
+        self._event("run", stage=stage, nodeid=nodeid, count=stats.count, failed=stats.failed,
                     errors=stats.errors, passed=stats.passed, seconds=round(stats.seconds, 1),
-                    summary=stats.short())
+                    summary=stats.short(), planned=count, stopped_early=getattr(stats, "stopped_early", False))
         return stats
 
     def _ask(self, task: str, context: str, attempt: int = 1) -> str:
@@ -383,13 +386,14 @@ class FlakeAgent:
                 feedback = rejection_feedback(n, attempt)
                 continue
             clean = self._before
-            stats = self._run("repro", failure.nodeid, self.runs)
+            stats = self._run("repro", failure.nodeid, self.runs,
+                              StopRule.for_reproducer(self.runs, self.repro_threshold))
             attempt.stats.append(stats.to_dict())
             match = None
             if self.use_sie and failure.exception:
                 match = best_match(failure, stats.failures, self.sie, self.signature_threshold)
                 self._event("signature", attempt=n, **match.to_dict())
-            enough = stats.fail_rate >= self.repro_threshold
+            enough = stats.fail_rate >= self.repro_threshold and not getattr(stats, "stopped_early", False)
             same = match is None or match.same
             if enough and same:
                 attempt.outcome = "accepted"
@@ -428,7 +432,7 @@ class FlakeAgent:
                 feedback = rejection_feedback(n, attempt)
                 continue
             pre_fix = self._before
-            with_repro = self._run("fix_with_repro", failure.nodeid, self.runs)
+            with_repro = self._run("fix_with_repro", failure.nodeid, self.runs, StopRule.for_fix())
             attempt.stats.append(with_repro.to_dict())
             if with_repro.bad == 0:
                 try:
@@ -440,7 +444,7 @@ class FlakeAgent:
                     attempt.outcome, attempt.detail = "apply_failed", str(e)
                     feedback = f"Attempt {n}: {e}"
                     continue
-                without = self._run("fix_without_repro", failure.nodeid, self.runs)
+                without = self._run("fix_without_repro", failure.nodeid, self.runs, StopRule.for_fix())
                 attempt.stats.append(without.to_dict())
                 if without.bad == 0:
                     attempt.outcome = "accepted"
