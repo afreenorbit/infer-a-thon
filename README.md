@@ -462,6 +462,8 @@ heisenhound run ci.log --test "test/x.test.js::suite test name" --lang javascrip
     --test-cmd "node --test --test-name-pattern 'test name' test/x.test.js" --repo <worktree>
 ```
 
+![One pipeline, one adapter per language](docs/img/multilang-adapters.png)
+
 Five real flaky tests from five more real repos, each at the commit before the maintainers' fix, with Claude Opus 5.5
 and SIE Serverless ([bench/results/multilang/SUMMARY.md](bench/results/multilang/SUMMARY.md)):
 
@@ -472,6 +474,13 @@ and SIE Serverless ([bench/results/multilang/SUMMARY.md](bench/results/multilang
 | JavaScript | expressjs/session · `.originalMaxAge should equal original maxAge` ([5d5b51f](https://github.com/expressjs/session/commit/5d5b51ff220f0e0d2adca06b3fbffc3310e56975)) | 0/20 (1/100) | 20/20 (match 1.00) | 0/20 · 0/20 | same cause, **stricter**: fixed the library; upstream only widened the assertion | $0.07 |
 | Java | apache/commons-lang · `StopWatchTest#testSuspend` ([ed8caf9](https://github.com/apache/commons-lang/commit/ed8caf905223e0038c257fb08bafb8bf99c60fe4)) | 0/20 | 20/20 (match 0.99) | 0/20 · 0/20 | same cause, same core idea (test interval must enclose the watch's) | $0.13 |
 | Java | apache/commons-collections · `EmptyPropertiesTest#testStoreToOutputStream` ([f1e2c87](https://github.com/apache/commons-collections/commit/f1e2c878b8df2d8794a58956babdcc8fa4d74f9c), COLLECTIONS-833) | 1/20 | 20/20 (match 1.00) | 0/20 · 0/20 | same cause, same idea (ignore the timestamp line `store()` writes) | $0.19 |
+
+![Runs failing per step for the five cases outside dask](docs/img/multilang-evidence.png)
+
+How each fix compares with what the maintainers later merged (diffs side by side in
+[bench/results/multilang/SUMMARY.md](bench/results/multilang/SUMMARY.md#our-fix-next-to-the-maintainers-fix)):
+
+![Heisenhound vs the maintainers' fixes](docs/img/multilang-vs-upstream.svg)
 
 Caveats: one run each; pino's CI log is the issue's text (no exception type, so the CI-match check did not run);
 commons-lang's log is a loaded local run; commons-collections' log is a local failure (the fix commit links no CI run). The cheat rules for each language are tested in `tests/test_langs.py`, and
@@ -569,6 +578,8 @@ judged the same way, by code ([bench/results/prompt_only/SUMMARY.md](bench/resul
 | fix alone, 30 runs | 0 / 30 failed | 0 / 30 failed |
 | fix with the "worker lost" message forced 3 s late, 30 runs | **30 / 30 failed** (CI's `OSError`) | **0 / 30 failed** |
 | the maintainers' own race test from their fix (`test_failed_worker_before_future_update`), 30 runs | **30 / 30 failed** | **0 / 30 failed** |
+
+![Claude + dask's skill vs Heisenhound, judged by code](docs/img/prompt-only-vs-heisenhound.png)
 
 Many green runs are not proof for a flaky test: the prompt-only fix made the race rarer on this laptop but did not
 remove it. One case, one run per side, so this shows behaviour, not a rate. Reproduce:

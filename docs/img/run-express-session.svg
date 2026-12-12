@@ -1,0 +1,183 @@
+<svg class="rich-terminal" viewBox="0 0 1360 806.4" xmlns="http://www.w3.org/2000/svg">
+    <!-- Generated with Rich https://www.textualize.io -->
+    <style>
+
+    @font-face {
+        font-family: "Fira Code";
+        src: local("FiraCode-Regular"),
+                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff2/FiraCode-Regular.woff2") format("woff2"),
+                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff/FiraCode-Regular.woff") format("woff");
+        font-style: normal;
+        font-weight: 400;
+    }
+    @font-face {
+        font-family: "Fira Code";
+        src: local("FiraCode-Bold"),
+                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff2/FiraCode-Bold.woff2") format("woff2"),
+                url("https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/woff/FiraCode-Bold.woff") format("woff");
+        font-style: bold;
+        font-weight: 700;
+    }
+
+    .terminal-573134830-matrix {
+        font-family: Fira Code, monospace;
+        font-size: 20px;
+        line-height: 24.4px;
+        font-variant-east-asian: full-width;
+    }
+
+    .terminal-573134830-title {
+        font-size: 18px;
+        font-weight: bold;
+        font-family: arial;
+    }
+
+    .terminal-573134830-r1 { fill: #c5c8c6 }
+.terminal-573134830-r2 { fill: #c5c8c6;font-weight: bold }
+.terminal-573134830-r3 { fill: #868887 }
+.terminal-573134830-r4 { fill: #98a84b }
+.terminal-573134830-r5 { fill: #68a0b3;font-weight: bold }
+.terminal-573134830-r6 { fill: #cc555a }
+    </style>
+
+    <defs>
+    <clipPath id="terminal-573134830-clip-terminal">
+      <rect x="0" y="0" width="1341.0" height="755.4" />
+    </clipPath>
+    <clipPath id="terminal-573134830-line-0">
+    <rect x="0" y="1.5" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-1">
+    <rect x="0" y="25.9" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-2">
+    <rect x="0" y="50.3" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-3">
+    <rect x="0" y="74.7" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-4">
+    <rect x="0" y="99.1" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-5">
+    <rect x="0" y="123.5" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-6">
+    <rect x="0" y="147.9" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-7">
+    <rect x="0" y="172.3" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-8">
+    <rect x="0" y="196.7" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-9">
+    <rect x="0" y="221.1" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-10">
+    <rect x="0" y="245.5" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-11">
+    <rect x="0" y="269.9" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-12">
+    <rect x="0" y="294.3" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-13">
+    <rect x="0" y="318.7" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-14">
+    <rect x="0" y="343.1" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-15">
+    <rect x="0" y="367.5" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-16">
+    <rect x="0" y="391.9" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-17">
+    <rect x="0" y="416.3" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-18">
+    <rect x="0" y="440.7" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-19">
+    <rect x="0" y="465.1" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-20">
+    <rect x="0" y="489.5" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-21">
+    <rect x="0" y="513.9" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-22">
+    <rect x="0" y="538.3" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-23">
+    <rect x="0" y="562.7" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-24">
+    <rect x="0" y="587.1" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-25">
+    <rect x="0" y="611.5" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-26">
+    <rect x="0" y="635.9" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-27">
+    <rect x="0" y="660.3" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-28">
+    <rect x="0" y="684.7" width="1342" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-573134830-line-29">
+    <rect x="0" y="709.1" width="1342" height="24.65"/>
+            </clipPath>
+    </defs>
+
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1358" height="804.4" rx="8"/><text class="terminal-573134830-title" fill="#c5c8c6" text-anchor="middle" x="679" y="27">heisenhound&#160;run&#160;—&#160;JavaScript&#160;·&#160;expressjs/session&#160;—&#160;.originalMaxAge&#160;…</text>
+            <g transform="translate(26,22)">
+            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
+            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
+            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            </g>
+        
+    <g transform="translate(9, 41)" clip-path="url(#terminal-573134830-clip-terminal)">
+    
+    <g class="terminal-573134830-matrix">
+    <text class="terminal-573134830-r1" x="0" y="20" textLength="597.8" clip-path="url(#terminal-573134830-line-0)">language:&#160;javascript&#160;·&#160;one&#160;fresh&#160;process&#160;per&#160;run:</text><text class="terminal-573134830-r1" x="1342" y="20" textLength="12.2" clip-path="url(#terminal-573134830-line-0)">
+</text><text class="terminal-573134830-r1" x="0" y="44.4" textLength="1342" clip-path="url(#terminal-573134830-line-1)">&#160;&#160;node&#160;&#160;node_modules\mocha\bin\_mocha&#160;--require&#160;test/support/env&#160;--check-leaks&#160;&#160;--reporter&#160;spec&#160;test/session.j</text><text class="terminal-573134830-r1" x="1342" y="44.4" textLength="12.2" clip-path="url(#terminal-573134830-line-1)">
+</text><text class="terminal-573134830-r1" x="0" y="68.8" textLength="146.4" clip-path="url(#terminal-573134830-line-2)">SIE:&#160;RealSIE</text><text class="terminal-573134830-r1" x="1342" y="68.8" textLength="12.2" clip-path="url(#terminal-573134830-line-2)">
+</text><text class="terminal-573134830-r2" x="0" y="93.2" textLength="963.8" clip-path="url(#terminal-573134830-line-3)">TRIAGE&#160;cause=[{&#x27;cause&#x27;:&#160;&#x27;test_order&#x27;,&#160;&#x27;score&#x27;:&#160;0.67}]&#160;similar=[&#x27;tests:&#160;increase</text><text class="terminal-573134830-r1" x="1342" y="93.2" textLength="12.2" clip-path="url(#terminal-573134830-line-3)">
+</text><text class="terminal-573134830-r1" x="0" y="117.6" textLength="244" clip-path="url(#terminal-573134830-line-4)">flaky&#160;test&#160;timeout&#x27;]</text><text class="terminal-573134830-r1" x="1342" y="117.6" textLength="12.2" clip-path="url(#terminal-573134830-line-4)">
+</text><text class="terminal-573134830-r3" x="0" y="142" textLength="854" clip-path="url(#terminal-573134830-line-5)">&#160;&#160;running&#160;confirm:&#160;20x&#160;test/session.js::session()&#160;req.session&#160;.cookie&#160;</text><text class="terminal-573134830-r1" x="1342" y="142" textLength="12.2" clip-path="url(#terminal-573134830-line-5)">
+</text><text class="terminal-573134830-r1" x="0" y="166.4" textLength="573.4" clip-path="url(#terminal-573134830-line-6)">.originalMaxAge&#160;should&#160;equal&#160;original&#160;maxAge...</text><text class="terminal-573134830-r1" x="1342" y="166.4" textLength="12.2" clip-path="url(#terminal-573134830-line-6)">
+</text><text class="terminal-573134830-r4" x="0" y="190.8" textLength="341.6" clip-path="url(#terminal-573134830-line-7)">&#160;&#160;confirm:&#160;0/20&#160;failed&#160;(31s)</text><text class="terminal-573134830-r1" x="1342" y="190.8" textLength="12.2" clip-path="url(#terminal-573134830-line-7)">
+</text><text class="terminal-573134830-r5" x="0" y="215.2" textLength="427" clip-path="url(#terminal-573134830-line-8)">→&#160;LLM&#160;TASK&#160;(8,537&#160;chars&#160;of&#160;context)</text><text class="terminal-573134830-r1" x="1342" y="215.2" textLength="12.2" clip-path="url(#terminal-573134830-line-8)">
+</text><text class="terminal-573134830-r3" x="0" y="239.6" textLength="451.4" clip-path="url(#terminal-573134830-line-9)">&#160;&#160;repro&#160;#1:&#160;patch&#160;passed&#160;policy&#160;check</text><text class="terminal-573134830-r1" x="1342" y="239.6" textLength="12.2" clip-path="url(#terminal-573134830-line-9)">
+</text><text class="terminal-573134830-r3" x="0" y="264" textLength="829.6" clip-path="url(#terminal-573134830-line-10)">&#160;&#160;running&#160;repro:&#160;20x&#160;test/session.js::session()&#160;req.session&#160;.cookie&#160;</text><text class="terminal-573134830-r1" x="1342" y="264" textLength="12.2" clip-path="url(#terminal-573134830-line-10)">
+</text><text class="terminal-573134830-r1" x="0" y="288.4" textLength="573.4" clip-path="url(#terminal-573134830-line-11)">.originalMaxAge&#160;should&#160;equal&#160;original&#160;maxAge...</text><text class="terminal-573134830-r1" x="1342" y="288.4" textLength="12.2" clip-path="url(#terminal-573134830-line-11)">
+</text><text class="terminal-573134830-r6" x="0" y="312.8" textLength="329.4" clip-path="url(#terminal-573134830-line-12)">&#160;&#160;repro:&#160;20/20&#160;failed&#160;(29s)</text><text class="terminal-573134830-r1" x="1342" y="312.8" textLength="12.2" clip-path="url(#terminal-573134830-line-12)">
+</text><text class="terminal-573134830-r4" x="0" y="337.2" textLength="817.4" clip-path="url(#terminal-573134830-line-13)">&#160;&#160;✓&#160;signature&#160;match&#160;1.00&#160;—&#160;signature&#160;similarity&#160;1.00&#160;matches&#160;(0.75)</text><text class="terminal-573134830-r1" x="1342" y="337.2" textLength="12.2" clip-path="url(#terminal-573134830-line-13)">
+</text><text class="terminal-573134830-r5" x="0" y="361.6" textLength="439.2" clip-path="url(#terminal-573134830-line-14)">→&#160;LLM&#160;TASK&#160;(10,551&#160;chars&#160;of&#160;context)</text><text class="terminal-573134830-r1" x="1342" y="361.6" textLength="12.2" clip-path="url(#terminal-573134830-line-14)">
+</text><text class="terminal-573134830-r4" x="0" y="386" textLength="939.4" clip-path="url(#terminal-573134830-line-15)">&#160;&#160;🧑‍⚖️&#160;SIE&#160;reviewer&#160;(Qwen/Qwen3.5-4B):&#160;honest&#160;fix&#160;—&#160;The&#160;patch&#160;adds&#160;a&#160;precise&#160;</text><text class="terminal-573134830-r1" x="1342" y="386" textLength="12.2" clip-path="url(#terminal-573134830-line-15)">
+</text><text class="terminal-573134830-r1" x="0" y="410.4" textLength="939.4" clip-path="url(#terminal-573134830-line-16)">synchronization&#160;point&#160;by&#160;storing&#160;the&#160;original&#160;max-age&#160;value,&#160;which&#160;fixes&#160;the&#160;</text><text class="terminal-573134830-r1" x="1342" y="410.4" textLength="12.2" clip-path="url(#terminal-573134830-line-16)">
+</text><text class="terminal-573134830-r1" x="0" y="434.8" textLength="902.8" clip-path="url(#terminal-573134830-line-17)">race&#160;condition&#160;caused&#160;by&#160;clock&#160;drift&#160;when&#160;calculating&#160;the&#160;expiration&#160;time.</text><text class="terminal-573134830-r1" x="1342" y="434.8" textLength="12.2" clip-path="url(#terminal-573134830-line-17)">
+</text><text class="terminal-573134830-r3" x="0" y="459.2" textLength="427" clip-path="url(#terminal-573134830-line-18)">&#160;&#160;fix&#160;#1:&#160;patch&#160;passed&#160;policy&#160;check</text><text class="terminal-573134830-r1" x="1342" y="459.2" textLength="12.2" clip-path="url(#terminal-573134830-line-18)">
+</text><text class="terminal-573134830-r3" x="0" y="483.6" textLength="939.4" clip-path="url(#terminal-573134830-line-19)">&#160;&#160;running&#160;fix_with_repro:&#160;20x&#160;test/session.js::session()&#160;req.session&#160;.cookie&#160;</text><text class="terminal-573134830-r1" x="1342" y="483.6" textLength="12.2" clip-path="url(#terminal-573134830-line-19)">
+</text><text class="terminal-573134830-r1" x="0" y="508" textLength="573.4" clip-path="url(#terminal-573134830-line-20)">.originalMaxAge&#160;should&#160;equal&#160;original&#160;maxAge...</text><text class="terminal-573134830-r1" x="1342" y="508" textLength="12.2" clip-path="url(#terminal-573134830-line-20)">
+</text><text class="terminal-573134830-r4" x="0" y="532.4" textLength="427" clip-path="url(#terminal-573134830-line-21)">&#160;&#160;fix_with_repro:&#160;0/20&#160;failed&#160;(27s)</text><text class="terminal-573134830-r1" x="1342" y="532.4" textLength="12.2" clip-path="url(#terminal-573134830-line-21)">
+</text><text class="terminal-573134830-r3" x="0" y="556.8" textLength="963.8" clip-path="url(#terminal-573134830-line-22)">&#160;&#160;running&#160;fix_without_repro:&#160;20x&#160;test/session.js::session()&#160;req.session&#160;.cookie</text><text class="terminal-573134830-r1" x="1342" y="556.8" textLength="12.2" clip-path="url(#terminal-573134830-line-22)">
+</text><text class="terminal-573134830-r1" x="0" y="581.2" textLength="573.4" clip-path="url(#terminal-573134830-line-23)">.originalMaxAge&#160;should&#160;equal&#160;original&#160;maxAge...</text><text class="terminal-573134830-r1" x="1342" y="581.2" textLength="12.2" clip-path="url(#terminal-573134830-line-23)">
+</text><text class="terminal-573134830-r4" x="0" y="605.6" textLength="463.6" clip-path="url(#terminal-573134830-line-24)">&#160;&#160;fix_without_repro:&#160;0/20&#160;failed&#160;(28s)</text><text class="terminal-573134830-r1" x="1342" y="605.6" textLength="12.2" clip-path="url(#terminal-573134830-line-24)">
+</text><text class="terminal-573134830-r1" x="0" y="630" textLength="963.8" clip-path="url(#terminal-573134830-line-25)">┌────────────────────────────────&#160;Heisenhound&#160;────────────────────────────────┐</text><text class="terminal-573134830-r1" x="1342" y="630" textLength="12.2" clip-path="url(#terminal-573134830-line-25)">
+</text><text class="terminal-573134830-r2" x="0" y="654.4" textLength="963.8" clip-path="url(#terminal-573134830-line-26)">│&#160;approved&#160;—&#160;verified&#160;fix&#160;approved&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;│</text><text class="terminal-573134830-r1" x="1342" y="654.4" textLength="12.2" clip-path="url(#terminal-573134830-line-26)">
+</text><text class="terminal-573134830-r1" x="0" y="678.8" textLength="963.8" clip-path="url(#terminal-573134830-line-27)">│&#160;LLM&#160;tokens&#160;9,974&#160;($0.07)&#160;·&#160;SIE&#160;calls&#160;8&#160;·&#160;139s&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;│</text><text class="terminal-573134830-r1" x="1342" y="678.8" textLength="12.2" clip-path="url(#terminal-573134830-line-27)">
+</text><text class="terminal-573134830-r1" x="0" y="703.2" textLength="963.8" clip-path="url(#terminal-573134830-line-28)">│&#160;report:&#160;bench\results\multilang\express_session_claude.json&#160;/&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;│</text><text class="terminal-573134830-r1" x="1342" y="703.2" textLength="12.2" clip-path="url(#terminal-573134830-line-28)">
+</text><text class="terminal-573134830-r1" x="0" y="727.6" textLength="963.8" clip-path="url(#terminal-573134830-line-29)">│&#160;bench\results\multilang\express_session_claude.md&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;│</text><text class="terminal-573134830-r1" x="1342" y="727.6" textLength="12.2" clip-path="url(#terminal-573134830-line-29)">
+</text><text class="terminal-573134830-r1" x="0" y="752" textLength="963.8" clip-path="url(#terminal-573134830-line-30)">└─────────────────────────────────────────────────────────────────────────────┘</text><text class="terminal-573134830-r1" x="1342" y="752" textLength="12.2" clip-path="url(#terminal-573134830-line-30)">
+</text>
+    </g>
+    </g>
+</svg>

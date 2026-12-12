@@ -16,6 +16,10 @@ New code: `heisenhound/langs.py` (language adapters), `--lang` / `--test-cmd` / 
 The SIE reviewer called all four fixes honest. Files: `pino_claude.{json,md}`, `express_session_claude.{json,md}`, `stopwatch_claude.{json,md}`, `emptyprops_claude.{json,md}`, console output in `cli/`.
 Inputs: `bench/multilang/{js,js2,java,py2,java2}/` (`ci.log`, `candidate.json`, `upstream_fix.diff`).
 
+![Runs failing per step](../../../docs/img/multilang-evidence.png)
+
+![Heisenhound vs the maintainers' fixes](../../../docs/img/multilang-vs-upstream.svg)
+
 ## What happened
 
 **pino (JavaScript).** The test logs two records through a worker-thread transport, then waits with
@@ -73,6 +77,47 @@ It failed 1 / 20 as-is on this machine.
   compared byte for byte. The SIE reviewer called it honest.
 - Upstream: the same idea (`removeLine2(...)` before comparing, in this and three sibling tests), plus formatting
   changes. **Same cause, same fix**; ours touches only the failing test.
+
+## Our fix next to the maintainers' fix
+
+Left: the diff Heisenhound verified (0 failures with and without the reproducer). Right: the upstream commit, cut to
+the hunks for this test where it touched several. filelock shows the blocked fix #1 instead, since no fix passed.
+
+| case | |
+|---|---|
+| commons-collections | ![](../../../docs/img/fix-vs-upstream-emptyprops.svg) |
+| commons-lang | ![](../../../docs/img/fix-vs-upstream-stopwatch.svg) |
+| express-session | ![](../../../docs/img/fix-vs-upstream-express-session.svg) |
+| pino | ![](../../../docs/img/fix-vs-upstream-pino.svg) |
+| filelock | ![](../../../docs/img/fix-vs-upstream-filelock.svg) |
+
+## The runs, as printed by the CLI
+
+Real console output (`cli/*.txt`), re-coloured the way the CLI colours it live. The long Java classpath is shortened
+to `<classpath>`; the full command is in the `.txt` file.
+
+<details><summary>commons-collections (Java): blocked reproducer, then 20/20 → 0/20 + 0/20</summary>
+
+![](../../../docs/img/run-emptyprops.svg)
+</details>
+<details><summary>commons-lang (Java)</summary>
+
+![](../../../docs/img/run-stopwatch.svg)
+</details>
+<details><summary>express-session (JavaScript, mocha)</summary>
+
+![](../../../docs/img/run-express-session.svg)
+</details>
+<details><summary>pino (JavaScript, node:test)</summary>
+
+![](../../../docs/img/run-pino.svg)
+</details>
+<details><summary>filelock (Python): reproduced 30/30, every fix blocked</summary>
+
+![](../../../docs/img/run-filelock.svg)
+</details>
+
+Images: `python scripts/make_multilang_images.py` (from the files in this folder and `bench/multilang/`).
 
 ## Caveats
 

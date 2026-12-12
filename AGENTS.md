@@ -25,7 +25,9 @@ reproducer calls"), $0.36; apache/commons-collections `EmptyPropertiesTest#testS
 1/20 → 20/20 (sig 1.00) → 0/20+0/20, $0.19, same idea as upstream (ignore the timestamp line). Totals: Python, JS, Java;
 6 repos (dask + 5); 10 real cases; 9 fixed. Known over-strict rule: Java `Thread.currentThread().interrupt()` in a
 `catch` is blocked as "destroying state" in reproducers (commons-collections repro #1). Classpath for the Java runs:
-`~/heisenhound-work/java2_cp.txt`.
+`~/heisenhound-work/java2_cp.txt`. Images for these cases and the prompt-only comparison:
+`python scripts/make_multilang_images.py` (adapters diagram, evidence bars, vs-upstream table, side-by-side diffs,
+CLI runs as SVG; it reuses the palette and colouring rules of `make_readme_images.py`).
 
 **Prompt-only baseline (2026-12-12), one case:** `bench/results/prompt_only/SUMMARY.md`. Claude Opus 5.5 + dask's own
 flaky-test skill (`scripts/prompt_only_agent.py`, $0.31) changed `actor.py`, verified 3,750 green runs, but its fix
