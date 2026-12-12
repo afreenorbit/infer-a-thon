@@ -10,12 +10,11 @@ went wrong and how it was fixed, and what to do next**. Update it when you finis
 
 ## 0a. Session handoff (2026-12-06, resume here)
 
-**Speed (2026-12-13, in progress, resume here):** early stop (`runner.StopRule`, default on, `--no-early-stop`) and
-`--workers N` (xdist / process pool) shipped; `docs/SPEED.md`, `bench/results/speed/`, `scripts/bench_speed.py`
-(replays fixed answers, $0). Done: 3 toys + real dask (152 → 121 → 55 s, same verdicts). TODO: the real Java case
-`java_emptyprops` was started detached (`$env:TEMP\hh_speed_java.out`); if `bench/results/speed/java_emptyprops.json`
-exists, regenerate SUMMARY (call `bench_speed.summary` on all 5 jsons) and add the row to docs/SPEED.md; check
-`wt/java2_emptyprops` is clean (`git checkout -- .`). Then: README row, adaptive run counts (optional).
+**Speed (2026-12-13, resume here):** early stop (`runner.StopRule`, default on, `--no-early-stop`) and `--workers N`
+(xdist / process pool) shipped; `docs/SPEED.md`, `bench/results/speed/`, `scripts/bench_speed.py` (replays fixed
+answers, $0). Same verdicts in every mode: dask 152 -> 121 -> 55 s, commons-collections 415 -> 415 -> 260 s (its
+early-stop run overlapped a pytest run, so confirm/repro were slower; the wrong fix itself went 103 -> 38 s).
+Next if wanted: re-run java_emptyprops on an idle machine; adaptive run counts.
 
 **Multi-language (2026-12-12):** `heisenhound/langs.py` adds JavaScript (mocha/jest/vitest/node:test) and Java (surefire,
 JUnit console) adapters; `run --lang/--test-cmd/--prepare-cmd`; Python path unchanged. Real cases, Claude Opus 5.5 +

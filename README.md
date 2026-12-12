@@ -754,7 +754,8 @@ JavaScript and Java toy repos run the whole agent end to end offline (`tests/tes
 
 A batch now stops once its verdict cannot change (a fix's first failure, a reproducer that already passed too often);
 accepting still needs every run. `--workers N` runs the repetitions in parallel. Same verdicts in every mode; the full
-agent loop on the real dask `test_failed_worker` went from 152 s to 121 s (stop early) and 55 s (plus 4 workers).
+agent loop on the real dask `test_failed_worker` went from 152 s to 121 s (stop early) and 55 s (plus 4 workers);
+the real Java commons-collections case from 415 s to 260 s with 4 workers.
 Details, caveats (parallel load changes timing): [docs/SPEED.md](docs/SPEED.md).
 
 ## 10. Tests
